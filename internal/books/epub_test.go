@@ -164,7 +164,7 @@ func TestXHTMLHeadingUsesFirstNonEmptySectionHeading(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			content, err := xhtmlToPlainText([]byte("<html><body>" + tc.body + "</body></html>"))
+			content, err := xhtmlToPlainText(strings.NewReader("<html><body>" + tc.body + "</body></html>"))
 			require.NoError(t, err)
 			assert.Equal(t, tc.heading, content.Heading)
 		})

@@ -82,13 +82,7 @@ func (s *Service) Import(ctx context.Context, filePath string) (OpenedBook, erro
 	if err != nil {
 		return OpenedBook{}, err
 	}
-	if err := s.recordSourceStat(ctx, &book, inspection); err != nil {
-		return OpenedBook{}, err
-	}
-	if err := s.library.MarkOpened(ctx, book.ID, time.Now()); err != nil {
-		return OpenedBook{}, err
-	}
-	return s.opened(ctx, book, pkg)
+	return s.finishImport(ctx, book, pkg, inspection)
 }
 
 func (s *Service) Open(ctx context.Context, id string) (OpenedBook, error) {
@@ -107,14 +101,7 @@ func (s *Service) Open(ctx context.Context, id string) (OpenedBook, error) {
 	if err != nil {
 		return OpenedBook{}, err
 	}
-	if book.CoverThumbnailStatus == "ready" && !fileExists(book.CoverThumbnailPath) {
-		if err := s.library.ResetCover(ctx, id, time.Now()); err != nil {
-			return OpenedBook{}, err
-		}
-		book.CoverThumbnailPath = ""
-		book.CoverThumbnailStatus = "pending"
-	}
-	if err := s.library.MarkOpened(ctx, id, time.Now()); err != nil {
+	if err := s.resetMissingCover(ctx, &book); err != nil {
 		return OpenedBook{}, err
 	}
 	return s.opened(ctx, book, pkg)
@@ -148,10 +135,7 @@ func (s *Service) refreshSource(ctx context.Context, book library.Book) (library
 		if err != nil {
 			return library.Book{}, nil, err
 		}
-		if oldCoverPath != "" {
-			_ = os.Remove(oldCoverPath)
-		}
-		if err := s.afterImport(ctx, book, pkg); err != nil {
+		if err := s.reindexChangedBook(ctx, book, pkg, oldCoverPath); err != nil {
 			return library.Book{}, nil, err
 		}
 	}
@@ -198,17 +182,22 @@ func (s *Service) Relink(ctx context.Context, id, filePath string) (OpenedBook, 
 	}
 	s.removeOtherCopies(id, stored)
 	if oldBook.FileHash != inspection.FileHash {
-		if oldBook.CoverThumbnailPath != "" {
-			_ = os.Remove(oldBook.CoverThumbnailPath)
-		}
-		if err := s.afterImport(ctx, book, pkg); err != nil {
+		if err := s.reindexChangedBook(ctx, book, pkg, oldBook.CoverThumbnailPath); err != nil {
 			return OpenedBook{}, err
 		}
 	}
-	if err := s.recordSourceStat(ctx, &book, inspection); err != nil {
-		return OpenedBook{}, err
+	return s.finishImport(ctx, book, pkg, inspection)
+}
+
+func (s *Service) reindexChangedBook(ctx context.Context, book library.Book, pkg *epubPackage, oldCoverPath string) error {
+	if oldCoverPath != "" {
+		_ = os.Remove(oldCoverPath)
 	}
-	if err := s.library.MarkOpened(ctx, id, time.Now()); err != nil {
+	return s.afterImport(ctx, book, pkg)
+}
+
+func (s *Service) finishImport(ctx context.Context, book library.Book, pkg *epubPackage, inspection Inspection) (OpenedBook, error) {
+	if err := s.recordSourceStat(ctx, &book, inspection); err != nil {
 		return OpenedBook{}, err
 	}
 	return s.opened(ctx, book, pkg)
@@ -262,14 +251,21 @@ func (s *Service) List(ctx context.Context) ([]Entry, error) {
 }
 
 func (s *Service) entry(ctx context.Context, book library.Book) (Entry, error) {
+	if err := s.resetMissingCover(ctx, &book); err != nil {
+		return Entry{}, err
+	}
+	return Entry{Book: book, Available: fileExists(book.SourcePath)}, nil
+}
+
+func (s *Service) resetMissingCover(ctx context.Context, book *library.Book) error {
 	if book.CoverThumbnailStatus == "ready" && !fileExists(book.CoverThumbnailPath) {
 		if err := s.library.ResetCover(ctx, book.ID, time.Now()); err != nil {
-			return Entry{}, err
+			return err
 		}
 		book.CoverThumbnailPath = ""
 		book.CoverThumbnailStatus = "pending"
 	}
-	return Entry{Book: book, Available: fileExists(book.SourcePath)}, nil
+	return nil
 }
 
 func (s *Service) SaveReadingPosition(ctx context.Context, bookID string, pageNumber, pageCount int, cfi string) error {
@@ -409,6 +405,9 @@ func (s *Service) afterImport(ctx context.Context, book library.Book, pkg *epubP
 }
 
 func (s *Service) opened(ctx context.Context, book library.Book, pkg *epubPackage) (OpenedBook, error) {
+	if err := s.library.MarkOpened(ctx, book.ID, time.Now()); err != nil {
+		return OpenedBook{}, err
+	}
 	indexed, err := s.library.BookSegmentCount(ctx, book.ID)
 	if err != nil {
 		return OpenedBook{}, err
@@ -432,17 +431,7 @@ func (s *Service) importID(ctx context.Context, fileHash string) (id, existingPa
 	if !errors.Is(err, library.ErrBookNotFound) {
 		return "", "", err
 	}
-	id, err = randomToken()
-	if err != nil {
-		return "", "", fmt.Errorf("create book id: %w", err)
-	}
-	return id, "", nil
-}
-
-func randomToken() (string, error) {
-	value := make([]byte, 16)
-	if _, err := rand.Read(value); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(value), nil
+	var value [16]byte
+	_, _ = rand.Read(value[:])
+	return hex.EncodeToString(value[:]), "", nil
 }

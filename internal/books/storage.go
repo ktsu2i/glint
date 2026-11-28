@@ -46,39 +46,46 @@ func (s *Service) storeCopy(id, sourcePath string) (string, error) {
 		return "", fmt.Errorf("open book file: %w", err)
 	}
 	defer func() { _ = source.Close() }()
+	if err := copyBookFile(source, directory, destination); err != nil {
+		return "", err
+	}
+	return destination, nil
+}
+
+func copyBookFile(source readableFile, directory, destination string) (err error) {
 	info, err := source.Stat()
 	if err != nil {
-		return "", fmt.Errorf("inspect book file: %w", err)
+		return fmt.Errorf("inspect book file: %w", err)
 	}
 	temporary, err := os.CreateTemp(directory, ".import-*")
 	if err != nil {
-		return "", fmt.Errorf("create book copy: %w", err)
+		return fmt.Errorf("create book copy: %w", err)
 	}
 	temporaryPath := temporary.Name()
-	cleanup := func() { _ = os.Remove(temporaryPath) }
-	if _, err := io.Copy(temporary, source); err != nil {
-		_ = temporary.Close()
-		cleanup()
-		return "", fmt.Errorf("copy book file: %w", err)
+	defer func() {
+		if err != nil {
+			_ = os.Remove(temporaryPath)
+		}
+	}()
+	err = writeBookCopy(temporary, source)
+	if err == nil {
+		err = os.Chtimes(temporaryPath, info.ModTime(), info.ModTime())
 	}
-	if err := temporary.Sync(); err != nil {
-		_ = temporary.Close()
-		cleanup()
-		return "", fmt.Errorf("copy book file: %w", err)
-	}
-	if err := temporary.Close(); err != nil {
-		cleanup()
-		return "", fmt.Errorf("copy book file: %w", err)
-	}
-	if err := os.Chtimes(temporaryPath, info.ModTime(), info.ModTime()); err != nil {
-		cleanup()
-		return "", fmt.Errorf("copy book file: %w", err)
+	if err != nil {
+		return fmt.Errorf("copy book file: %w", err)
 	}
 	if err := os.Rename(temporaryPath, destination); err != nil {
-		cleanup()
-		return "", fmt.Errorf("store book copy: %w", err)
+		return fmt.Errorf("store book copy: %w", err)
 	}
-	return destination, nil
+	return nil
+}
+
+func writeBookCopy(destination *os.File, source io.Reader) (err error) {
+	defer func() { err = errors.Join(err, destination.Close()) }()
+	if _, err = io.Copy(destination, source); err == nil {
+		err = destination.Sync()
+	}
+	return err
 }
 
 func (s *Service) removeOtherCopies(id, keep string) {

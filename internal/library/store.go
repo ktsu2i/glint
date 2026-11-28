@@ -122,10 +122,8 @@ func (store *Store) Connect() error {
 	if err := ensureParentDirectory(store.path); err != nil {
 		return err
 	}
-	db, err := sql.Open("sqlite", store.path)
-	if err != nil {
-		return fmt.Errorf("open library database: %w", err)
-	}
+	// The registered SQLite driver opens its connection on the first query.
+	db, _ := sql.Open("sqlite", store.path)
 	db.SetMaxOpenConns(1)
 
 	if err := migrate(context.Background(), db); err != nil {

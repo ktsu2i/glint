@@ -70,7 +70,7 @@ func (s *Service) extractEPUBCover(ctx context.Context, book library.Book, pkg *
 	if len(data) == 0 {
 		return errors.New("EPUB cover image is empty")
 	}
-	if int64(len(data)) > maxCoverBytes*4 {
+	if len(data) > maxEPUBCoverBytes {
 		return errors.New("EPUB cover image is too large")
 	}
 	coverDirectory := filepath.Join(s.dataDirectory, "covers")

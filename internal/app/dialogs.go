@@ -19,13 +19,17 @@ type confirmation struct {
 	cancel  string
 }
 
-type wailsDialogs struct{ app *application.App }
+type wailsDialogs struct {
+	app    *application.App
+	prompt func(*application.OpenFileDialogStruct) (string, error)
+	show   func(*application.MessageDialog)
+}
 
 func (d wailsDialogs) chooseBookFile(ctx context.Context, title string) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	path, err := d.app.Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
+	dialog := d.app.Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
 		Title:           title,
 		CanChooseFiles:  true,
 		ResolvesAliases: true,
@@ -34,7 +38,8 @@ func (d wailsDialogs) chooseBookFile(ctx context.Context, title string) (string,
 			{DisplayName: "PDF files (*.pdf)", Pattern: "*.pdf"},
 			{DisplayName: "EPUB files (*.epub)", Pattern: "*.epub"},
 		},
-	}).PromptForSingleSelection()
+	})
+	path, err := d.prompt(dialog)
 	if err != nil {
 		return "", fmt.Errorf("open book dialog: %w", err)
 	}
@@ -49,7 +54,7 @@ func (d wailsDialogs) confirm(ctx context.Context, request confirmation) (bool, 
 	dialog := d.app.Dialog.Question().SetTitle(request.title).SetMessage(request.message)
 	dialog.AddButton(request.accept).OnClick(func() { response <- true })
 	dialog.AddButton(request.cancel).SetAsDefault().SetAsCancel().OnClick(func() { response <- false })
-	dialog.Show()
+	d.show(dialog)
 	select {
 	case accepted := <-response:
 		return accepted, nil

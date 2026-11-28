@@ -23,6 +23,20 @@ ALTER TABLE notes ADD COLUMN title TEXT NOT NULL DEFAULT '';
 `)},
 }
 
+func TestMigrateReportsInvalidMigrations(t *testing.T) {
+	db := openTestDB(t)
+
+	err := Migrate(t.Context(), db, fstest.MapFS{})
+	assert.ErrorContains(t, err, "load migrations:")
+
+	broken := fstest.MapFS{
+		"00001_broken.sql": {Data: []byte("-- +goose Up\nSELECT * FROM missing_table;\n")},
+	}
+	err = Migrate(t.Context(), db, broken)
+	assert.ErrorContains(t, err, "apply migrations:")
+	assert.Equal(t, int64(0), appliedVersion(t, db))
+}
+
 func openTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "test.sqlite3"))

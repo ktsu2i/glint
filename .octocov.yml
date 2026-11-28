@@ -3,6 +3,7 @@ coverage:
     - coverage-go/coverage.out
     - coverage-frontend/lcov.info
   exclude:
+    # sqlc の生成コード。クエリの動作は internal/library の SQLite テストで検証する。
     - "internal/library/librarydb/**"
 comment:
   if: is_pull_request

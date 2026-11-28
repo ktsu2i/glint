@@ -87,16 +87,28 @@ func query(ctx context.Context, p paths, args []string) error {
 // runQuery prints rows like the sqlite3 shell with -header: a header line,
 // then one line per row, columns separated by "|", NULL as empty.
 func runQuery(ctx context.Context, database, statement string) (string, error) {
-	db, err := sql.Open("sqlite", "file:"+database+"?mode=ro&_pragma=query_only(1)")
-	if err != nil {
-		return "", fmt.Errorf("open the database: %w", err)
-	}
+	// The registered SQLite driver opens its connection on the first query.
+	db, _ := sql.Open("sqlite", "file:"+database+"?mode=ro&_pragma=query_only(1)")
 	defer func() { _ = db.Close() }()
 	rows, err := db.QueryContext(ctx, statement)
 	if err != nil {
 		return "", fmt.Errorf("query: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
+	output, err := formatRows(rows)
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return "", fmt.Errorf("read rows: %w", rowsErr)
+	}
+	return output, err
+}
+
+type queryRows interface {
+	Columns() ([]string, error)
+	Next() bool
+	Scan(...any) error
+}
+
+func formatRows(rows queryRows) (string, error) {
 	columns, err := rows.Columns()
 	if err != nil {
 		return "", fmt.Errorf("read columns: %w", err)
@@ -119,9 +131,6 @@ func runQuery(ctx context.Context, database, statement string) (string, error) {
 		}
 		out.WriteString(strings.Join(cells, "|"))
 		out.WriteByte('\n')
-	}
-	if err := rows.Err(); err != nil {
-		return "", fmt.Errorf("read rows: %w", err)
 	}
 	return out.String(), nil
 }

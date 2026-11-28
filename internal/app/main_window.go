@@ -16,6 +16,18 @@ type mainWindowStore interface {
 	SaveMainWindowState(ctx context.Context, state settings.WindowState) error
 }
 
+type trackedWindow interface {
+	Bounds() application.Rect
+	IsFullscreen() bool
+	IsMaximised() bool
+	IsMinimised() bool
+	SetSize(int, int) application.Window
+	SetPosition(int, int)
+	Fullscreen() application.Window
+	Maximise() application.Window
+	OnWindowEvent(events.WindowEventType, func(*application.WindowEvent)) func()
+}
+
 type MainWindowState struct {
 	store mainWindowStore
 
@@ -25,7 +37,7 @@ type MainWindowState struct {
 	mu       sync.Mutex
 	state    settings.WindowState
 	hasState bool
-	window   *application.WebviewWindow
+	window   trackedWindow
 	restore  sync.Once
 }
 
@@ -57,7 +69,7 @@ func applyWindowBounds(options application.WebviewWindowOptions, bounds settings
 	return options
 }
 
-func (s *MainWindowState) Track(window *application.WebviewWindow, screens func() []*application.Screen) {
+func (s *MainWindowState) Track(window trackedWindow, screens func() []*application.Screen) {
 	s.mu.Lock()
 	s.window = window
 	s.mu.Unlock()
@@ -70,7 +82,7 @@ func (s *MainWindowState) Track(window *application.WebviewWindow, screens func(
 	window.OnWindowEvent(events.Common.WindowClosing, record)
 }
 
-func (s *MainWindowState) restoreOnScreen(window *application.WebviewWindow, screens []*application.Screen) {
+func (s *MainWindowState) restoreOnScreen(window trackedWindow, screens []*application.Screen) {
 	if !s.hasSaved {
 		return
 	}

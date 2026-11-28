@@ -30,8 +30,8 @@ var sources = []string{
 	"frontend/package.json",
 }
 
-func install() error {
-	err := playwright.Install(&playwright.RunOptions{Browsers: []string{"webkit"}})
+func install(installBrowser func(...*playwright.RunOptions) error) error {
+	err := installBrowser(&playwright.RunOptions{Browsers: []string{"webkit"}})
 	if err != nil {
 		return fmt.Errorf("install the Playwright driver and WebKit: %w", err)
 	}
@@ -90,19 +90,15 @@ func staleReason(p paths) (string, error) {
 
 func newestModification(root string) (time.Time, error) {
 	var newest time.Time
-	err := filepath.WalkDir(root, func(_ string, entry fs.DirEntry, err error) error {
+	err := filepath.Walk(root, func(_ string, info fs.FileInfo, err error) error {
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() {
+		if info.IsDir() {
 			return nil
-		}
-		info, err := entry.Info()
-		if err != nil {
-			return err
 		}
 		if info.ModTime().After(newest) {
 			newest = info.ModTime()
@@ -115,7 +111,7 @@ func newestModification(root string) (time.Time, error) {
 	return newest, nil
 }
 
-func start(ctx context.Context, p paths, args []string) error {
+func (v verifier) start(ctx context.Context, p paths, args []string) error {
 	skipBuild := false
 	for _, arg := range args {
 		if arg != "--skip-build" {
@@ -153,7 +149,7 @@ func start(ctx context.Context, p paths, args []string) error {
 			return fmt.Errorf("create %s: %w", dir, err)
 		}
 	}
-	executable, err := os.Executable()
+	executable, err := v.executable()
 	if err != nil {
 		return fmt.Errorf("resolve the go tool verify executable: %w", err)
 	}
@@ -169,7 +165,11 @@ func start(ctx context.Context, p paths, args []string) error {
 		_ = host.Wait()
 		close(exited)
 	}()
-	deadline := time.After(90 * time.Second)
+	return waitForHost(ctx, p, exited, 90*time.Second)
+}
+
+func waitForHost(ctx context.Context, p paths, exited <-chan struct{}, timeout time.Duration) error {
+	deadline := time.After(timeout)
 	for {
 		state, err := readInstance(p)
 		if err != nil {
@@ -183,7 +183,7 @@ func start(ctx context.Context, p paths, args []string) error {
 		case <-exited:
 			return fmt.Errorf("the host exited before it was ready%s", hostLogHint(p))
 		case <-deadline:
-			return fmt.Errorf("the host was not ready within 90s%s", hostLogHint(p))
+			return fmt.Errorf("the host was not ready within %s%s", timeout, hostLogHint(p))
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(200 * time.Millisecond):
@@ -213,6 +213,10 @@ func removeRunData(p paths) error {
 }
 
 func stopInstance(ctx context.Context, p paths) error {
+	return stopInstanceWithin(ctx, p, 20*time.Second)
+}
+
+func stopInstanceWithin(ctx context.Context, p paths, timeout time.Duration) error {
 	state, err := readInstance(p)
 	if err != nil {
 		return err
@@ -221,7 +225,7 @@ func stopInstance(ctx context.Context, p paths) error {
 		if _, err := sendToHost(ctx, p, "shutdown", nil); err != nil {
 			_ = syscall.Kill(state.HostPID, syscall.SIGTERM)
 		}
-		deadline := time.Now().Add(20 * time.Second)
+		deadline := time.Now().Add(timeout)
 		for isAlive(state.HostPID) && time.Now().Before(deadline) {
 			time.Sleep(100 * time.Millisecond)
 		}

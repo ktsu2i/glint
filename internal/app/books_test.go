@@ -27,11 +27,12 @@ var pngDataURL = "data:image/png;base64," + base64.StdEncoding.EncodeToString(
 )
 
 type fakeDialogs struct {
-	path       string
-	confirmed  bool
-	confirmErr error
-	asked      []confirmation
-	titles     []string
+	path          string
+	confirmed     bool
+	confirmErr    error
+	beforeConfirm func()
+	asked         []confirmation
+	titles        []string
 }
 
 func (f *fakeDialogs) chooseBookFile(_ context.Context, title string) (string, error) {
@@ -41,6 +42,9 @@ func (f *fakeDialogs) chooseBookFile(_ context.Context, title string) (string, e
 
 func (f *fakeDialogs) confirm(_ context.Context, request confirmation) (bool, error) {
 	f.asked = append(f.asked, request)
+	if f.beforeConfirm != nil {
+		f.beforeConfirm()
+	}
 	return f.confirmed, f.confirmErr
 }
 
@@ -48,6 +52,7 @@ type harness struct {
 	t        *testing.T
 	root     string
 	assets   *assetserver.Server
+	store    *library.Store
 	settings *settings.Manager
 	dialogs  *fakeDialogs
 	service  *BooksService
@@ -67,7 +72,7 @@ func newHarness(t *testing.T) *harness {
 	dialogs := &fakeDialogs{}
 	service.dialogs = dialogs
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
-	return &harness{t: t, root: root, assets: assets, settings: manager, dialogs: dialogs, service: service}
+	return &harness{t: t, root: root, assets: assets, store: store, settings: manager, dialogs: dialogs, service: service}
 }
 
 func (h *harness) writePDF(name, body string) string {

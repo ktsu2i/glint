@@ -9,9 +9,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
+
+	"github.com/mxschmitt/playwright-go"
 )
 
 const usage = `Usage: go tool verify <command> [args]
@@ -66,16 +69,40 @@ Native dialogs
 const hostCommand = "__host"
 
 func main() {
+	runCLI(os.Args[1:], os.Exit)
+}
+
+func runCLI(args []string, exit func(int)) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := run(ctx, os.Args[1:])
+	err := newVerifier().run(ctx, args)
 	stop()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(1)
+		exit(1)
 	}
 }
 
-func run(ctx context.Context, args []string) error {
+type verifier struct {
+	executable func() (string, error)
+	listen     func(context.Context, string, string) (net.Listener, error)
+	install    func(...*playwright.RunOptions) error
+	runDriver  func(...*playwright.RunOptions) (*playwright.Playwright, error)
+	stopDriver func(*playwright.Playwright) error
+	startApp   func(*host, context.Context) error
+}
+
+func newVerifier() verifier {
+	return verifier{
+		executable: os.Executable,
+		listen:     (&net.ListenConfig{}).Listen,
+		install:    playwright.Install,
+		runDriver:  playwright.Run,
+		stopDriver: (*playwright.Playwright).Stop,
+		startApp:   (*host).startApp,
+	}
+}
+
+func (v verifier) run(ctx context.Context, args []string) error {
 	command := "help"
 	if len(args) > 0 {
 		command, args = args[0], args[1:]
@@ -90,11 +117,11 @@ func run(ctx context.Context, args []string) error {
 	}
 	switch command {
 	case "install":
-		return install()
+		return install(v.install)
 	case "build":
 		return build(ctx, paths)
 	case "start":
-		return start(ctx, paths, args)
+		return v.start(ctx, paths, args)
 	case "stop":
 		return stopInstance(ctx, paths)
 	case "doctor":
@@ -108,7 +135,7 @@ func run(ctx context.Context, args []string) error {
 	case "logs":
 		return printLogs(paths)
 	case hostCommand:
-		return runHost(ctx, paths)
+		return v.runHost(ctx, paths)
 	}
 	if !isHostCommand(command) {
 		return fmt.Errorf("unknown command %q. Run `go tool verify help`", command)

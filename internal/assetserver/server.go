@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -44,20 +45,17 @@ func (s *Server) Middleware(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) Register(path, contentType string) (string, error) {
+func (s *Server) Register(path, contentType string) string {
 	resource := localResource{path: path, contentType: contentType}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if token, ok := s.paths[resource]; ok {
-		return routeFor(contentType, token), nil
+		return routeFor(contentType, token)
 	}
-	token, err := randomToken()
-	if err != nil {
-		return "", fmt.Errorf("create local file token: %w", err)
-	}
+	token := randomToken()
 	s.resources[token] = resource
 	s.paths[resource] = token
-	return routeFor(contentType, token), nil
+	return routeFor(contentType, token)
 }
 
 func routeFor(contentType, token string) string {
@@ -97,13 +95,22 @@ func (s *Server) ServeHTTP(response http.ResponseWriter, request *http.Request) 
 		return
 	}
 	defer func() { _ = file.Close() }()
+	serveFile(response, request, file, resource.contentType)
+}
+
+type localFile interface {
+	io.ReadSeeker
+	Stat() (os.FileInfo, error)
+}
+
+func serveFile(response http.ResponseWriter, request *http.Request, file localFile, contentType string) {
 	info, err := file.Stat()
 	if err != nil {
 		http.Error(response, "unable to inspect local file", http.StatusInternalServerError)
 		return
 	}
-	response.Header().Set("Content-Type", resource.contentType)
-	if isBookContentType(resource.contentType) {
+	response.Header().Set("Content-Type", contentType)
+	if isBookContentType(contentType) {
 		response.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", info.Name()))
 		response.Header().Set("Cache-Control", "no-store")
 	} else {
@@ -112,10 +119,8 @@ func (s *Server) ServeHTTP(response http.ResponseWriter, request *http.Request) 
 	http.ServeContent(response, request, info.Name(), info.ModTime(), file)
 }
 
-func randomToken() (string, error) {
-	value := make([]byte, 16)
-	if _, err := rand.Read(value); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(value), nil
+func randomToken() string {
+	var value [16]byte
+	_, _ = rand.Read(value[:])
+	return hex.EncodeToString(value[:])
 }

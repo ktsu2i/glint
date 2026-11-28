@@ -26,8 +26,12 @@ var assets embed.FS
 var dataDirectoryName = "Glint"
 
 func main() {
+	runMain(log.Fatal)
+}
+
+func runMain(fatal func(...any)) {
 	if err := run(); err != nil {
-		log.Fatal(err)
+		fatal(err)
 	}
 }
 
@@ -55,10 +59,7 @@ func run() error {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
-		OnShutdown: func() {
-			mainWindowState.Save(context.Background())
-			_ = store.Close()
-		},
+		OnShutdown: saveAndClose(mainWindowState, store),
 	})
 	booksSvc := app.NewBooksService(books.New(store, dataDirectory), assetSrv, settingsManager, desktop)
 	settingsSvc := app.NewSettingsService(settingsManager, desktop.Event)
@@ -66,9 +67,7 @@ func run() error {
 	desktop.Menu.SetApplicationMenu(app.ApplicationMenu("Glint", settingsWindow.Show))
 	desktop.RegisterService(application.NewService(booksSvc))
 	desktop.RegisterService(application.NewService(settingsSvc))
-	desktop.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(_ *application.ApplicationEvent) {
-		update.Start()
-	})
+	desktop.Event.OnApplicationEvent(events.Common.ApplicationStarted, startUpdater)
 	mainWindow := desktop.Window.NewWithOptions(mainWindowState.Options(context.Background(), application.WebviewWindowOptions{
 		Title:            "Glint",
 		Width:            1440,
@@ -85,6 +84,17 @@ func run() error {
 	app.CompactFullscreenTitleBar(mainWindow)
 	desktop.RegisterService(application.NewService(app.NewWindowService(app.NewNativeWindowControls(mainWindow))))
 	return desktop.Run()
+}
+
+func saveAndClose(mainWindowState *app.MainWindowState, store *library.Store) func() {
+	return func() {
+		mainWindowState.Save(context.Background())
+		_ = store.Close()
+	}
+}
+
+func startUpdater(*application.ApplicationEvent) {
+	update.Start()
 }
 
 func resolveDataDirectory() (string, error) {

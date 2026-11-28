@@ -7,6 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestLanguageRejectsInvalidPersistedLanguage(t *testing.T) {
+	manager, store := newTestManager()
+	store.values[languageSettingKey] = "fr"
+	_, err := manager.GetLanguage(t.Context())
+	assert.ErrorContains(t, err, "invalid saved language")
+}
+
 func TestLanguageDefaultsToEnglish(t *testing.T) {
 	manager, _ := newTestManager()
 

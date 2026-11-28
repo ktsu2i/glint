@@ -47,7 +47,7 @@ func (s *BooksService) OpenBookFile() (BookFile, error) {
 	if err != nil {
 		return BookFile{}, s.bookError(err)
 	}
-	return s.bookFile(opened)
+	return s.bookFile(opened), nil
 }
 
 func (s *BooksService) OpenBook(id string) (BookFile, error) {
@@ -61,7 +61,7 @@ func (s *BooksService) OpenBook(id string) (BookFile, error) {
 	if err != nil {
 		return BookFile{}, s.bookError(err)
 	}
-	return s.bookFile(opened)
+	return s.bookFile(opened), nil
 }
 
 func (s *BooksService) RelinkBook(id string) (BookFile, error) {
@@ -85,7 +85,7 @@ func (s *BooksService) RelinkBook(id string) (BookFile, error) {
 	if err != nil {
 		return BookFile{}, s.bookError(err)
 	}
-	return s.bookFile(opened)
+	return s.bookFile(opened), nil
 }
 
 func (s *BooksService) RenameBook(id, name string) (BookSummary, error) {
@@ -93,7 +93,7 @@ func (s *BooksService) RenameBook(id, name string) (BookSummary, error) {
 	if err != nil {
 		return BookSummary{}, s.bookError(err)
 	}
-	return s.bookSummary(entry)
+	return s.bookSummary(entry), nil
 }
 
 // RemoveBook asks for confirmation and reports whether the book was removed.
@@ -133,11 +133,7 @@ func (s *BooksService) ListBooks() ([]BookSummary, error) {
 	}
 	summaries := make([]BookSummary, 0, len(entries))
 	for _, entry := range entries {
-		summary, err := s.bookSummary(entry)
-		if err != nil {
-			return nil, err
-		}
-		summaries = append(summaries, summary)
+		summaries = append(summaries, s.bookSummary(entry))
 	}
 	return summaries, nil
 }
@@ -246,13 +242,9 @@ func (s *BooksService) PendingIndexBooks() ([]IndexTarget, error) {
 	}
 	output := make([]IndexTarget, 0, len(targets))
 	for _, target := range targets {
-		url, err := s.registerBook(target.Book)
-		if err != nil {
-			return nil, err
-		}
 		output = append(output, IndexTarget{
 			ID:          target.Book.ID,
-			URL:         url,
+			URL:         s.registerBook(target.Book),
 			NextSegment: target.NextSegment,
 			Total:       target.Total,
 		})
@@ -275,12 +267,8 @@ func (s *BooksService) SearchLibrary(query string) ([]LibrarySearchHit, error) {
 	}
 	output := make([]LibrarySearchHit, 0, len(hits))
 	for _, hit := range hits {
-		summary, err := s.bookSummary(hit.Entry)
-		if err != nil {
-			return nil, err
-		}
 		output = append(output, LibrarySearchHit{
-			Book:         summary,
+			Book:         s.bookSummary(hit.Entry),
 			TotalMatches: hit.TotalMatches,
 			Pages:        toBookSearchResults(hit.Segments),
 		})
@@ -301,12 +289,8 @@ func (s *BooksService) MarkBookCoverFailed(bookID string) error {
 	return s.books.MarkCoverFailed(s.context(), bookID)
 }
 
-func (s *BooksService) bookFile(opened books.OpenedBook) (BookFile, error) {
+func (s *BooksService) bookFile(opened books.OpenedBook) BookFile {
 	book := opened.Book
-	url, err := s.registerBook(book)
-	if err != nil {
-		return BookFile{}, err
-	}
 	coverStatus := book.CoverThumbnailStatus
 	if coverStatus == "failed" {
 		coverStatus = "pending"
@@ -315,7 +299,7 @@ func (s *BooksService) bookFile(opened books.OpenedBook) (BookFile, error) {
 		ID:               book.ID,
 		Title:            book.Display(),
 		Name:             book.FileName,
-		URL:              url,
+		URL:              s.registerBook(book),
 		Format:           book.Format,
 		Size:             book.SizeBytes,
 		InitialPage:      max(1, book.LastPage),
@@ -332,10 +316,10 @@ func (s *BooksService) bookFile(opened books.OpenedBook) (BookFile, error) {
 			file.SpineItems[i] = SpineItem(item)
 		}
 	}
-	return file, nil
+	return file
 }
 
-func (s *BooksService) bookSummary(entry books.Entry) (BookSummary, error) {
+func (s *BooksService) bookSummary(entry books.Entry) BookSummary {
 	summary := BookSummary{
 		ID:          entry.ID,
 		Title:       entry.Display(),
@@ -350,16 +334,12 @@ func (s *BooksService) bookSummary(entry books.Entry) (BookSummary, error) {
 		Available:   entry.Available,
 	}
 	if entry.CoverThumbnailStatus == "ready" {
-		url, err := s.assets.Register(entry.CoverThumbnailPath, coverContentType(entry.CoverThumbnailPath))
-		if err != nil {
-			return BookSummary{}, err
-		}
-		summary.CoverURL = url
+		summary.CoverURL = s.assets.Register(entry.CoverThumbnailPath, coverContentType(entry.CoverThumbnailPath))
 	}
-	return summary, nil
+	return summary
 }
 
-func (s *BooksService) registerBook(book library.Book) (string, error) {
+func (s *BooksService) registerBook(book library.Book) string {
 	return s.assets.Register(book.SourcePath, bookContentType(book.Format))
 }
 

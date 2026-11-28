@@ -54,10 +54,7 @@ func sendToHost(ctx context.Context, p paths, name string, args []string) (strin
 	if args == nil {
 		args = []string{}
 	}
-	body, err := json.Marshal(hostRequest{Name: name, Args: args})
-	if err != nil {
-		return "", fmt.Errorf("encode the command: %w", err)
-	}
+	body, _ := json.Marshal(hostRequest{Name: name, Args: args})
 	url := "http://127.0.0.1:" + strconv.Itoa(state.HostPort) + "/command"
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
@@ -110,7 +107,7 @@ func (c *consoleBuffer) drain() []string {
 	return lines
 }
 
-func runHost(ctx context.Context, p paths) (err error) {
+func (v verifier) runHost(ctx context.Context, p paths) (err error) {
 	logFile, err := os.OpenFile(p.hostLog, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return fmt.Errorf("open the host log: %w", err)
@@ -128,22 +125,22 @@ func runHost(ctx context.Context, p paths) (err error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	appPort, err := freePort(ctx)
+	appPort, err := v.freePort(ctx)
 	if err != nil {
 		return err
 	}
 	h := &host{paths: p, appPort: appPort, appURL: "http://localhost:" + strconv.Itoa(appPort)}
-	if err := h.startApp(ctx); err != nil {
+	if err := v.startApp(h, ctx); err != nil {
 		return err
 	}
 	// restart-app replaces h.app, so stop whichever run is current.
 	defer func() { h.app.stop() }()
 
-	pw, err := playwright.Run(&playwright.RunOptions{Stdout: logFile, Stderr: logFile})
+	pw, err := v.runDriver(&playwright.RunOptions{Stdout: logFile, Stderr: logFile})
 	if err != nil {
 		return fmt.Errorf("start Playwright: %w", err)
 	}
-	defer func() { _ = pw.Stop() }()
+	defer func() { _ = v.stopDriver(pw) }()
 	browser, err := pw.WebKit.Launch()
 	if err != nil {
 		return fmt.Errorf("launch WebKit: %w", err)
@@ -171,24 +168,22 @@ func runHost(ctx context.Context, p paths) (err error) {
 		return fmt.Errorf("open the app: %w", err)
 	}
 
-	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
+	listener, err := v.listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
 		return fmt.Errorf("listen for commands: %w", err)
 	}
+	defer func() { _ = listener.Close() }()
 	server := &http.Server{
 		Handler:           h.handler(logf, cancel),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	go func() { _ = server.Serve(listener) }()
 
-	executable, err := os.Executable()
+	executable, err := v.executable()
 	if err != nil {
 		return fmt.Errorf("resolve the executable: %w", err)
 	}
-	tcp, ok := listener.Addr().(*net.TCPAddr)
-	if !ok {
-		return errors.New("unexpected listener address")
-	}
+	tcp := listener.Addr().(*net.TCPAddr)
 	if err := writeInstance(p, instance{
 		HostPID:    os.Getpid(),
 		HostPort:   tcp.Port,
@@ -522,13 +517,21 @@ func (h *host) startApp(ctx context.Context) error {
 		_ = logFile.Close()
 		close(app.exited)
 	}()
+	if err := waitForApp(ctx, h.appPort, app.exited, 30*time.Second); err != nil {
+		app.stop()
+		return err
+	}
 	h.app = app
-	return waitForApp(ctx, h.appPort, app.exited)
+	return nil
 }
 
 // stop asks the app to shut down so it closes the database, and kills it if
 // it does not exit in time.
 func (a *appProcess) stop() {
+	a.stopWithin(10 * time.Second)
+}
+
+func (a *appProcess) stopWithin(timeout time.Duration) {
 	select {
 	case <-a.exited:
 		return
@@ -537,14 +540,14 @@ func (a *appProcess) stop() {
 	_ = a.cmd.Process.Signal(syscall.SIGTERM)
 	select {
 	case <-a.exited:
-	case <-time.After(10 * time.Second):
+	case <-time.After(timeout):
 		_ = a.cmd.Process.Kill()
 		<-a.exited
 	}
 }
 
-func waitForApp(ctx context.Context, port int, exited <-chan struct{}) error {
-	deadline := time.After(30 * time.Second)
+func waitForApp(ctx context.Context, port int, exited <-chan struct{}, timeout time.Duration) error {
+	deadline := time.After(timeout)
 	for {
 		if appAnswers(ctx, port) {
 			return nil
@@ -553,7 +556,7 @@ func waitForApp(ctx context.Context, port int, exited <-chan struct{}) error {
 		case <-exited:
 			return errors.New("the app exited during startup. See `logs`")
 		case <-deadline:
-			return errors.New("the app did not answer within 30s. See `logs`")
+			return fmt.Errorf("the app did not answer within %s. See `logs`", timeout)
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(200 * time.Millisecond):
@@ -561,15 +564,12 @@ func waitForApp(ctx context.Context, port int, exited <-chan struct{}) error {
 	}
 }
 
-func freePort(ctx context.Context) (int, error) {
-	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
+func (v verifier) freePort(ctx context.Context) (int, error) {
+	listener, err := v.listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, fmt.Errorf("find a free port: %w", err)
 	}
 	defer func() { _ = listener.Close() }()
-	tcp, ok := listener.Addr().(*net.TCPAddr)
-	if !ok {
-		return 0, errors.New("unexpected listener address")
-	}
+	tcp := listener.Addr().(*net.TCPAddr)
 	return tcp.Port, nil
 }
