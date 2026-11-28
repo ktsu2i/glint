@@ -21,13 +21,13 @@ jobs:
       contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@v6.0.2
         with:
           persist-credentials: false
 
       # aqua.yaml の版で lint 用の tool を入れる。aqua-checksums.json で検証する。
       - name: Set up lint tools (aqua.yaml)
-        uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
+        uses: aquaproj/aqua-installer@v4.1.2
         with:
           aqua_version: v2.66.1
 
@@ -44,3 +44,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: zizmor --format=github .
+
+  # .github/workflows/actions.lock が workflow の uses: と一致し、lock した commit が
+  # upstream の ref から今も辿れるかを確認する。workflow を変えたら gh actions-lock で更新する。
+  actions-lock:
+    name: Verify actions.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Verify actions.lock
+        uses: github/gh-actions-lock@verify/v0.5.1
+        with:
+          args: --verify --fail-on-warning
