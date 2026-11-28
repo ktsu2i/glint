@@ -19,7 +19,7 @@ test("imports a PDF, opens it, and keeps the reading position after a restart", 
   ]);
 
   await page.keyboard.press("ArrowRight");
-  const pageIndicator = page.getByRole("button", { name: "Go to page" });
+  const pageIndicator = page.getByRole("button", { name: "Go to page", exact: true });
   await expect(pageIndicator).toHaveText("2 / 3");
   await expect
     .poll(() => glint.sql("select page_number from book_reading_states"))
@@ -46,19 +46,19 @@ test("removes a book only after the confirmation is accepted", async ({ glint, p
   await glint.answerOpenFile(pdf);
   await page.getByRole("button", { name: "Add Book", exact: true }).click();
   await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
-  await page.getByRole("button", { name: "Library" }).click();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
 
   const card = page.locator("article");
   await glint.answerConfirm("cancel");
   await card.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Remove from Library" }).click();
+  await page.getByRole("menuitem", { name: "Remove from Library", exact: true }).click();
   await expect.poll(() => glint.lastDialog()).toMatchObject({ kind: "confirm" });
   await expect(card).toHaveCount(1);
   expect(glint.sql("select count(*) as count from books")).toEqual([{ count: 1 }]);
 
   await glint.answerConfirm("accept");
   await card.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Remove from Library" }).click();
+  await page.getByRole("menuitem", { name: "Remove from Library", exact: true }).click();
   await expect(card).toHaveCount(0);
   expect(glint.sql("select count(*) as count from books")).toEqual([{ count: 0 }]);
 });
