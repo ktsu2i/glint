@@ -25,9 +25,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      contents: write # push the release PR branch, the tag and the draft release
-      issues: read # read PR labels to decide the next version
-      pull-requests: write # open and update the release PR
+      contents: write
+      issues: read
+      pull-requests: write
     outputs:
       tag: ${{ steps.tagpr.outputs.tag }}
     steps:
@@ -51,7 +51,7 @@ jobs:
     # Keeps the signing key and the tap token out of other jobs.
     environment: release
     permissions:
-      contents: write # upload assets and publish the release
+      contents: write
     env:
       TAG: ${{ needs.tagpr.outputs.tag }}
     steps:
