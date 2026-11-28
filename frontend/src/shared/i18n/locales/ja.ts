@@ -91,7 +91,7 @@ export const ja: Record<TranslationKey, string> = {
   "settings.reading": "読書",
   "settings.layoutDefaults": "ページレイアウトのデフォルト",
   "settings.layoutDefaultsDescription":
-    "本を開いたときに使うページレイアウトのデフォルト値です。PDFとEPUBの両方に使います。変更すると、リーダーで本ごとに切り替えたものも含めて、すべての本がこの値に揃います。",
+    "本を開いたときのレイアウトです。変更すると、すべての本に適用されます。",
   "settings.layoutSingle": "片開き",
   "settings.layoutSingleDescription": "1ページずつ表示",
   "settings.layoutSpread": "両開き",

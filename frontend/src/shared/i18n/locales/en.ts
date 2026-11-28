@@ -88,7 +88,7 @@ export const en = {
   "settings.reading": "Reading",
   "settings.layoutDefaults": "Default page layout",
   "settings.layoutDefaultsDescription":
-    "The page layout PDFs and EPUBs open in by default. Changing it also resets books you switched in the reader, so every book uses this layout.",
+    "The layout books open in. Changing it applies to every book.",
   "settings.layoutSingle": "Single page",
   "settings.layoutSingleDescription": "Show one page at a time",
   "settings.layoutSpread": "Spread",
