@@ -98,29 +98,26 @@ func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
 	assert.EqualError(t, err, "並び順は recent、added、title、progress のいずれかを指定してください。")
 }
 
-func TestSettingsServiceRoundTripsPageLayoutDefaults(t *testing.T) {
+func TestSettingsServiceRoundTripsPageLayoutSettings(t *testing.T) {
 	h := newHarness(t)
 	service := NewSettingsService(h.settings, nil)
-	_, err := service.GetPageLayoutDefaults()
+	_, err := service.GetPageLayoutSettings()
 	require.ErrorIs(t, err, errNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
-	defaults, err := service.GetPageLayoutDefaults()
+	layout, err := service.GetPageLayoutSettings()
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutDefaults{PDF: "single", EPUB: "spread"}, defaults)
+	assert.Equal(t, PageLayoutSettings{DefaultLayout: "single"}, layout)
 
-	saved, err := service.SaveDefaultPageLayout("pdf", "spread")
+	saved, err := service.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "spread"})
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutDefaults{PDF: "spread", EPUB: "spread"}, saved)
-	saved, err = service.SaveDefaultPageLayout("epub", "single")
+	assert.Equal(t, PageLayoutSettings{DefaultLayout: "spread"}, saved)
+	layout, err = service.GetPageLayoutSettings()
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutDefaults{PDF: "spread", EPUB: "single"}, saved)
-	defaults, err = service.GetPageLayoutDefaults()
-	require.NoError(t, err)
-	assert.Equal(t, saved, defaults)
+	assert.Equal(t, saved, layout)
 
 	h.useJapanese()
-	_, err = service.SaveDefaultPageLayout("pdf", "scroll")
+	_, err = service.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "scroll"})
 	assert.EqualError(t, err, "ページレイアウトは片開きか両開きを指定してください。")
 }
 

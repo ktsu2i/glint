@@ -7,7 +7,9 @@ import (
 	"strings"
 )
 
-var ErrInvalidPageLayout = errors.New("page layout must be single or spread for a pdf or epub book")
+const defaultPageLayoutSettingKey = "reader.pageLayout"
+
+var ErrInvalidPageLayout = errors.New("page layout must be single or spread")
 
 type PageLayout string
 
@@ -16,72 +18,39 @@ const (
 	PageLayoutSpread PageLayout = "spread"
 )
 
-type BookFormat string
-
-const (
-	BookFormatPDF  BookFormat = "pdf"
-	BookFormatEPUB BookFormat = "epub"
-)
-
-// PageLayoutDefaults holds the layout each book format opens in until the
-// reader switches a book to another one.
-type PageLayoutDefaults struct {
-	PDF  PageLayout
-	EPUB PageLayout
-}
-
-type pageLayoutDefault struct {
-	key      string
-	fallback PageLayout
-}
-
-var pageLayoutDefaults = map[BookFormat]pageLayoutDefault{
-	BookFormatPDF: {key: "reader.pdfDefaultLayout", fallback: PageLayoutSingle},
-	// The key predates per-book layouts, when it held the layout of every EPUB.
-	BookFormatEPUB: {key: "reader.epubLayout", fallback: PageLayoutSpread},
+// PageLayoutSettings holds the layout every book opens in until the reader
+// switches that book to another one.
+type PageLayoutSettings struct {
+	DefaultLayout PageLayout
 }
 
 func (layout PageLayout) Valid() bool {
 	return layout == PageLayoutSingle || layout == PageLayoutSpread
 }
 
-func (manager *Manager) GetPageLayoutDefaults(ctx context.Context) (PageLayoutDefaults, error) {
-	pdf, err := manager.defaultPageLayout(ctx, BookFormatPDF)
+func (manager *Manager) GetPageLayout(ctx context.Context) (PageLayoutSettings, error) {
+	value, err := manager.store.Setting(ctx, defaultPageLayoutSettingKey)
 	if err != nil {
-		return PageLayoutDefaults{}, err
-	}
-	epub, err := manager.defaultPageLayout(ctx, BookFormatEPUB)
-	if err != nil {
-		return PageLayoutDefaults{}, err
-	}
-	return PageLayoutDefaults{PDF: pdf, EPUB: epub}, nil
-}
-
-// SaveDefaultPageLayout saves the default layout of one book format and brings
-// every book of that format back to it, overriding layouts switched per book.
-func (manager *Manager) SaveDefaultPageLayout(ctx context.Context, format BookFormat, layout PageLayout) (PageLayoutDefaults, error) {
-	entry, ok := pageLayoutDefaults[format]
-	if !ok || !layout.Valid() {
-		return PageLayoutDefaults{}, ErrInvalidPageLayout
-	}
-	if err := manager.store.SaveSettingResettingPageLayouts(ctx, entry.key, string(layout), string(format)); err != nil {
-		return PageLayoutDefaults{}, err
-	}
-	return manager.GetPageLayoutDefaults(ctx)
-}
-
-func (manager *Manager) defaultPageLayout(ctx context.Context, format BookFormat) (PageLayout, error) {
-	entry := pageLayoutDefaults[format]
-	value, err := manager.store.Setting(ctx, entry.key)
-	if err != nil {
-		return "", err
+		return PageLayoutSettings{}, err
 	}
 	if strings.TrimSpace(value) == "" {
-		return entry.fallback, nil
+		return PageLayoutSettings{DefaultLayout: PageLayoutSingle}, nil
 	}
 	layout := PageLayout(value)
 	if !layout.Valid() {
-		return "", fmt.Errorf("invalid saved %s page layout %q", format, value)
+		return PageLayoutSettings{}, fmt.Errorf("invalid saved page layout %q", value)
 	}
-	return layout, nil
+	return PageLayoutSettings{DefaultLayout: layout}, nil
+}
+
+// SavePageLayout saves the default layout and brings every book back to it,
+// overriding layouts switched per book.
+func (manager *Manager) SavePageLayout(ctx context.Context, request PageLayoutSettings) (PageLayoutSettings, error) {
+	if !request.DefaultLayout.Valid() {
+		return PageLayoutSettings{}, ErrInvalidPageLayout
+	}
+	if err := manager.store.SaveSettingResettingPageLayouts(ctx, defaultPageLayoutSettingKey, string(request.DefaultLayout)); err != nil {
+		return PageLayoutSettings{}, err
+	}
+	return request, nil
 }

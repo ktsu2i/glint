@@ -1,13 +1,13 @@
 # Settings
 
-The settings window: the display theme (Light, Dark, System), the interface language (English, Japanese), and the default page layout of PDFs and EPUBs (Single page, Spread). All are app-wide and stored in `app_settings`.
+The settings window: the display theme (Light, Dark, System), the interface language (English, Japanese), and the default page layout of books (Single page, Spread). All are app-wide and stored in `app_settings`.
 
 ## Sub-features
 
 - theme: "Light", "Dark", or "System" under "Display theme"; stored as `appearance.theme`. The library and reader chrome follow it, and EPUB text is recolored; PDF pages keep their own colors
 - system-theme: "System" follows the OS appearance (`prefers-color-scheme`) and switches live when it changes
 - language: "English" or "Japanese" under "Interface language"; stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
-- page-layout: "Single page" or "Spread" in the "PDF" and "EPUB" groups under "Default page layout" in the "Reading" tab; stored as `reader.pdfDefaultLayout` (single page when unset) and `reader.epubLayout` (spread when unset). A book opens in the default of its format unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing a default clears `book_reading_states.page_layout` for every book of that format, so they all follow it; picking the value already selected saves nothing
+- page-layout: "Single page" or "Spread" under "Default page layout" in the "Reading" tab, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book, so they all follow it; picking the value already selected saves nothing
 - tabs: "Appearance", "Language", and "Reading" in the "Settings sections" tab list
 - persistence: all settings survive restarts and apply to every window
 
@@ -42,12 +42,11 @@ go tool verify click button "/^Japanese/"
 go tool verify sql "select value from app_settings where key = 'application.language'"   # ja
 go tool verify snapshot                  # heading "言語", tabs "表示" and "言語"
 
-# default page layouts: the buttons sit in the "PDF" and "EPUB" groups, so pick by
-# position (PDF first) or check the result with sql
+# default page layout
 go tool verify click tab "Reading"
-go tool verify click-css "[aria-labelledby='settings-layout-pdf'] button:nth-child(2)"    # PDF → Spread
-go tool verify sql "select key, value from app_settings where key in ('reader.pdfDefaultLayout', 'reader.epubLayout')"
-go tool verify sql "select b.format, r.page_layout from books b join book_reading_states r on r.book_id = b.id"   # '' for every PDF
+go tool verify click button "/^Spread/"
+go tool verify sql "select value from app_settings where key = 'reader.pageLayout'"   # spread
+go tool verify sql "select page_layout from book_reading_states"    # '' for every book
 # then open "/", reload, import a PDF, and check two .pdf-canvas with page_layout ''
 
 # the main window follows after a reload (it is a separate window in the app)

@@ -7,45 +7,38 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestPageLayoutDefaults(t *testing.T) {
+func TestPageLayoutDefaultsToSinglePage(t *testing.T) {
 	manager, _ := newTestManager()
 
-	defaults, err := manager.GetPageLayoutDefaults(t.Context())
+	settings, err := manager.GetPageLayout(t.Context())
 
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutDefaults{PDF: PageLayoutSingle, EPUB: PageLayoutSpread}, defaults)
+	assert.Equal(t, PageLayoutSingle, settings.DefaultLayout)
 }
 
-func TestSaveDefaultPageLayoutResetsBooksOfThatFormat(t *testing.T) {
+func TestSavePageLayoutResetsEveryBook(t *testing.T) {
 	manager, store := newTestManager()
 
-	saved, err := manager.SaveDefaultPageLayout(t.Context(), BookFormatPDF, PageLayoutSpread)
-	require.NoError(t, err)
-	assert.Equal(t, PageLayoutDefaults{PDF: PageLayoutSpread, EPUB: PageLayoutSpread}, saved)
-	assert.Equal(t, "spread", store.values["reader.pdfDefaultLayout"])
+	saved, err := manager.SavePageLayout(t.Context(), PageLayoutSettings{DefaultLayout: PageLayoutSpread})
 
-	saved, err = manager.SaveDefaultPageLayout(t.Context(), BookFormatEPUB, PageLayoutSingle)
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutDefaults{PDF: PageLayoutSpread, EPUB: PageLayoutSingle}, saved)
-	assert.Equal(t, "single", store.values["reader.epubLayout"])
-
-	assert.Equal(t, []string{"pdf", "epub"}, store.pageLayoutResets)
-	loaded, err := manager.GetPageLayoutDefaults(t.Context())
+	assert.Equal(t, PageLayoutSpread, saved.DefaultLayout)
+	assert.Equal(t, "spread", store.values[defaultPageLayoutSettingKey])
+	assert.Equal(t, 1, store.pageLayoutResets, "saving the default resets the layout of every book")
+	loaded, err := manager.GetPageLayout(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, saved, loaded)
 }
 
-func TestSaveDefaultPageLayoutRejectsUnknownValues(t *testing.T) {
+func TestSavePageLayoutRejectsUnknownLayout(t *testing.T) {
 	manager, store := newTestManager()
 
-	_, err := manager.SaveDefaultPageLayout(t.Context(), BookFormatPDF, "scroll")
-	assert.ErrorIs(t, err, ErrInvalidPageLayout)
-	_, err = manager.SaveDefaultPageLayout(t.Context(), "mobi", PageLayoutSingle)
+	_, err := manager.SavePageLayout(t.Context(), PageLayoutSettings{DefaultLayout: "scroll"})
 	assert.ErrorIs(t, err, ErrInvalidPageLayout)
 	assert.Empty(t, store.values)
-	assert.Empty(t, store.pageLayoutResets)
+	assert.Zero(t, store.pageLayoutResets)
 
-	store.values["reader.epubLayout"] = "triple"
-	_, err = manager.GetPageLayoutDefaults(t.Context())
-	assert.ErrorContains(t, err, "invalid saved epub page layout")
+	store.values[defaultPageLayoutSettingKey] = "scroll"
+	_, err = manager.GetPageLayout(t.Context())
+	assert.ErrorContains(t, err, "invalid saved page layout")
 }

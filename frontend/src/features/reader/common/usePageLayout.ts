@@ -1,35 +1,35 @@
 import { useEffect, useState } from "react";
 import { savePageLayout } from "../api";
-import type { BookFile, BookFormat, PageLayout } from "../../../shared/api/books";
-import { getPageLayoutDefaults } from "../../../shared/api/settings";
+import type { BookFile, PageLayout } from "../../../shared/api/books";
+import { getPageLayoutSettings } from "../../../shared/api/settings";
 
-const fallbackLayouts: Record<BookFormat, PageLayout> = { pdf: "single", epub: "spread" };
+const fallbackLayout: PageLayout = "single";
 
 function ownLayoutOf(book: BookFile | null): PageLayout | null {
   const layout = book?.pageLayout;
   return layout === "single" || layout === "spread" ? layout : null;
 }
 
-async function loadDefaultLayout(format: BookFormat): Promise<PageLayout> {
+async function loadDefaultLayout(): Promise<PageLayout> {
   try {
-    return (await getPageLayoutDefaults())[format];
+    return (await getPageLayoutSettings()).defaultLayout;
   } catch (reason) {
     console.warn("Loading the default page layout failed", reason);
-    return fallbackLayouts[format];
+    return fallbackLayout;
   }
 }
 
 // A book opens in the layout it was last switched to. Until the reader
 // switches it, or after the default changes in the settings, the book follows
-// the default layout of its format. `initial` settles on the layout the book
+// the default layout. `initial` settles on the layout the book
 // opens in, for readers that need it before they first lay out pages.
-export function usePageLayout(book: BookFile | null, format: BookFormat) {
+export function usePageLayout(book: BookFile | null) {
   const bookId = book?.id;
   const [ownLayout, setOwnLayout] = useState(() => ownLayoutOf(book));
-  const [defaultLayout, setDefaultLayout] = useState(fallbackLayouts[format]);
+  const [defaultLayout, setDefaultLayout] = useState(fallbackLayout);
   const [initial] = useState(() => {
     const own = ownLayoutOf(book);
-    return own === null ? loadDefaultLayout(format) : Promise.resolve(own);
+    return own === null ? loadDefaultLayout() : Promise.resolve(own);
   });
 
   useEffect(() => {

@@ -79,7 +79,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight | null>(null);
 
-  const pageLayout = usePageLayout(book, "epub");
+  const pageLayout = usePageLayout(book);
   const { view, toc, location, error } = useFoliateView({
     stageRef,
     url: book.url,

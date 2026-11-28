@@ -66,7 +66,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   }, [onPageChange]);
 
   const [pageNumber, setPageNumber] = useState(() => Math.max(1, initialPage));
-  const { layout: viewMode, changeLayout: changeViewMode } = usePageLayout(book, "pdf");
+  const { layout: viewMode, changeLayout: changeViewMode } = usePageLayout(book);
   const [bindingDirection, setBindingDirection] = useState<BindingDirection>(() =>
     bindingDirectionOf(book),
   );

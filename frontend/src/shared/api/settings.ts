@@ -1,12 +1,12 @@
 import {
   GetAppearanceSettings,
   GetLanguageSettings,
-  GetPageLayoutDefaults,
+  GetPageLayoutSettings,
   SaveAppearanceSettings,
   SaveLanguageSettings,
-  SaveDefaultPageLayout,
+  SavePageLayoutSettings,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice";
-import type { BookFormat, PageLayout } from "./books";
+import type { PageLayout } from "./books";
 
 export type ThemePreference = "light" | "dark" | "system";
 
@@ -38,15 +38,16 @@ export async function saveLanguageSettings(
   return (await SaveLanguageSettings({ language })) as LanguageSettings;
 }
 
-export type PageLayoutDefaults = Record<BookFormat, PageLayout>;
+type PageLayoutSettings = {
+  defaultLayout: PageLayout;
+};
 
-export async function getPageLayoutDefaults(): Promise<PageLayoutDefaults> {
-  return (await GetPageLayoutDefaults()) as PageLayoutDefaults;
+export async function getPageLayoutSettings(): Promise<PageLayoutSettings> {
+  return (await GetPageLayoutSettings()) as PageLayoutSettings;
 }
 
-export async function saveDefaultPageLayout(
-  format: BookFormat,
-  layout: PageLayout,
-): Promise<PageLayoutDefaults> {
-  return (await SaveDefaultPageLayout(format, layout)) as PageLayoutDefaults;
+export async function savePageLayoutSettings(
+  defaultLayout: PageLayout,
+): Promise<PageLayoutSettings> {
+  return (await SavePageLayoutSettings({ defaultLayout })) as PageLayoutSettings;
 }

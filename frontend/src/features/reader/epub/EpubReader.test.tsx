@@ -9,7 +9,7 @@ const backend = vi.hoisted(() => ({
   getReaderSettings: vi.fn(),
   saveReaderSettings: vi.fn(),
   savePageLayout: vi.fn(),
-  getPageLayoutDefaults: vi.fn(),
+  getPageLayoutSettings: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
   removeBookmark: vi.fn(),
@@ -38,7 +38,7 @@ vi.mock("../api", () => ({
   setWindowControlsVisible: backend.setWindowControlsVisible,
 }));
 vi.mock("../../../shared/api/settings", () => ({
-  getPageLayoutDefaults: backend.getPageLayoutDefaults,
+  getPageLayoutSettings: backend.getPageLayoutSettings,
 }));
 vi.mock("./foliate", () => ({ createFoliateView: foliate.createFoliateView }));
 
@@ -170,7 +170,7 @@ describe("EpubReader", () => {
     backend.removeHighlight.mockReset().mockResolvedValue(undefined);
     backend.searchBook.mockReset();
     backend.getReaderSettings.mockReset().mockResolvedValue({ epubFontScale: 100 });
-    backend.getPageLayoutDefaults.mockReset().mockResolvedValue({ pdf: "single", epub: "spread" });
+    backend.getPageLayoutSettings.mockReset().mockResolvedValue({ defaultLayout: "spread" });
     backend.savePageLayout.mockReset().mockResolvedValue(undefined);
     backend.saveReaderSettings.mockReset().mockImplementation(async (settings) => settings);
     backend.setWindowControlsVisible.mockReset().mockResolvedValue(undefined);
@@ -325,7 +325,7 @@ describe("EpubReader", () => {
 
   it("opens with the saved text size and the default layout", async () => {
     backend.getReaderSettings.mockResolvedValue({ epubFontScale: 130 });
-    backend.getPageLayoutDefaults.mockResolvedValue({ pdf: "spread", epub: "single" });
+    backend.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
     const { view } = await openReader();
 
     expect(view.renderer.getAttribute("max-column-count")).toBe("1");
@@ -342,7 +342,7 @@ describe("EpubReader", () => {
     const { view } = await openReader(1, vi.fn(), makeBook({ pageLayout: "single" }));
 
     expect(view.renderer.getAttribute("max-column-count")).toBe("1");
-    expect(backend.getPageLayoutDefaults).not.toHaveBeenCalled();
+    expect(backend.getPageLayoutSettings).not.toHaveBeenCalled();
   });
 
   it("explains when the book cannot be opened", async () => {

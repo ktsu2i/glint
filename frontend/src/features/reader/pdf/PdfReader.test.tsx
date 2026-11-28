@@ -43,7 +43,7 @@ vi.mock("../api", () => ({
   searchBook: backend.searchBook,
   setWindowControlsVisible: backend.setWindowControlsVisible,
 }));
-const settings = vi.hoisted(() => ({ getPageLayoutDefaults: vi.fn() }));
+const settings = vi.hoisted(() => ({ getPageLayoutSettings: vi.fn() }));
 vi.mock("../../../shared/api/settings", () => settings);
 vi.mock("../../../shared/components/ToolButton", () => ({
   ToolButton: ({
@@ -207,7 +207,7 @@ beforeEach(() => {
   backend.setWindowControlsVisible.mockResolvedValue(undefined);
   backend.saveBindingDirection.mockResolvedValue(undefined);
   backend.savePageLayout.mockResolvedValue(undefined);
-  settings.getPageLayoutDefaults.mockResolvedValue({ pdf: "single", epub: "spread" });
+  settings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
 });
 
 describe("PdfReader", () => {
@@ -828,7 +828,7 @@ describe("PdfReader", () => {
   });
 
   it("opens in the default layout from the settings when the book has none", async () => {
-    settings.getPageLayoutDefaults.mockResolvedValue({ pdf: "spread", epub: "single" });
+    settings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "spread" });
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 4;
     resolveDocument(pdfDocument);
@@ -840,7 +840,7 @@ describe("PdfReader", () => {
   });
 
   it("opens in the layout saved for the book over the default", async () => {
-    settings.getPageLayoutDefaults.mockResolvedValue({ pdf: "single", epub: "spread" });
+    settings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 4;
     resolveDocument(pdfDocument);
@@ -848,7 +848,7 @@ describe("PdfReader", () => {
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
 
     await waitFor(() => expect(globalThis.document.querySelectorAll(".pdf-canvas").length).toBe(2));
-    expect(settings.getPageLayoutDefaults).not.toHaveBeenCalled();
+    expect(settings.getPageLayoutSettings).not.toHaveBeenCalled();
   });
 
   it("renders the text layer over each rendered page and cancels on unmount", async () => {

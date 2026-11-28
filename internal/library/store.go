@@ -458,15 +458,12 @@ func (store *Store) SaveSetting(ctx context.Context, key, value string) error {
 }
 
 // SaveSettingResettingPageLayouts saves a setting and, in the same transaction,
-// clears the layout every book of the format was switched to, so those books
-// follow the new default layout.
-func (store *Store) SaveSettingResettingPageLayouts(ctx context.Context, key, value, format string) error {
+// clears the layout every book was switched to, so all books follow the new
+// default layout.
+func (store *Store) SaveSettingResettingPageLayouts(ctx context.Context, key, value string) error {
 	key = strings.TrimSpace(key)
 	if key == "" {
 		return errors.New("setting key is required")
-	}
-	if format != BookFormatPDF && format != BookFormatEPUB {
-		return fmt.Errorf("unsupported book format %q", format)
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	return store.inTx(ctx, func(queries *librarydb.Queries) error {
@@ -477,7 +474,7 @@ func (store *Store) SaveSettingResettingPageLayouts(ctx context.Context, key, va
 		}); err != nil {
 			return fmt.Errorf("save app setting: %w", err)
 		}
-		if err := queries.ClearPageLayouts(ctx, librarydb.ClearPageLayoutsParams{UpdatedAt: now, Format: format}); err != nil {
+		if err := queries.ClearPageLayouts(ctx, now); err != nil {
 			return fmt.Errorf("reset page layouts: %w", err)
 		}
 		return nil

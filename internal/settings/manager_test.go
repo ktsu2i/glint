@@ -4,7 +4,7 @@ import "context"
 
 type memorySettingStore struct {
 	values           map[string]string
-	pageLayoutResets []string
+	pageLayoutResets int
 }
 
 func (store *memorySettingStore) Setting(_ context.Context, key string) (string, error) {
@@ -16,9 +16,9 @@ func (store *memorySettingStore) SaveSetting(_ context.Context, key, value strin
 	return nil
 }
 
-func (store *memorySettingStore) SaveSettingResettingPageLayouts(_ context.Context, key, value, format string) error {
+func (store *memorySettingStore) SaveSettingResettingPageLayouts(_ context.Context, key, value string) error {
 	store.values[key] = value
-	store.pageLayoutResets = append(store.pageLayoutResets, format)
+	store.pageLayoutResets++
 	return nil
 }
 
