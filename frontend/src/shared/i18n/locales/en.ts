@@ -181,6 +181,7 @@ export const en = {
   "error.openEpub": "Could not open the EPUB.",
   "error.fetchPdf": "Could not fetch the PDF file (HTTP {status}).",
   "error.invalidPdf": "The selected data is not a PDF. Restart the app and open it again.",
+  "error.brokenPdf": "This PDF is damaged and cannot be opened.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

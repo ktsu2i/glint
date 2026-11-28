@@ -57,6 +57,7 @@ go tool verify click button "Add Book"
 go tool verify snapshot          # alert "Glint can only import PDF or EPUB files."
 go tool verify dialog open-file "$TMPDIR/glint-bad/no-header.pdf"
 go tool verify click button "Add Book"
+go tool verify snapshot          # alert "This file is not a valid PDF and cannot be imported."
 go tool verify dialog open-file frontend/testdata/generated-reader-drm.epub
 go tool verify click button "Add Book"
 go tool verify snapshot          # alert "This EPUB is DRM-protected and cannot be opened."
@@ -66,7 +67,7 @@ go tool verify sql "select count(*) from books"        # 0
 printf '%%PDF-1.7\nbroken\n' > "$TMPDIR/glint-bad/broken.pdf"
 go tool verify dialog open-file "$TMPDIR/glint-bad/broken.pdf"
 go tool verify click button "Add Book"
-go tool verify snapshot          # region "PDF reader" with alert "Invalid PDF structure.", controls disabled
+go tool verify snapshot          # region "PDF reader" with alert "This PDF is damaged and cannot be opened.", controls disabled
 go tool verify sql "select title, cover_thumbnail_status from books"     # broken|failed
 
 # relink: delete the stored copy, then choose the file again
@@ -98,7 +99,6 @@ To sort, click "Sort books: …", read the item names with `snapshot`, then pick
 - The cover and the text index are built asynchronously after the book opens. Do not conclude while `cover_thumbnail_status` is `pending`; wait for `ready` or `failed`.
 - Errors appear as an `alert` inside the "Library" region and stay until the next action. Read the text with `snapshot`.
 - The native file dialog filters to PDF and EPUB, so an unsupported file reaches Glint only by drag and drop in the app. The scripted dialog reaches the same backend check.
-- "A PDF without a PDF header" is refused with an untranslated message ("selected file does not contain a PDF header"), also in Japanese, because it is not a sentinel error. This is the current behavior; update this line if it changes.
-- A broken PDF with a valid header is added to the library, and the reader shows PDF.js's English message "Invalid PDF structure.", overlapping the book title. Cover generation fails (`failed`) and indexing logs "Book indexing failed" in `console`. This is the current behavior; update this line if it changes.
+- A broken PDF with a valid header is still added to the library: Go only checks the header, and PDF.js parses the body when the book opens. The reader shows "This PDF is damaged and cannot be opened." below the top bar with no page placeholder. Cover generation fails (`failed`) and indexing logs "Book indexing failed" in `console`. This is the current behavior; update this line if it changes.
 - While a book's file is missing, there is no "Continue" button for it; use the card's "Choose the file for <title> again".
 - `dialog last` only remembers the most recent dialog. Read it right after the action you want to check.

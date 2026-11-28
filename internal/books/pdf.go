@@ -11,6 +11,9 @@ import (
 	"strings"
 )
 
+// ErrInvalidPDF reports a file that does not start with a PDF header.
+var ErrInvalidPDF = errors.New("selected file does not contain a PDF header")
+
 func inspectPDF(path string) (string, os.FileInfo, error) {
 	if !strings.EqualFold(filepath.Ext(path), ".pdf") {
 		return "", nil, errors.New("selected file is not a PDF")
@@ -25,7 +28,7 @@ func inspectPDF(path string) (string, os.FileInfo, error) {
 		return "", nil, fmt.Errorf("read selected PDF: %w", err)
 	}
 	if string(header) != "%PDF-" {
-		return "", nil, errors.New("selected file does not contain a PDF header")
+		return "", nil, ErrInvalidPDF
 	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return "", nil, fmt.Errorf("rewind selected PDF: %w", err)

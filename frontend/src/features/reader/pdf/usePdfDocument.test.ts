@@ -48,4 +48,26 @@ describe("usePdfDocument", () => {
 
     expect(result.current.error).toBe("");
   });
+
+  it("reports a PDF that PDF.js cannot parse as damaged", async () => {
+    const task = pendingTask();
+    const { result } = renderHook(() => usePdfDocument(book, 1, { onLoaded: vi.fn() }));
+
+    const invalid = new Error("Invalid PDF structure.");
+    invalid.name = "InvalidPDFException";
+    task.resolve({ promise: Promise.reject(invalid), destroy: vi.fn() });
+    await act(async () => {});
+
+    expect(result.current.error).toBe("error.brokenPdf");
+  });
+
+  it("does not show PDF.js's untranslated messages", async () => {
+    const task = pendingTask();
+    const { result } = renderHook(() => usePdfDocument(book, 1, { onLoaded: vi.fn() }));
+
+    task.reject(new Error("Unknown failure"));
+    await act(async () => {});
+
+    expect(result.current.error).toBe("error.openPdf");
+  });
 });

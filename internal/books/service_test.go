@@ -124,7 +124,7 @@ func TestListMovesBooksAddedBeforeCopyingIntoTheLibrary(t *testing.T) {
 func TestImportPDFRejectsInvalidHeader(t *testing.T) {
 	h := newHarness(t)
 	_, err := h.service.Import(t.Context(), h.writePDF("invalid.pdf", "not a pdf"))
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, ErrInvalidPDF)
 }
 
 func TestImportRejectsUnsupportedFormat(t *testing.T) {
