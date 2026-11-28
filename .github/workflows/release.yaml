@@ -11,7 +11,6 @@ on:
 
 permissions: {}
 
-# shell を明示して、pipe の途中の失敗でも step を落とす (bash -eo pipefail)。
 defaults:
   run:
     shell: bash
@@ -26,9 +25,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      contents: write # リリース PR の branch と tag、draft の Release を作る
-      issues: read # PR に付いた label を読んで次のバージョンを決める
-      pull-requests: write # リリース PR を作成・更新する
+      contents: write # push the release PR branch, the tag and the draft release
+      issues: read # read PR labels to decide the next version
+      pull-requests: write # open and update the release PR
     outputs:
       tag: ${{ steps.tagpr.outputs.tag }}
     steps:
@@ -49,10 +48,10 @@ jobs:
     if: ${{ needs.tagpr.outputs.tag != '' }}
     runs-on: macos-15
     timeout-minutes: 60
-    # 署名鍵と tap の token は release environment の secret に置き、この job だけに渡す。
+    # Keeps the signing key and the tap token out of other jobs.
     environment: release
     permissions:
-      contents: write # Release に asset を添付して公開する
+      contents: write # upload assets and publish the release
     env:
       TAG: ${{ needs.tagpr.outputs.tag }}
     steps:
@@ -115,7 +114,7 @@ jobs:
           export CGO_CFLAGS="-F${SPARKLE_DIR}"
           export CGO_LDFLAGS="-F${SPARKLE_DIR} -Wl,-rpath,@executable_path/../Frameworks"
           go tool wails3 task build ARCH=universal EXTRA_TAGS=sparkle
-          # pipefail 下で grep -q が先に終わると otool が SIGPIPE で落ちるので、出力を変数に受けてから調べる。
+          # Under pipefail, grep -q exiting early could fail otool with SIGPIPE.
           linked="$(otool -L build/bin/Glint.app/Contents/MacOS/Glint)"
           grep -q '@rpath/Sparkle.framework' <<<"$linked"
 
