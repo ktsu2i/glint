@@ -26,7 +26,8 @@ import { usePdfBookmarks, usePdfHighlights } from "./usePdfAnnotations";
 import { usePdfDocument } from "./usePdfDocument";
 import { usePdfOutline } from "./usePdfOutline";
 import { usePdfPreviewCache } from "./usePdfPagePreview";
-import { usePdfPageRender, type ViewMode } from "./usePdfPageRender";
+import { usePdfPageLayout } from "./usePdfPageLayout";
+import { usePdfPageRender } from "./usePdfPageRender";
 import { usePdfReadAloud } from "./usePdfReadAloud";
 import { usePdfStage } from "./usePdfStage";
 import "../reader.css";
@@ -65,7 +66,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   }, [onPageChange]);
 
   const [pageNumber, setPageNumber] = useState(() => Math.max(1, initialPage));
-  const [viewMode, setViewMode] = useState<ViewMode>("single");
+  const { layout: viewMode, changeLayout: changeViewMode } = usePdfPageLayout(book);
   const [bindingDirection, setBindingDirection] = useState<BindingDirection>(() =>
     bindingDirectionOf(book),
   );
@@ -523,7 +524,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
 
       {isViewMenuOpen && (
         <ReaderViewMenu>
-          <LayoutSection layout={viewMode} onChange={setViewMode} />
+          <LayoutSection layout={viewMode} onChange={changeViewMode} />
           <section>
             <h2>{t("reader.bindingHeading")}</h2>
             <div className="segmented" role="group" aria-label={t("reader.bindingHeading")}>

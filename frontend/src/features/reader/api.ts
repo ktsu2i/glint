@@ -7,6 +7,7 @@ import {
   RemoveBookmark,
   RemoveHighlight,
   SaveBindingDirection,
+  SavePageLayout,
   SaveReadingPosition,
   SearchBook,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/booksservice";
@@ -20,7 +21,7 @@ import type {
   BookmarkLocation as BookmarkLocationDto,
   HighlightLocation as HighlightLocationDto,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/models";
-import type { BindingDirection, BookSearchResult } from "../../shared/api/books";
+import type { BindingDirection, BookSearchResult, PageLayout } from "../../shared/api/books";
 
 export type PdfBookmarkLocation = { kind: "pdf"; page: number };
 
@@ -98,6 +99,10 @@ export async function saveBindingDirection(
   direction: BindingDirection,
 ): Promise<void> {
   await SaveBindingDirection(bookId, direction);
+}
+
+export async function savePageLayout(bookId: string, layout: PageLayout): Promise<void> {
+  await SavePageLayout(bookId, layout);
 }
 
 function toBookmarkLocation(dto: BookmarkLocationDto): BookmarkLocation {

@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckIcon, PaletteIcon, TranslateIcon } from "@phosphor-icons/react";
+import { BookOpenIcon, CheckIcon, PaletteIcon, TranslateIcon } from "@phosphor-icons/react";
+import type { PageLayout } from "../../shared/api/books";
 import {
   getAppearanceSettings,
+  getPdfSettings,
   saveAppearanceSettings,
+  savePdfSettings,
   type LanguagePreference,
   type ThemePreference,
 } from "../../shared/api/settings";
@@ -12,10 +15,11 @@ import { I18nProvider, useLanguageSettings } from "../../shared/i18n/i18n";
 import { syncDocumentTheme } from "./theme";
 import "./settings.css";
 
-type SettingsTab = "appearance" | "language";
+type SettingsTab = "appearance" | "language" | "reading";
 
 const themeOptions: ThemePreference[] = ["light", "dark", "system"];
 const languageOptions: LanguagePreference[] = ["en", "ja"];
+const pdfLayoutOptions: PageLayout[] = ["single", "spread"];
 
 function errorMessage(reason: unknown, fallback: string): string {
   if (reason instanceof Error) return reason.message;
@@ -37,6 +41,10 @@ export function SettingsWindow() {
   const [themeError, setThemeError] = useState("");
   const [savingTheme, setSavingTheme] = useState(false);
   const [savingLanguage, setSavingLanguage] = useState(false);
+  const [pdfLayout, setPdfLayout] = useState<PageLayout>("single");
+  const [pdfLoading, setPdfLoading] = useState(true);
+  const [pdfError, setPdfError] = useState("");
+  const [savingPdf, setSavingPdf] = useState(false);
 
   useLayoutEffect(() => syncDocumentTheme(theme), [theme]);
 
@@ -60,6 +68,24 @@ export function SettingsWindow() {
 
   useEffect(() => onAppearanceChanged(setTheme), []);
 
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const loaded = await getPdfSettings();
+        if (active) setPdfLayout(loaded.defaultLayout);
+      } catch (reason) {
+        if (active) setPdfError(errorMessage(reason, t("error.loadReading")));
+      } finally {
+        if (active) setPdfLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [t]);
+
   async function handleThemeChange(next: ThemePreference) {
     if (savingTheme || next === theme) return;
     const previous = theme;
@@ -74,6 +100,23 @@ export function SettingsWindow() {
       setThemeError(errorMessage(reason, t("error.saveAppearance")));
     } finally {
       setSavingTheme(false);
+    }
+  }
+
+  async function handlePdfLayoutChange(next: PageLayout) {
+    if (savingPdf || next === pdfLayout) return;
+    const previous = pdfLayout;
+    setPdfLayout(next);
+    setPdfError("");
+    setSavingPdf(true);
+    try {
+      const saved = await savePdfSettings(next);
+      setPdfLayout(saved.defaultLayout);
+    } catch (reason) {
+      setPdfLayout(previous);
+      setPdfError(errorMessage(reason, t("error.saveReading")));
+    } finally {
+      setSavingPdf(false);
     }
   }
 
@@ -97,11 +140,16 @@ export function SettingsWindow() {
     en: [t("settings.english"), t("settings.englishDescription")],
     ja: [t("settings.japanese"), t("settings.japaneseDescription")],
   };
+  const pdfLayoutCopy: Record<PageLayout, [string, string]> = {
+    single: [t("settings.pdfLayoutSingle"), t("settings.pdfLayoutSingleDescription")],
+    spread: [t("settings.pdfLayoutSpread"), t("settings.pdfLayoutSpreadDescription")],
+  };
   const tabs: Array<{ id: SettingsTab; label: string; icon: typeof PaletteIcon }> = [
     { id: "appearance", label: t("settings.appearance"), icon: PaletteIcon },
     { id: "language", label: t("settings.language"), icon: TranslateIcon },
+    { id: "reading", label: t("settings.reading"), icon: BookOpenIcon },
   ];
-  const activeLabel = tab === "appearance" ? t("settings.appearance") : t("settings.language");
+  const activeLabel = tabs.find(({ id }) => id === tab)?.label ?? "";
 
   return (
     <main className="settings-window ambient">
@@ -173,6 +221,51 @@ export function SettingsWindow() {
             })}
           </div>
         </section>
+      ) : tab === "reading" ? (
+        <section
+          className="settings-panel"
+          role="tabpanel"
+          id="settings-panel-reading"
+          aria-labelledby="settings-tab-reading"
+        >
+          <div className="settings-panel-heading">
+            <h2>{t("settings.pdfLayoutOptions")}</h2>
+            <p>{t("settings.pdfLayoutDescription")}</p>
+          </div>
+          {pdfError && (
+            <p className="settings-error" role="alert">
+              {pdfError}
+            </p>
+          )}
+          <div
+            className="settings-choice-options"
+            role="group"
+            aria-label={t("settings.pdfLayoutOptions")}
+          >
+            {pdfLayoutOptions.map((option) => {
+              const [label, description] = pdfLayoutCopy[option];
+              const selected = pdfLayout === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  className="settings-choice-option"
+                  aria-pressed={selected}
+                  disabled={pdfLoading || savingPdf}
+                  onClick={() => void handlePdfLayoutChange(option)}
+                >
+                  <span className="settings-check" aria-hidden="true">
+                    {selected ? <CheckIcon size={11} weight="bold" /> : null}
+                  </span>
+                  <span className="settings-option-copy">
+                    <strong>{label}</strong>
+                    <small>{description}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       ) : (
         <section
           className="settings-panel"
@@ -193,7 +286,7 @@ export function SettingsWindow() {
             </p>
           )}
           <div
-            className="settings-language-options"
+            className="settings-choice-options"
             role="group"
             aria-label={t("settings.languageOptions")}
           >
@@ -204,7 +297,7 @@ export function SettingsWindow() {
                 <button
                   key={option}
                   type="button"
-                  className="settings-language-option"
+                  className="settings-choice-option"
                   aria-pressed={selected}
                   disabled={languageLoading || savingLanguage}
                   onClick={() => void handleLanguageChange(option)}

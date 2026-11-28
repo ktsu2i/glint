@@ -150,6 +150,10 @@ func (s *BooksService) SaveBindingDirection(bookID, direction string) error {
 	return s.bookError(s.books.SaveBindingDirection(s.context(), bookID, direction))
 }
 
+func (s *BooksService) SavePageLayout(bookID, layout string) error {
+	return s.bookError(s.books.SavePageLayout(s.context(), bookID, layout))
+}
+
 func (s *BooksService) ListBookmarks(bookID string) ([]BookBookmark, error) {
 	bookmarks, err := s.books.ListBookmarks(s.context(), bookID)
 	if err != nil {
@@ -317,6 +321,7 @@ func (s *BooksService) bookFile(opened books.OpenedBook) (BookFile, error) {
 		InitialPage:      max(1, book.LastPage),
 		InitialCFI:       book.LastCFI,
 		BindingDirection: book.BindingDirection,
+		PageLayout:       book.PageLayout,
 		IndexedPageCount: opened.IndexedSegments,
 		NextSegment:      opened.NextSegment,
 		CoverStatus:      coverStatus,
@@ -402,6 +407,11 @@ func (s *BooksService) bookError(err error) error {
 		return s.text.error(ctx,
 			"The binding direction must be left or right.",
 			"綴じ方向は左綴じか右綴じを指定してください。",
+		)
+	case errors.Is(err, library.ErrInvalidPageLayout):
+		return s.text.error(ctx,
+			"The page layout must be single page or spread.",
+			"ページレイアウトは片開きか両開きを指定してください。",
 		)
 	case errors.Is(err, library.ErrInvalidSegmentBatch):
 		return s.text.error(ctx, "The book index data is invalid.", "本の索引データが不正です。")

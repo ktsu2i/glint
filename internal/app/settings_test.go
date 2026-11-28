@@ -98,6 +98,29 @@ func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
 	assert.EqualError(t, err, "並び順は recent、added、title、progress のいずれかを指定してください。")
 }
 
+func TestSettingsServiceRoundTripsPDFSettings(t *testing.T) {
+	h := newHarness(t)
+	service := NewSettingsService(h.settings, nil)
+	_, err := service.GetPDFSettings()
+	require.ErrorIs(t, err, errNotReady)
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+
+	pdf, err := service.GetPDFSettings()
+	require.NoError(t, err)
+	assert.Equal(t, PDFSettings{DefaultLayout: "single"}, pdf)
+
+	saved, err := service.SavePDFSettings(PDFSettings{DefaultLayout: "spread"})
+	require.NoError(t, err)
+	assert.Equal(t, PDFSettings{DefaultLayout: "spread"}, saved)
+	pdf, err = service.GetPDFSettings()
+	require.NoError(t, err)
+	assert.Equal(t, saved, pdf)
+
+	h.useJapanese()
+	_, err = service.SavePDFSettings(PDFSettings{DefaultLayout: "scroll"})
+	assert.EqualError(t, err, "ページレイアウトは片開きか両開きを指定してください。")
+}
+
 type emittedEvent struct {
 	name string
 	data any

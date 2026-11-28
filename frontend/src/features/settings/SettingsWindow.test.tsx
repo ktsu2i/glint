@@ -6,6 +6,8 @@ const backend = vi.hoisted(() => ({
   saveAppearanceSettings: vi.fn(),
   getLanguageSettings: vi.fn(),
   saveLanguageSettings: vi.fn(),
+  getPdfSettings: vi.fn(),
+  savePdfSettings: vi.fn(),
 }));
 const settingsEvents = vi.hoisted(() => ({
   appearance: [] as Array<(theme: string) => void>,
@@ -30,6 +32,8 @@ beforeEach(() => {
   backend.saveAppearanceSettings.mockImplementation(async (theme: string) => ({ theme }));
   backend.getLanguageSettings.mockResolvedValue({ language: "ja" });
   backend.saveLanguageSettings.mockImplementation(async (language: string) => ({ language }));
+  backend.getPdfSettings.mockResolvedValue({ defaultLayout: "single" });
+  backend.savePdfSettings.mockImplementation(async (defaultLayout: string) => ({ defaultLayout }));
 });
 
 describe("SettingsWindow", () => {
@@ -104,5 +108,35 @@ describe("SettingsWindow", () => {
     expect(await screen.findByText("language storage unavailable")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "言語", level: 1 })).toBeTruthy();
     await waitFor(() => expect(document.documentElement.lang).toBe("ja"));
+  });
+
+  it("switches to the reading tab and saves the default PDF layout", async () => {
+    render(<SettingsWindowApp />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "読書" }));
+    expect(screen.getByRole("heading", { name: "読書", level: 1 })).toBeTruthy();
+    const single = screen.getByRole("button", { name: /片開き/ });
+    await waitFor(() => expect(single.getAttribute("aria-pressed")).toBe("true"));
+
+    const spread = screen.getByRole("button", { name: /両開き/ });
+    await waitFor(() => expect(spread).toHaveProperty("disabled", false));
+    fireEvent.click(spread);
+    await waitFor(() => expect(backend.savePdfSettings).toHaveBeenCalledWith("spread"));
+    await waitFor(() => expect(spread.getAttribute("aria-pressed")).toBe("true"));
+  });
+
+  it("keeps the previous default PDF layout when saving fails", async () => {
+    backend.savePdfSettings.mockRejectedValue(new Error("settings unavailable"));
+    render(<SettingsWindowApp />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "読書" }));
+    const spread = screen.getByRole("button", { name: /両開き/ });
+    await waitFor(() => expect(spread).toHaveProperty("disabled", false));
+    fireEvent.click(spread);
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "settings unavailable");
+    expect(screen.getByRole("button", { name: /片開き/ }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 });

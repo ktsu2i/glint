@@ -182,6 +182,18 @@ func TestServiceKeepsBindingDirection(t *testing.T) {
 	assert.ErrorIs(t, h.service.SaveBindingDirection(t.Context(), opened.Book.ID, "up"), library.ErrInvalidBindingDirection)
 }
 
+func TestServiceKeepsPageLayout(t *testing.T) {
+	h := newHarness(t)
+	opened := h.importBook(h.writePDF("Slides.pdf", "%PDF-1.7\nfixture"))
+	assert.Empty(t, opened.Book.PageLayout)
+
+	require.NoError(t, h.service.SavePageLayout(t.Context(), opened.Book.ID, library.PageLayoutSpread))
+	reopened, err := h.service.Open(t.Context(), opened.Book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, library.PageLayoutSpread, reopened.Book.PageLayout)
+	assert.ErrorIs(t, h.service.SavePageLayout(t.Context(), opened.Book.ID, "scroll"), library.ErrInvalidPageLayout)
+}
+
 func TestOpenReportsMissingSource(t *testing.T) {
 	h := newHarness(t)
 	opened := h.importBook(h.writePDF("Moved.pdf", "%PDF-1.7\nfixture"))

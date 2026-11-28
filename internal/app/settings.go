@@ -31,6 +31,10 @@ type ReaderSettings struct {
 	EPUBLayout    string `json:"epubLayout"`
 }
 
+type PDFSettings struct {
+	DefaultLayout string `json:"defaultLayout"`
+}
+
 const (
 	appearanceChangedEvent = "settings:appearance-changed"
 	languageChangedEvent   = "settings:language-changed"
@@ -154,6 +158,36 @@ func (s *SettingsService) SaveReaderSettings(request ReaderSettings) (ReaderSett
 
 func toReaderSettings(saved settings.ReaderSettings) ReaderSettings {
 	return ReaderSettings{EPUBFontScale: saved.EPUBFontScale, EPUBLayout: string(saved.EPUBLayout)}
+}
+
+func (s *SettingsService) GetPDFSettings() (PDFSettings, error) {
+	if !s.ready() {
+		return PDFSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetPDF(s.ctx)
+	if err != nil {
+		return PDFSettings{}, err
+	}
+	return PDFSettings{DefaultLayout: string(saved.DefaultLayout)}, nil
+}
+
+func (s *SettingsService) SavePDFSettings(request PDFSettings) (PDFSettings, error) {
+	if !s.ready() {
+		return PDFSettings{}, errNotReady
+	}
+	saved, err := s.settings.SavePDF(s.ctx, settings.PDFSettings{
+		DefaultLayout: settings.PDFLayout(request.DefaultLayout),
+	})
+	if errors.Is(err, settings.ErrInvalidPDFLayout) {
+		return PDFSettings{}, s.text.error(s.ctx,
+			"The page layout must be single page or spread.",
+			"ページレイアウトは片開きか両開きを指定してください。",
+		)
+	}
+	if err != nil {
+		return PDFSettings{}, err
+	}
+	return PDFSettings{DefaultLayout: string(saved.DefaultLayout)}, nil
 }
 
 func (s *SettingsService) GetLibrarySettings() (LibrarySettings, error) {

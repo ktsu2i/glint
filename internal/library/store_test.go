@@ -416,6 +416,19 @@ func TestStoreKeepsEPUBPlaceAndBindingDirection(t *testing.T) {
 	assert.ErrorIs(t, store.SaveReadingPosition(t.Context(), book.ID, 3, 9, "not a cfi", now), ErrInvalidReadingPosition)
 	assert.ErrorIs(t, store.SaveBindingDirection(t.Context(), book.ID, "ttb", now), ErrInvalidBindingDirection)
 
+	assert.Empty(t, book.PageLayout, "a book follows the default layout until it is switched")
+	require.NoError(t, store.SavePageLayout(t.Context(), book.ID, PageLayoutSpread, now))
+	book, err = store.Get(t.Context(), book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, PageLayoutSpread, book.PageLayout)
+	assert.Equal(t, BindingRightToLeft, book.BindingDirection, "saving the layout keeps the binding direction")
+	require.NoError(t, store.SaveReadingPosition(t.Context(), book.ID, 4, 9, "", now))
+	book, err = store.Get(t.Context(), book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, PageLayoutSpread, book.PageLayout, "saving the position keeps the layout")
+	assert.ErrorIs(t, store.SavePageLayout(t.Context(), book.ID, "", now), ErrInvalidPageLayout)
+	assert.ErrorIs(t, store.SavePageLayout(t.Context(), "missing", PageLayoutSingle, now), ErrBookNotFound)
+
 	require.NoError(t, store.Remove(t.Context(), book.ID))
 	var states int
 	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM book_reading_states").Scan(&states))

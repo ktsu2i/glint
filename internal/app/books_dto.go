@@ -12,6 +12,7 @@ type BookFile struct {
 	InitialPage      int         `json:"initialPage"`
 	InitialCFI       string      `json:"initialCfi"`
 	BindingDirection string      `json:"bindingDirection"`
+	PageLayout       string      `json:"pageLayout"`
 	IndexedPageCount int         `json:"indexedPageCount"`
 	NextSegment      int         `json:"nextSegment"`
 	CoverStatus      string      `json:"coverStatus"`

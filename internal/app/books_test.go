@@ -387,6 +387,23 @@ func TestOpenBookRestoresEPUBPlaceAndBindingDirection(t *testing.T) {
 	assert.EqualError(t, h.service.SaveBindingDirection(book.ID, "up"), "綴じ方向は左綴じか右綴じを指定してください。")
 }
 
+func TestOpenBookRestoresPageLayout(t *testing.T) {
+	h := newHarness(t)
+	h.dialogs.path = writeTestEPUB(t, h.root)
+	book, err := h.service.OpenBookFile()
+	require.NoError(t, err)
+	assert.Empty(t, book.PageLayout)
+
+	require.NoError(t, h.service.SavePageLayout(book.ID, "spread"))
+	opened, err := h.service.OpenBook(book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "spread", opened.PageLayout)
+
+	assert.EqualError(t, h.service.SavePageLayout(book.ID, "scroll"), "The page layout must be single page or spread.")
+	h.useJapanese()
+	assert.EqualError(t, h.service.SavePageLayout(book.ID, "scroll"), "ページレイアウトは片開きか両開きを指定してください。")
+}
+
 func writeTestEPUB(t *testing.T, dir string) string {
 	t.Helper()
 	path := filepath.Join(dir, "Reflowable.epub")
