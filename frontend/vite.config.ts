@@ -159,7 +159,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.d.ts", "src/**/*.test.{ts,tsx}", "src/test/**"],
-      reporter: ["text", "json-summary", "html"],
+      reporter: ["text", "json-summary", "html", ["lcov", { projectRoot: ".." }]],
     },
   },
   server: {
