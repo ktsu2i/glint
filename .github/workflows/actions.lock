@@ -4,64 +4,64 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/build.yaml':
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-go@v6.4.0'
-        - 'pnpm/setup@v3.2.0'
+        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c'
+        - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
     '.github/workflows/e2e.yaml':
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-go@v6.4.0'
-        - 'actions/upload-artifact@v7.0.2'
-        - 'pnpm/setup@v3.2.0'
+        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c'
+        - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+        - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
     '.github/workflows/lint-actions.yaml':
-        - 'actions/checkout@v6.0.2'
-        - 'aquaproj/aqua-installer@v4.1.2'
-        - 'github/gh-actions-lock@verify/v0.5.1'
+        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047'
+        - 'github/gh-actions-lock@5fa07d19c267d19e29f4341f10fdf7f516375038'
     '.github/workflows/lint.yaml':
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-go@v6.4.0'
-        - 'aquaproj/aqua-installer@v4.1.2'
-        - 'pnpm/setup@v3.2.0'
+        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c'
+        - 'aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047'
+        - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
     '.github/workflows/release.yaml':
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-go@v6.4.0'
-        - 'pnpm/setup@v3.2.0'
-        - 'songmu/tagpr@v1.22.0'
+        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c'
+        - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
+        - 'songmu/tagpr@047aec4b6c0ce166f52958b5a97f5a3d927fd65b'
     '.github/workflows/test.yaml':
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-go@v6.4.0'
-        - 'pnpm/setup@v3.2.0'
+        - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        - 'actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c'
+        - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
 dependencies:
-    'actions/checkout@v6.0.2':
+    'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd':
         ref: 'v6.0.2'
         commit: 'sha1-de0fac2e4500dabe0009e67214ff5f5447ce83dd'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/setup-go@v6.4.0':
+    'actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c':
         ref: 'v6.4.0'
         commit: 'sha1-4a3601121dd01d1626a1e23e37211e3254c1c06c'
         owner_id: 44036562
         repo_id: 192624594
-    'actions/upload-artifact@v7.0.2':
+    'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9':
         ref: 'v7.0.2'
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
-    'aquaproj/aqua-installer@v4.1.2':
+    'aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047':
         ref: 'v4.1.2'
         commit: 'sha1-b8be739961814ee66b9e0d505f4d5de0d2eff047'
         owner_id: 95116411
         repo_id: 400140776
-    'github/gh-actions-lock@verify/v0.5.1':
+    'github/gh-actions-lock@5fa07d19c267d19e29f4341f10fdf7f516375038':
         ref: 'verify/v0.5.1'
         commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
         owner_id: 9919
         repo_id: 1217640442
-    'pnpm/setup@v3.2.0':
+    'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1':
         ref: 'v3.2.0'
         commit: 'sha1-731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
         owner_id: 21320719
         repo_id: 1235693694
-    'songmu/tagpr@v1.22.0':
+    'songmu/tagpr@047aec4b6c0ce166f52958b5a97f5a3d927fd65b':
         ref: 'v1.22.0'
         commit: 'sha1-047aec4b6c0ce166f52958b5a97f5a3d927fd65b'
         owner_id: 177122
