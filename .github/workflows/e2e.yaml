@@ -22,7 +22,7 @@ jobs:
   # dialog は verify build がファイルから答えるので、GUI のない Linux でも回せる。
   e2e-test:
     name: E2E test
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
