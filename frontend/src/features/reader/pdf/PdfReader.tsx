@@ -440,7 +440,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
           </div>
         )}
         <div
-          className={`pdf-spread ${viewMode === "spread" ? "is-spread" : "is-single"}${isRtlBinding ? " is-rtl" : ""}`}
+          className={`pdf-spread ${viewMode === "spread" ? "is-spread" : "is-single"}${isRtlBinding ? " is-rtl" : ""}${error && !document ? " is-failed" : ""}`}
         >
           <div className="pdf-page" data-page={renderedPages[0]}>
             <canvas

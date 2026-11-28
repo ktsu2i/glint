@@ -544,13 +544,18 @@ describe("PdfReader", () => {
   });
 
   it.each([
-    [new Error("broken PDF"), "broken PDF"],
+    [
+      Object.assign(new Error("Invalid PDF structure."), { name: "InvalidPDFException" }),
+      "このPDFは壊れているため開けません。",
+    ],
+    [new Error("broken PDF"), "PDFを開けませんでした。"],
     ["unknown", "PDFを開けませんでした。"],
   ])("reports document loading failures", async (reason, message) => {
     loader.createPdfLoadingTask.mockRejectedValue(reason);
     render(<PdfReader book={makeBook("/book/broken")} onPageChange={vi.fn()} />);
 
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", message);
+    expect(globalThis.document.querySelector(".pdf-spread")?.classList).toContain("is-failed");
   });
 
   it("reports a load timeout and destroys an initialized loading task", async () => {

@@ -371,6 +371,11 @@ func (s *BooksService) bookError(err error) error {
 			"This EPUB is DRM-protected and cannot be opened.",
 			"このEPUBはDRM保護されているため開けません。",
 		)
+	case errors.Is(err, books.ErrInvalidPDF):
+		return s.text.error(ctx,
+			"This file is not a valid PDF and cannot be imported.",
+			"このファイルは正しいPDFではないため取り込めません。",
+		)
 	case errors.Is(err, books.ErrUnsupportedBookFormat):
 		return s.text.error(ctx,
 			"Glint can only import PDF or EPUB files.",

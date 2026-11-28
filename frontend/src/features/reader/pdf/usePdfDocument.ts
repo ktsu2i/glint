@@ -11,6 +11,12 @@ type PdfDocumentCallbacks = {
   onLoaded: (document: PDFDocumentProxy, startPage: number) => void;
 };
 
+// PDF.js rejects a document it cannot parse with an InvalidPDFException. The
+// name is checked instead of the class because PDF.js is loaded lazily.
+function isInvalidPdf(reason: unknown): boolean {
+  return reason instanceof Error && reason.name === "InvalidPDFException";
+}
+
 export function usePdfDocument(
   book: BookFile | null,
   initialPage: number,
@@ -68,8 +74,8 @@ export function usePdfDocument(
               ? t("error.pdfTimeout")
               : reason instanceof LocalizedError
                 ? translateLocalizedError(reason, (key, values) => t(key, values ?? {}))
-                : reason instanceof Error
-                  ? reason.message
+                : isInvalidPdf(reason)
+                  ? t("error.brokenPdf")
                   : t("error.openPdf"),
           );
         }

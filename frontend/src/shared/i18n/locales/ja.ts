@@ -186,4 +186,5 @@ export const ja: Record<TranslationKey, string> = {
   "error.fetchPdf": "PDFファイルを取得できませんでした（HTTP {status}）。",
   "error.invalidPdf":
     "取得したデータがPDFではありません。アプリを再起動して、もう一度開いてください。",
+  "error.brokenPdf": "このPDFは壊れているため開けません。",
 };

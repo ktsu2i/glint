@@ -244,6 +244,9 @@ func TestBookErrorsAreLocalized(t *testing.T) {
 	h.dialogs.path = h.writePDF("notes.txt", "plain")
 	_, err = h.service.OpenBookFile()
 	assert.EqualError(t, err, "PDF または EPUB のみ取り込めます。")
+	h.dialogs.path = h.writePDF("no-header.pdf", "not a pdf")
+	_, err = h.service.OpenBookFile()
+	assert.EqualError(t, err, "このファイルは正しいPDFではないため取り込めません。")
 }
 
 func TestSearchAndIndexReturnDTOs(t *testing.T) {
