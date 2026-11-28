@@ -18,6 +18,7 @@ import { ReaderTopBar, useReaderPanel } from "../common/ReaderTopBar";
 import { LayoutSection, ReaderViewMenu, ScaleSection } from "../common/ReaderViewMenu";
 import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
+import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { EPUB_FONT_SCALE_STEP, EPUB_MAX_FONT_SCALE, EPUB_MIN_FONT_SCALE } from "./epubContent";
 import { isEditableTarget, isElementLike, rangeAnchor } from "./epubDom";
@@ -78,6 +79,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight | null>(null);
 
+  const pageLayout = usePageLayout(book, "epub");
   const { view, toc, location, error } = useFoliateView({
     stageRef,
     url: book.url,
@@ -85,6 +87,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     initialSection,
     handlersRef,
     highlightsRef,
+    initialLayout: pageLayout.initial,
     onSettingsLoaded: (saved) => settings.apply(saved),
     onRelocate: (next, pageRange) => {
       setPendingSelection(null);
@@ -100,7 +103,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const chrome = useReaderChrome({ panelOpen: openPanel !== null || isViewMenuOpen });
   const { setChromeVisible } = chrome;
   const search = useBookSearch(book.id);
-  const settings = useEpubSettings(view);
+  const settings = useEpubSettings(view, pageLayout.layout);
   const highlights = useEpubHighlights(book.id, view, location, highlightsRef);
   const bookmarks = useEpubBookmarks(book.id, location);
   const placeName = usePlaceLabels(view, openPanel, highlights.highlights, bookmarks.bookmarks);
@@ -385,9 +388,9 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
       {isViewMenuOpen && (
         <ReaderViewMenu>
           <LayoutSection
-            layout={settings.layout}
+            layout={pageLayout.layout}
             note={t("reader.epubSpreadNote")}
-            onChange={settings.changeLayout}
+            onChange={pageLayout.changeLayout}
           />
           <ScaleSection
             heading={t("reader.textSize")}

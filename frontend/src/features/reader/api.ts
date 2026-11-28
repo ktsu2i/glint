@@ -78,11 +78,8 @@ export type EpubHighlight = BookHighlight<EpubHighlightLocation>;
 
 type LocationKind = BookmarkLocation["kind"];
 
-export type EpubLayout = "single" | "spread";
-
 export type ReaderSettings = {
   epubFontScale: number;
-  epubLayout: EpubLayout;
 };
 
 export async function saveReadingPosition(
@@ -227,9 +224,9 @@ export async function setWindowControlsVisible(visible: boolean): Promise<void> 
 }
 
 export async function getReaderSettings(): Promise<ReaderSettings> {
-  return (await GetReaderSettings()) as ReaderSettings;
+  return GetReaderSettings();
 }
 
 export async function saveReaderSettings(settings: ReaderSettings): Promise<ReaderSettings> {
-  return (await SaveReaderSettings(settings)) as ReaderSettings;
+  return SaveReaderSettings(settings);
 }

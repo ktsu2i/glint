@@ -62,17 +62,17 @@ func TestSettingsServiceRoundTripsReaderSettings(t *testing.T) {
 
 	reader, err := service.GetReaderSettings()
 	require.NoError(t, err)
-	assert.Equal(t, ReaderSettings{EPUBFontScale: 100, EPUBLayout: "spread"}, reader)
+	assert.Equal(t, ReaderSettings{EPUBFontScale: 100}, reader)
 
-	saved, err := service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 130, EPUBLayout: "single"})
+	saved, err := service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 130})
 	require.NoError(t, err)
-	assert.Equal(t, ReaderSettings{EPUBFontScale: 130, EPUBLayout: "single"}, saved)
+	assert.Equal(t, ReaderSettings{EPUBFontScale: 130}, saved)
 	reader, err = service.GetReaderSettings()
 	require.NoError(t, err)
 	assert.Equal(t, saved, reader)
 
-	_, err = service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 999, EPUBLayout: "single"})
-	assert.EqualError(t, err, "The text size or page layout is invalid.")
+	_, err = service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 999})
+	assert.EqualError(t, err, "The text size is invalid.")
 }
 
 func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
@@ -98,26 +98,29 @@ func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
 	assert.EqualError(t, err, "並び順は recent、added、title、progress のいずれかを指定してください。")
 }
 
-func TestSettingsServiceRoundTripsPDFSettings(t *testing.T) {
+func TestSettingsServiceRoundTripsPageLayoutDefaults(t *testing.T) {
 	h := newHarness(t)
 	service := NewSettingsService(h.settings, nil)
-	_, err := service.GetPDFSettings()
+	_, err := service.GetPageLayoutDefaults()
 	require.ErrorIs(t, err, errNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
-	pdf, err := service.GetPDFSettings()
+	defaults, err := service.GetPageLayoutDefaults()
 	require.NoError(t, err)
-	assert.Equal(t, PDFSettings{DefaultLayout: "single"}, pdf)
+	assert.Equal(t, PageLayoutDefaults{PDF: "single", EPUB: "spread"}, defaults)
 
-	saved, err := service.SavePDFSettings(PDFSettings{DefaultLayout: "spread"})
+	saved, err := service.SaveDefaultPageLayout("pdf", "spread")
 	require.NoError(t, err)
-	assert.Equal(t, PDFSettings{DefaultLayout: "spread"}, saved)
-	pdf, err = service.GetPDFSettings()
+	assert.Equal(t, PageLayoutDefaults{PDF: "spread", EPUB: "spread"}, saved)
+	saved, err = service.SaveDefaultPageLayout("epub", "single")
 	require.NoError(t, err)
-	assert.Equal(t, saved, pdf)
+	assert.Equal(t, PageLayoutDefaults{PDF: "spread", EPUB: "single"}, saved)
+	defaults, err = service.GetPageLayoutDefaults()
+	require.NoError(t, err)
+	assert.Equal(t, saved, defaults)
 
 	h.useJapanese()
-	_, err = service.SavePDFSettings(PDFSettings{DefaultLayout: "scroll"})
+	_, err = service.SaveDefaultPageLayout("pdf", "scroll")
 	assert.EqualError(t, err, "ページレイアウトは片開きか両開きを指定してください。")
 }
 

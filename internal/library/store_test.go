@@ -428,14 +428,20 @@ func TestStoreKeepsEPUBPlaceAndBindingDirection(t *testing.T) {
 	assert.Equal(t, PageLayoutSpread, book.PageLayout, "saving the position keeps the layout")
 	assert.ErrorIs(t, store.SavePageLayout(t.Context(), book.ID, "", now), ErrInvalidPageLayout)
 
-	require.NoError(t, store.SaveSettingResettingPageLayouts(t.Context(), "reader.pdfDefaultLayout", "single"))
+	require.NoError(t, store.SaveSettingResettingPageLayouts(t.Context(), "reader.pdfDefaultLayout", "single", BookFormatPDF))
+	book, err = store.Get(t.Context(), book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, PageLayoutSpread, book.PageLayout, "the PDF default leaves EPUBs alone")
+
+	require.NoError(t, store.SaveSettingResettingPageLayouts(t.Context(), "reader.epubLayout", "single", BookFormatEPUB))
 	book, err = store.Get(t.Context(), book.ID)
 	require.NoError(t, err)
 	assert.Empty(t, book.PageLayout, "saving the default brings the book back to it")
 	assert.Equal(t, BindingRightToLeft, book.BindingDirection, "resetting the layout keeps the binding direction")
-	value, err := store.Setting(t.Context(), "reader.pdfDefaultLayout")
+	value, err := store.Setting(t.Context(), "reader.epubLayout")
 	require.NoError(t, err)
 	assert.Equal(t, "single", value)
+	assert.Error(t, store.SaveSettingResettingPageLayouts(t.Context(), "reader.mobiLayout", "single", "mobi"))
 	assert.ErrorIs(t, store.SavePageLayout(t.Context(), "missing", PageLayoutSingle, now), ErrBookNotFound)
 
 	require.NoError(t, store.Remove(t.Context(), book.ID))

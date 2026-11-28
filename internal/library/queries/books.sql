@@ -83,7 +83,8 @@ ON CONFLICT (book_id) DO UPDATE SET
 UPDATE book_reading_states
    SET page_layout = '',
        updated_at = @updated_at
- WHERE page_layout <> '';
+ WHERE page_layout <> ''
+   AND book_id IN (SELECT b.id FROM books b WHERE b.format = @format);
 
 -- name: SetBookCover :execrows
 UPDATE books

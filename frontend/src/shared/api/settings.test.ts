@@ -5,8 +5,8 @@ const bindings = vi.hoisted(() => ({
   saveAppearanceSettings: vi.fn(),
   getLanguageSettings: vi.fn(),
   saveLanguageSettings: vi.fn(),
-  getPdfSettings: vi.fn(),
-  savePdfSettings: vi.fn(),
+  getPageLayoutDefaults: vi.fn(),
+  saveDefaultPageLayout: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
@@ -14,17 +14,17 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
   SaveAppearanceSettings: bindings.saveAppearanceSettings,
   GetLanguageSettings: bindings.getLanguageSettings,
   SaveLanguageSettings: bindings.saveLanguageSettings,
-  GetPDFSettings: bindings.getPdfSettings,
-  SavePDFSettings: bindings.savePdfSettings,
+  GetPageLayoutDefaults: bindings.getPageLayoutDefaults,
+  SaveDefaultPageLayout: bindings.saveDefaultPageLayout,
 }));
 
 import {
   getAppearanceSettings,
   getLanguageSettings,
-  getPdfSettings,
+  getPageLayoutDefaults,
   saveAppearanceSettings,
   saveLanguageSettings,
-  savePdfSettings,
+  saveDefaultPageLayout,
 } from "./settings";
 
 beforeEach(() => {
@@ -50,12 +50,13 @@ describe("settings api", () => {
     expect(bindings.saveLanguageSettings).toHaveBeenCalledWith({ language: "en" });
   });
 
-  it("delegates the default PDF layout", async () => {
-    bindings.getPdfSettings.mockResolvedValue({ defaultLayout: "spread" });
-    bindings.savePdfSettings.mockResolvedValue({ defaultLayout: "single" });
+  it("delegates the default page layouts", async () => {
+    const defaults = { pdf: "spread", epub: "single" };
+    bindings.getPageLayoutDefaults.mockResolvedValue(defaults);
+    bindings.saveDefaultPageLayout.mockResolvedValue(defaults);
 
-    await expect(getPdfSettings()).resolves.toEqual({ defaultLayout: "spread" });
-    await expect(savePdfSettings("single")).resolves.toEqual({ defaultLayout: "single" });
-    expect(bindings.savePdfSettings).toHaveBeenCalledWith({ defaultLayout: "single" });
+    await expect(getPageLayoutDefaults()).resolves.toEqual(defaults);
+    await expect(saveDefaultPageLayout("epub", "single")).resolves.toEqual(defaults);
+    expect(bindings.saveDefaultPageLayout).toHaveBeenCalledWith("epub", "single");
   });
 });

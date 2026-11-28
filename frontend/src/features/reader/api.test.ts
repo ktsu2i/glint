@@ -184,7 +184,7 @@ describe("reader api", () => {
   });
 
   it("passes the reader settings through", async () => {
-    const reader = { epubFontScale: 120, epubLayout: "single" as const };
+    const reader = { epubFontScale: 120 };
     bindings.getReaderSettings.mockResolvedValue(reader);
     bindings.saveReaderSettings.mockResolvedValue(reader);
 

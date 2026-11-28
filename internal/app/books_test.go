@@ -401,7 +401,12 @@ func TestOpenBookRestoresPageLayout(t *testing.T) {
 
 	settingsService := NewSettingsService(h.settings, nil)
 	require.NoError(t, settingsService.ServiceStartup(t.Context(), application.ServiceOptions{}))
-	_, err = settingsService.SavePDFSettings(PDFSettings{DefaultLayout: "single"})
+	_, err = settingsService.SaveDefaultPageLayout("pdf", "single")
+	require.NoError(t, err)
+	opened, err = h.service.OpenBook(book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "spread", opened.PageLayout, "the PDF default leaves an EPUB alone")
+	_, err = settingsService.SaveDefaultPageLayout("epub", "single")
 	require.NoError(t, err)
 	opened, err = h.service.OpenBook(book.ID)
 	require.NoError(t, err)

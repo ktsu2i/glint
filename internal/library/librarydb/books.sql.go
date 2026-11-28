@@ -14,10 +14,16 @@ UPDATE book_reading_states
    SET page_layout = '',
        updated_at = ?1
  WHERE page_layout <> ''
+   AND book_id IN (SELECT b.id FROM books b WHERE b.format = ?2)
 `
 
-func (q *Queries) ClearPageLayouts(ctx context.Context, updatedAt string) error {
-	_, err := q.db.ExecContext(ctx, clearPageLayouts, updatedAt)
+type ClearPageLayoutsParams struct {
+	UpdatedAt string
+	Format    string
+}
+
+func (q *Queries) ClearPageLayouts(ctx context.Context, arg ClearPageLayoutsParams) error {
+	_, err := q.db.ExecContext(ctx, clearPageLayouts, arg.UpdatedAt, arg.Format)
 	return err
 }
 
