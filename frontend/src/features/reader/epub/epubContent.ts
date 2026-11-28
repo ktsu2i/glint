@@ -132,7 +132,7 @@ export function flattenToc(
   return lines;
 }
 
-export const defaultReaderSettings: ReaderSettings = { epubFontScale: 100, epubLayout: "spread" };
+export const defaultReaderSettings: ReaderSettings = { epubFontScale: 100 };
 
 export const epubHighlightFills: Record<HighlightColor, string> = {
   yellow: "#ffd000",

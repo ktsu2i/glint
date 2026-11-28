@@ -53,6 +53,7 @@ type BookReadingState struct {
 	UpdatedAt        string
 	Cfi              string
 	BindingDirection string
+	PageLayout       string
 }
 
 type BookSegment struct {

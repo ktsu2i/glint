@@ -8,7 +8,8 @@ The reader that renders PDFs with PDF.js: page turns, going to a page number, th
 - go-to-page: "Go to page" in the bottom bar turns into a "Page number" field; type a number and press Enter
 - page-slider: "Page slider" picks a page. Hovering shows the page number and a preview
 - toc: "Open table of contents" opens the outline; items jump to their page
-- view-menu: "View" switches binding (Left binding / Right binding) and zoom (Zoom out / Zoom in / Fit page)
+- view-menu: "View" switches pages (Single page / Spread), binding (Left binding / Right binding), and zoom (Zoom out / Zoom in / Fit page)
+- page-layout: the layout is saved per book as `book_reading_states.page_layout` once switched in "View". A book never switched keeps `''` and follows the default page layout in [settings](settings.md), shared with EPUBs; changing that default resets every book to `''`
 - reading-position: the current page is saved, and the book opens there next time
 - text-layer: the PDF.js text layer, which selection (highlights) and in-book search build on
 
@@ -35,6 +36,12 @@ go tool verify click button "View"
 go tool verify click button "Right binding"
 go tool verify press Escape
 go tool verify sql "select page_number, binding_direction from book_reading_states"
+
+# the page layout is saved for the book
+go tool verify click button "View"
+go tool verify click button "Spread"
+go tool verify eval "document.querySelectorAll('.pdf-canvas').length"     # 2 (1 on the last page)
+go tool verify sql "select page_layout from book_reading_states"          # spread
 
 # restore the reading position
 go tool verify restart-app

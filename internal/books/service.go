@@ -280,6 +280,10 @@ func (s *Service) SaveBindingDirection(ctx context.Context, bookID, direction st
 	return s.library.SaveBindingDirection(ctx, bookID, direction, time.Now())
 }
 
+func (s *Service) SavePageLayout(ctx context.Context, bookID, layout string) error {
+	return s.library.SavePageLayout(ctx, bookID, layout, time.Now())
+}
+
 func (s *Service) ListBookmarks(ctx context.Context, bookID string) ([]library.BookBookmark, error) {
 	return s.library.ListBookmarks(ctx, bookID)
 }

@@ -62,17 +62,17 @@ func TestSettingsServiceRoundTripsReaderSettings(t *testing.T) {
 
 	reader, err := service.GetReaderSettings()
 	require.NoError(t, err)
-	assert.Equal(t, ReaderSettings{EPUBFontScale: 100, EPUBLayout: "spread"}, reader)
+	assert.Equal(t, ReaderSettings{EPUBFontScale: 100}, reader)
 
-	saved, err := service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 130, EPUBLayout: "single"})
+	saved, err := service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 130})
 	require.NoError(t, err)
-	assert.Equal(t, ReaderSettings{EPUBFontScale: 130, EPUBLayout: "single"}, saved)
+	assert.Equal(t, ReaderSettings{EPUBFontScale: 130}, saved)
 	reader, err = service.GetReaderSettings()
 	require.NoError(t, err)
 	assert.Equal(t, saved, reader)
 
-	_, err = service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 999, EPUBLayout: "single"})
-	assert.EqualError(t, err, "The text size or page layout is invalid.")
+	_, err = service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 999})
+	assert.EqualError(t, err, "The text size is invalid.")
 }
 
 func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
@@ -96,6 +96,29 @@ func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
 	h.useJapanese()
 	_, err = service.SaveLibrarySettings(LibrarySettings{SortOrder: "size"})
 	assert.EqualError(t, err, "並び順は recent、added、title、progress のいずれかを指定してください。")
+}
+
+func TestSettingsServiceRoundTripsPageLayoutSettings(t *testing.T) {
+	h := newHarness(t)
+	service := NewSettingsService(h.settings, nil)
+	_, err := service.GetPageLayoutSettings()
+	require.ErrorIs(t, err, errNotReady)
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+
+	layout, err := service.GetPageLayoutSettings()
+	require.NoError(t, err)
+	assert.Equal(t, PageLayoutSettings{DefaultLayout: "single"}, layout)
+
+	saved, err := service.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "spread"})
+	require.NoError(t, err)
+	assert.Equal(t, PageLayoutSettings{DefaultLayout: "spread"}, saved)
+	layout, err = service.GetPageLayoutSettings()
+	require.NoError(t, err)
+	assert.Equal(t, saved, layout)
+
+	h.useJapanese()
+	_, err = service.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "scroll"})
+	assert.EqualError(t, err, "ページレイアウトは片開きか両開きを指定してください。")
 }
 
 type emittedEvent struct {

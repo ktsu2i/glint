@@ -17,7 +17,8 @@ ON CONFLICT (file_hash) DO UPDATE SET
 SELECT sqlc.embed(b),
        CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
        CAST(COALESCE(r.cfi, '') AS TEXT) AS last_cfi,
-       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction
+       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction,
+       CAST(COALESCE(r.page_layout, '') AS TEXT) AS page_layout
   FROM books b
   LEFT JOIN book_reading_states r ON r.book_id = b.id
  ORDER BY CASE WHEN b.last_opened_at = '' THEN 1 ELSE 0 END,
@@ -28,7 +29,8 @@ SELECT sqlc.embed(b),
 SELECT sqlc.embed(b),
        CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
        CAST(COALESCE(r.cfi, '') AS TEXT) AS last_cfi,
-       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction
+       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction,
+       CAST(COALESCE(r.page_layout, '') AS TEXT) AS page_layout
   FROM books b
   LEFT JOIN book_reading_states r ON r.book_id = b.id
  WHERE b.id = @id;
@@ -37,7 +39,8 @@ SELECT sqlc.embed(b),
 SELECT sqlc.embed(b),
        CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
        CAST(COALESCE(r.cfi, '') AS TEXT) AS last_cfi,
-       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction
+       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction,
+       CAST(COALESCE(r.page_layout, '') AS TEXT) AS page_layout
   FROM books b
   LEFT JOIN book_reading_states r ON r.book_id = b.id
  WHERE b.file_hash = @file_hash;
@@ -68,6 +71,19 @@ VALUES (@book_id, @binding_direction, @updated_at)
 ON CONFLICT (book_id) DO UPDATE SET
     binding_direction = excluded.binding_direction,
     updated_at = excluded.updated_at;
+
+-- name: UpsertPageLayout :exec
+INSERT INTO book_reading_states (book_id, page_layout, updated_at)
+VALUES (@book_id, @page_layout, @updated_at)
+ON CONFLICT (book_id) DO UPDATE SET
+    page_layout = excluded.page_layout,
+    updated_at = excluded.updated_at;
+
+-- name: ClearPageLayouts :exec
+UPDATE book_reading_states
+   SET page_layout = '',
+       updated_at = @updated_at
+ WHERE page_layout <> '';
 
 -- name: SetBookCover :execrows
 UPDATE books

@@ -46,6 +46,8 @@ type Book struct {
 	LastPage             int
 	LastCFI              string
 	BindingDirection     string
+	// PageLayout is empty when the book follows the default layout.
+	PageLayout string
 }
 
 const (
@@ -53,15 +55,22 @@ const (
 	BindingRightToLeft = "rtl"
 )
 
+const (
+	PageLayoutSingle = "single"
+	PageLayoutSpread = "spread"
+)
+
 var (
 	ErrInvalidReadingPosition  = errors.New("reading position is outside the document")
 	ErrInvalidBindingDirection = errors.New("binding direction must be ltr or rtl")
+	ErrInvalidPageLayout       = errors.New("page layout must be single or spread")
 )
 
 type readingState struct {
 	lastPage         int64
 	lastCFI          string
 	bindingDirection string
+	pageLayout       string
 }
 
 func (b Book) Display() string {
@@ -90,6 +99,7 @@ func bookFromRow(record librarydb.Book, state readingState) Book {
 		LastPage:             int(state.lastPage),
 		LastCFI:              state.lastCFI,
 		BindingDirection:     state.bindingDirection,
+		PageLayout:           state.pageLayout,
 	}
 }
 
@@ -214,7 +224,7 @@ func (store *Store) List(ctx context.Context) ([]Book, error) {
 	}
 	books := make([]Book, len(rows))
 	for i, row := range rows {
-		books[i] = bookFromRow(row.Book, readingState{row.LastPage, row.LastCfi, row.BindingDirection})
+		books[i] = bookFromRow(row.Book, readingState{row.LastPage, row.LastCfi, row.BindingDirection, row.PageLayout})
 	}
 	return books, nil
 }
@@ -224,7 +234,7 @@ func (store *Store) Get(ctx context.Context, id string) (Book, error) {
 	if err != nil {
 		return Book{}, bookQueryError(err)
 	}
-	return bookFromRow(row.Book, readingState{row.LastPage, row.LastCfi, row.BindingDirection}), nil
+	return bookFromRow(row.Book, readingState{row.LastPage, row.LastCfi, row.BindingDirection, row.PageLayout}), nil
 }
 
 func (store *Store) ByHash(ctx context.Context, hash string) (Book, error) {
@@ -232,7 +242,7 @@ func (store *Store) ByHash(ctx context.Context, hash string) (Book, error) {
 	if err != nil {
 		return Book{}, bookQueryError(err)
 	}
-	return bookFromRow(row.Book, readingState{row.LastPage, row.LastCfi, row.BindingDirection}), nil
+	return bookFromRow(row.Book, readingState{row.LastPage, row.LastCfi, row.BindingDirection, row.PageLayout}), nil
 }
 
 func bookQueryError(err error) error {
@@ -289,6 +299,23 @@ func (store *Store) SaveBindingDirection(ctx context.Context, id, direction stri
 		UpdatedAt:        now.UTC().Format(time.RFC3339Nano),
 	}); err != nil {
 		return fmt.Errorf("save binding direction: %w", err)
+	}
+	return nil
+}
+
+func (store *Store) SavePageLayout(ctx context.Context, id, layout string, now time.Time) error {
+	if layout != PageLayoutSingle && layout != PageLayoutSpread {
+		return ErrInvalidPageLayout
+	}
+	if _, err := store.queries.GetBook(ctx, id); err != nil {
+		return bookQueryError(err)
+	}
+	if err := store.queries.UpsertPageLayout(ctx, librarydb.UpsertPageLayoutParams{
+		BookID:     id,
+		PageLayout: layout,
+		UpdatedAt:  now.UTC().Format(time.RFC3339Nano),
+	}); err != nil {
+		return fmt.Errorf("save page layout: %w", err)
 	}
 	return nil
 }
@@ -428,6 +455,30 @@ func (store *Store) SaveSetting(ctx context.Context, key, value string) error {
 		return fmt.Errorf("save app setting: %w", err)
 	}
 	return nil
+}
+
+// SaveSettingResettingPageLayouts saves a setting and, in the same transaction,
+// clears the layout every book was switched to, so all books follow the new
+// default layout.
+func (store *Store) SaveSettingResettingPageLayouts(ctx context.Context, key, value string) error {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return errors.New("setting key is required")
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	return store.inTx(ctx, func(queries *librarydb.Queries) error {
+		if err := queries.UpsertAppSetting(ctx, librarydb.UpsertAppSettingParams{
+			Key:       key,
+			Value:     value,
+			UpdatedAt: now,
+		}); err != nil {
+			return fmt.Errorf("save app setting: %w", err)
+		}
+		if err := queries.ClearPageLayouts(ctx, now); err != nil {
+			return fmt.Errorf("reset page layouts: %w", err)
+		}
+		return nil
+	})
 }
 
 var ErrBookNotFound = errors.New("book not found")

@@ -8,6 +8,8 @@ const backend = vi.hoisted(() => ({
   changeHighlightColor: vi.fn(),
   getReaderSettings: vi.fn(),
   saveReaderSettings: vi.fn(),
+  savePageLayout: vi.fn(),
+  getPageLayoutSettings: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
   removeBookmark: vi.fn(),
@@ -27,12 +29,16 @@ vi.mock("../api", () => ({
   changeHighlightColor: backend.changeHighlightColor,
   getReaderSettings: backend.getReaderSettings,
   saveReaderSettings: backend.saveReaderSettings,
+  savePageLayout: backend.savePageLayout,
   listBookmarks: backend.listBookmarks,
   listHighlights: backend.listHighlights,
   removeBookmark: backend.removeBookmark,
   removeHighlight: backend.removeHighlight,
   searchBook: backend.searchBook,
   setWindowControlsVisible: backend.setWindowControlsVisible,
+}));
+vi.mock("../../../shared/api/settings", () => ({
+  getPageLayoutSettings: backend.getPageLayoutSettings,
 }));
 vi.mock("./foliate", () => ({ createFoliateView: foliate.createFoliateView }));
 
@@ -163,9 +169,9 @@ describe("EpubReader", () => {
     backend.changeHighlightColor.mockReset();
     backend.removeHighlight.mockReset().mockResolvedValue(undefined);
     backend.searchBook.mockReset();
-    backend.getReaderSettings
-      .mockReset()
-      .mockResolvedValue({ epubFontScale: 100, epubLayout: "spread" });
+    backend.getReaderSettings.mockReset().mockResolvedValue({ epubFontScale: 100 });
+    backend.getPageLayoutSettings.mockReset().mockResolvedValue({ defaultLayout: "spread" });
+    backend.savePageLayout.mockReset().mockResolvedValue(undefined);
     backend.saveReaderSettings.mockReset().mockImplementation(async (settings) => settings);
     backend.setWindowControlsVisible.mockReset().mockResolvedValue(undefined);
   });
@@ -314,14 +320,12 @@ describe("EpubReader", () => {
     expect(view.renderer.setStyles).toHaveBeenLastCalledWith(
       expect.stringContaining("font-size: 110%"),
     );
-    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({
-      epubFontScale: 110,
-      epubLayout: "spread",
-    });
+    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({ epubFontScale: 110 });
   });
 
-  it("opens with the saved text size and layout", async () => {
-    backend.getReaderSettings.mockResolvedValue({ epubFontScale: 130, epubLayout: "single" });
+  it("opens with the saved text size and the default layout", async () => {
+    backend.getReaderSettings.mockResolvedValue({ epubFontScale: 130 });
+    backend.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
     const { view } = await openReader();
 
     expect(view.renderer.getAttribute("max-column-count")).toBe("1");
@@ -331,6 +335,14 @@ describe("EpubReader", () => {
       ),
     );
     expect(backend.saveReaderSettings).not.toHaveBeenCalled();
+    expect(backend.savePageLayout).not.toHaveBeenCalled();
+  });
+
+  it("opens in the layout saved for the book over the default", async () => {
+    const { view } = await openReader(1, vi.fn(), makeBook({ pageLayout: "single" }));
+
+    expect(view.renderer.getAttribute("max-column-count")).toBe("1");
+    expect(backend.getPageLayoutSettings).not.toHaveBeenCalled();
   });
 
   it("explains when the book cannot be opened", async () => {
@@ -345,7 +357,7 @@ describe("EpubReader", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("EPUBを開けませんでした。");
   });
 
-  it("switches between single pages and spreads, and keeps the choice", async () => {
+  it("switches between single pages and spreads, and keeps the choice for the book", async () => {
     const { view } = await openReader();
     view.relocate(0, 0.1);
     expect(view.renderer.getAttribute("max-column-count")).toBe("2");
@@ -353,10 +365,8 @@ describe("EpubReader", () => {
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     fireEvent.click(screen.getByRole("button", { name: "片開き" }));
     expect(view.renderer.getAttribute("max-column-count")).toBe("1");
-    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({
-      epubFontScale: 100,
-      epubLayout: "single",
-    });
+    expect(backend.savePageLayout).toHaveBeenLastCalledWith("epub-1", "single");
+    expect(backend.saveReaderSettings).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "片開き" }).getAttribute("aria-pressed")).toBe(
       "true",
     );

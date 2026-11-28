@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
 import type { EpubHighlight, ReaderSettings } from "../api";
+import type { PageLayout } from "../../../shared/api/books";
 import { epubHighlightFills, flattenToc, guardEpubContent, type EpubTocLine } from "./epubContent";
 import { createFoliateView } from "./foliate";
 import type { ReaderLocation } from "./useEpubAnnotations";
@@ -23,6 +24,7 @@ type FoliateViewOptions = {
   initialSection: number;
   handlersRef: RefObject<FoliateHandlers | null>;
   highlightsRef: RefObject<EpubHighlight[]>;
+  initialLayout: Promise<PageLayout>;
   onSettingsLoaded: (settings: ReaderSettings) => void;
   onRelocate: (location: ReaderLocation, pageRange: Range | null) => void;
 };
@@ -34,6 +36,7 @@ export function useFoliateView({
   initialSection,
   handlersRef,
   highlightsRef,
+  initialLayout,
   onSettingsLoaded,
   onRelocate,
 }: FoliateViewOptions) {
@@ -57,9 +60,10 @@ export function useFoliateView({
     let fraction = 0;
 
     const open = async () => {
-      const [{ view: foliate, drawHighlight }, settings] = await Promise.all([
+      const [{ view: foliate, drawHighlight }, settings, layout] = await Promise.all([
         createFoliateView(),
         loadReaderSettings(),
+        initialLayout,
       ]);
       if (!active) {
         return;
@@ -128,7 +132,7 @@ export function useFoliateView({
         renderer.setAttribute("margin", "56px");
         renderer.setAttribute("gap", "6%");
         renderer.setAttribute("max-inline-size", "720px");
-        renderer.setAttribute("max-column-count", settings.epubLayout === "spread" ? "2" : "1");
+        renderer.setAttribute("max-column-count", layout === "spread" ? "2" : "1");
       }
       setToc(flattenToc(foliate.book?.toc));
       setView(foliate);
@@ -154,7 +158,7 @@ export function useFoliateView({
       opened?.close();
       opened?.remove();
     };
-  }, [handlersRef, highlightsRef, initialCfi, initialSection, stageRef, url]);
+  }, [handlersRef, highlightsRef, initialCfi, initialLayout, initialSection, stageRef, url]);
 
   return { view, toc, location, error };
 }

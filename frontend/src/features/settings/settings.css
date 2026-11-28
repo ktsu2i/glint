@@ -109,7 +109,7 @@ body:has(.settings-window) {
 }
 
 .settings-theme-option,
-.settings-language-option {
+.settings-choice-option {
   border: 0;
   background: transparent;
   color: var(--glass-ink);
@@ -129,13 +129,13 @@ body:has(.settings-window) {
 }
 
 .settings-theme-option[aria-pressed="true"],
-.settings-language-option[aria-pressed="true"] {
+.settings-choice-option[aria-pressed="true"] {
   background: var(--glass-selected);
   box-shadow: 0 0 0 2px var(--accent);
 }
 
 .settings-theme-option:disabled,
-.settings-language-option:disabled {
+.settings-choice-option:disabled {
   cursor: default;
   opacity: 0.6;
 }
@@ -188,14 +188,14 @@ body:has(.settings-window) {
   font-size: 11.5px;
 }
 
-.settings-language-options {
+.settings-choice-options {
   max-width: 420px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.settings-language-option {
+.settings-choice-option {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -203,7 +203,7 @@ body:has(.settings-window) {
   border-radius: 12px;
 }
 
-.settings-language-option .settings-option-copy {
+.settings-choice-option .settings-option-copy {
   padding: 0;
 }
 
@@ -218,7 +218,7 @@ body:has(.settings-window) {
   color: var(--accent-ink);
 }
 
-.settings-language-option[aria-pressed="true"] .settings-check {
+.settings-choice-option[aria-pressed="true"] .settings-check {
   background: var(--accent);
   box-shadow: none;
 }

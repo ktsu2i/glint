@@ -18,6 +18,7 @@ const backend = vi.hoisted(() => ({
   removeHighlight: vi.fn(),
   saveBindingDirection: vi.fn(),
   saveBookSegments: vi.fn(),
+  savePageLayout: vi.fn(),
   searchBook: vi.fn(),
   setWindowControlsVisible: vi.fn(),
 }));
@@ -38,9 +39,12 @@ vi.mock("../api", () => ({
   removeHighlight: backend.removeHighlight,
   saveBindingDirection: backend.saveBindingDirection,
   saveBookSegments: backend.saveBookSegments,
+  savePageLayout: backend.savePageLayout,
   searchBook: backend.searchBook,
   setWindowControlsVisible: backend.setWindowControlsVisible,
 }));
+const settings = vi.hoisted(() => ({ getPageLayoutSettings: vi.fn() }));
+vi.mock("../../../shared/api/settings", () => settings);
 vi.mock("../../../shared/components/ToolButton", () => ({
   ToolButton: ({
     label,
@@ -202,6 +206,8 @@ beforeEach(() => {
   );
   backend.setWindowControlsVisible.mockResolvedValue(undefined);
   backend.saveBindingDirection.mockResolvedValue(undefined);
+  backend.savePageLayout.mockResolvedValue(undefined);
+  settings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
 });
 
 describe("PdfReader", () => {
@@ -815,6 +821,34 @@ describe("PdfReader", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "片開き" }));
     await waitFor(() => expect(globalThis.document.querySelectorAll(".pdf-canvas").length).toBe(1));
+    expect(backend.savePageLayout.mock.calls).toEqual([
+      ["book-1", "spread"],
+      ["book-1", "single"],
+    ]);
+  });
+
+  it("opens in the default layout from the settings when the book has none", async () => {
+    settings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "spread" });
+    const pdfDocument = makeDocument();
+    pdfDocument.numPages = 4;
+    resolveDocument(pdfDocument);
+    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
+
+    await waitFor(() => expect(globalThis.document.querySelectorAll(".pdf-canvas").length).toBe(2));
+    expect(backend.savePageLayout).not.toHaveBeenCalled();
+  });
+
+  it("opens in the layout saved for the book over the default", async () => {
+    settings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
+    const pdfDocument = makeDocument();
+    pdfDocument.numPages = 4;
+    resolveDocument(pdfDocument);
+    render(<PdfReader book={{ ...makeBook(), pageLayout: "spread" }} onPageChange={vi.fn()} />);
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
+
+    await waitFor(() => expect(globalThis.document.querySelectorAll(".pdf-canvas").length).toBe(2));
+    expect(settings.getPageLayoutSettings).not.toHaveBeenCalled();
   });
 
   it("renders the text layer over each rendered page and cancels on unmount", async () => {

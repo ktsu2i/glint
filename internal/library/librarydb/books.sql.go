@@ -9,6 +9,18 @@ import (
 	"context"
 )
 
+const clearPageLayouts = `-- name: ClearPageLayouts :exec
+UPDATE book_reading_states
+   SET page_layout = '',
+       updated_at = ?1
+ WHERE page_layout <> ''
+`
+
+func (q *Queries) ClearPageLayouts(ctx context.Context, updatedAt string) error {
+	_, err := q.db.ExecContext(ctx, clearPageLayouts, updatedAt)
+	return err
+}
+
 const deleteBook = `-- name: DeleteBook :execrows
 DELETE FROM books WHERE id = ?1
 `
@@ -36,7 +48,8 @@ const getBook = `-- name: GetBook :one
 SELECT b.id, b.title, b.file_name, b.source_path, b.file_hash, b.size_bytes, b.page_count, b.cover_thumbnail_path, b.cover_thumbnail_status, b.imported_at, b.last_opened_at, b.updated_at, b.display_name, b.format, b.source_mod_time,
        CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
        CAST(COALESCE(r.cfi, '') AS TEXT) AS last_cfi,
-       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction
+       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction,
+       CAST(COALESCE(r.page_layout, '') AS TEXT) AS page_layout
   FROM books b
   LEFT JOIN book_reading_states r ON r.book_id = b.id
  WHERE b.id = ?1
@@ -47,6 +60,7 @@ type GetBookRow struct {
 	LastPage         int64
 	LastCfi          string
 	BindingDirection string
+	PageLayout       string
 }
 
 func (q *Queries) GetBook(ctx context.Context, id string) (GetBookRow, error) {
@@ -71,6 +85,7 @@ func (q *Queries) GetBook(ctx context.Context, id string) (GetBookRow, error) {
 		&i.LastPage,
 		&i.LastCfi,
 		&i.BindingDirection,
+		&i.PageLayout,
 	)
 	return i, err
 }
@@ -79,7 +94,8 @@ const getBookByHash = `-- name: GetBookByHash :one
 SELECT b.id, b.title, b.file_name, b.source_path, b.file_hash, b.size_bytes, b.page_count, b.cover_thumbnail_path, b.cover_thumbnail_status, b.imported_at, b.last_opened_at, b.updated_at, b.display_name, b.format, b.source_mod_time,
        CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
        CAST(COALESCE(r.cfi, '') AS TEXT) AS last_cfi,
-       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction
+       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction,
+       CAST(COALESCE(r.page_layout, '') AS TEXT) AS page_layout
   FROM books b
   LEFT JOIN book_reading_states r ON r.book_id = b.id
  WHERE b.file_hash = ?1
@@ -90,6 +106,7 @@ type GetBookByHashRow struct {
 	LastPage         int64
 	LastCfi          string
 	BindingDirection string
+	PageLayout       string
 }
 
 func (q *Queries) GetBookByHash(ctx context.Context, fileHash string) (GetBookByHashRow, error) {
@@ -114,6 +131,7 @@ func (q *Queries) GetBookByHash(ctx context.Context, fileHash string) (GetBookBy
 		&i.LastPage,
 		&i.LastCfi,
 		&i.BindingDirection,
+		&i.PageLayout,
 	)
 	return i, err
 }
@@ -165,7 +183,8 @@ const listBooks = `-- name: ListBooks :many
 SELECT b.id, b.title, b.file_name, b.source_path, b.file_hash, b.size_bytes, b.page_count, b.cover_thumbnail_path, b.cover_thumbnail_status, b.imported_at, b.last_opened_at, b.updated_at, b.display_name, b.format, b.source_mod_time,
        CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
        CAST(COALESCE(r.cfi, '') AS TEXT) AS last_cfi,
-       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction
+       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction,
+       CAST(COALESCE(r.page_layout, '') AS TEXT) AS page_layout
   FROM books b
   LEFT JOIN book_reading_states r ON r.book_id = b.id
  ORDER BY CASE WHEN b.last_opened_at = '' THEN 1 ELSE 0 END,
@@ -178,6 +197,7 @@ type ListBooksRow struct {
 	LastPage         int64
 	LastCfi          string
 	BindingDirection string
+	PageLayout       string
 }
 
 func (q *Queries) ListBooks(ctx context.Context) ([]ListBooksRow, error) {
@@ -208,6 +228,7 @@ func (q *Queries) ListBooks(ctx context.Context) ([]ListBooksRow, error) {
 			&i.LastPage,
 			&i.LastCfi,
 			&i.BindingDirection,
+			&i.PageLayout,
 		); err != nil {
 			return nil, err
 		}
@@ -419,6 +440,25 @@ type UpsertBindingDirectionParams struct {
 
 func (q *Queries) UpsertBindingDirection(ctx context.Context, arg UpsertBindingDirectionParams) error {
 	_, err := q.db.ExecContext(ctx, upsertBindingDirection, arg.BookID, arg.BindingDirection, arg.UpdatedAt)
+	return err
+}
+
+const upsertPageLayout = `-- name: UpsertPageLayout :exec
+INSERT INTO book_reading_states (book_id, page_layout, updated_at)
+VALUES (?1, ?2, ?3)
+ON CONFLICT (book_id) DO UPDATE SET
+    page_layout = excluded.page_layout,
+    updated_at = excluded.updated_at
+`
+
+type UpsertPageLayoutParams struct {
+	BookID     string
+	PageLayout string
+	UpdatedAt  string
+}
+
+func (q *Queries) UpsertPageLayout(ctx context.Context, arg UpsertPageLayoutParams) error {
+	_, err := q.db.ExecContext(ctx, upsertPageLayout, arg.BookID, arg.PageLayout, arg.UpdatedAt)
 	return err
 }
 

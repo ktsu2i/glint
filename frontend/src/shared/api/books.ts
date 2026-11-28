@@ -2,6 +2,8 @@ export type BookFormat = "pdf" | "epub";
 
 export type BindingDirection = "ltr" | "rtl";
 
+export type PageLayout = "single" | "spread";
+
 type CoverStatus = "pending" | "ready" | "failed";
 
 type EpubSpineItem = {
@@ -22,6 +24,8 @@ export type BookFile = {
   initialPage: number;
   initialCfi?: string;
   bindingDirection?: BindingDirection;
+  // Empty when a PDF follows the default layout from the settings.
+  pageLayout?: PageLayout | "";
   indexedPageCount: number;
   nextSegment: number;
   coverStatus: CoverStatus;

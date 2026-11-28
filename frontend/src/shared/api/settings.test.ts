@@ -5,6 +5,8 @@ const bindings = vi.hoisted(() => ({
   saveAppearanceSettings: vi.fn(),
   getLanguageSettings: vi.fn(),
   saveLanguageSettings: vi.fn(),
+  getPageLayoutSettings: vi.fn(),
+  savePageLayoutSettings: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
@@ -12,13 +14,17 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
   SaveAppearanceSettings: bindings.saveAppearanceSettings,
   GetLanguageSettings: bindings.getLanguageSettings,
   SaveLanguageSettings: bindings.saveLanguageSettings,
+  GetPageLayoutSettings: bindings.getPageLayoutSettings,
+  SavePageLayoutSettings: bindings.savePageLayoutSettings,
 }));
 
 import {
   getAppearanceSettings,
   getLanguageSettings,
+  getPageLayoutSettings,
   saveAppearanceSettings,
   saveLanguageSettings,
+  savePageLayoutSettings,
 } from "./settings";
 
 beforeEach(() => {
@@ -42,5 +48,14 @@ describe("settings api", () => {
     await expect(getLanguageSettings()).resolves.toEqual({ language: "ja" });
     await expect(saveLanguageSettings("en")).resolves.toEqual({ language: "en" });
     expect(bindings.saveLanguageSettings).toHaveBeenCalledWith({ language: "en" });
+  });
+
+  it("delegates the default page layout", async () => {
+    bindings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "spread" });
+    bindings.savePageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
+
+    await expect(getPageLayoutSettings()).resolves.toEqual({ defaultLayout: "spread" });
+    await expect(savePageLayoutSettings("single")).resolves.toEqual({ defaultLayout: "single" });
+    expect(bindings.savePageLayoutSettings).toHaveBeenCalledWith({ defaultLayout: "single" });
   });
 });

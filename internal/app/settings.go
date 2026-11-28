@@ -27,8 +27,11 @@ type LibrarySettings struct {
 }
 
 type ReaderSettings struct {
-	EPUBFontScale int    `json:"epubFontScale"`
-	EPUBLayout    string `json:"epubLayout"`
+	EPUBFontScale int `json:"epubFontScale"`
+}
+
+type PageLayoutSettings struct {
+	DefaultLayout string `json:"defaultLayout"`
 }
 
 const (
@@ -136,14 +139,11 @@ func (s *SettingsService) SaveReaderSettings(request ReaderSettings) (ReaderSett
 	if !s.ready() {
 		return ReaderSettings{}, errNotReady
 	}
-	saved, err := s.settings.SaveReader(s.ctx, settings.ReaderSettings{
-		EPUBFontScale: request.EPUBFontScale,
-		EPUBLayout:    settings.EPUBLayout(request.EPUBLayout),
-	})
+	saved, err := s.settings.SaveReader(s.ctx, settings.ReaderSettings{EPUBFontScale: request.EPUBFontScale})
 	if errors.Is(err, settings.ErrInvalidReaderSettings) {
 		return ReaderSettings{}, s.text.error(s.ctx,
-			"The text size or page layout is invalid.",
-			"文字サイズまたはページレイアウトの指定が不正です。",
+			"The text size is invalid.",
+			"文字サイズの指定が不正です。",
 		)
 	}
 	if err != nil {
@@ -153,7 +153,39 @@ func (s *SettingsService) SaveReaderSettings(request ReaderSettings) (ReaderSett
 }
 
 func toReaderSettings(saved settings.ReaderSettings) ReaderSettings {
-	return ReaderSettings{EPUBFontScale: saved.EPUBFontScale, EPUBLayout: string(saved.EPUBLayout)}
+	return ReaderSettings{EPUBFontScale: saved.EPUBFontScale}
+}
+
+func (s *SettingsService) GetPageLayoutSettings() (PageLayoutSettings, error) {
+	if !s.ready() {
+		return PageLayoutSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetPageLayout(s.ctx)
+	if err != nil {
+		return PageLayoutSettings{}, err
+	}
+	return PageLayoutSettings{DefaultLayout: string(saved.DefaultLayout)}, nil
+}
+
+// SavePageLayoutSettings saves the default page layout. Every book then opens
+// in it, also those switched in the reader.
+func (s *SettingsService) SavePageLayoutSettings(request PageLayoutSettings) (PageLayoutSettings, error) {
+	if !s.ready() {
+		return PageLayoutSettings{}, errNotReady
+	}
+	saved, err := s.settings.SavePageLayout(s.ctx, settings.PageLayoutSettings{
+		DefaultLayout: settings.PageLayout(request.DefaultLayout),
+	})
+	if errors.Is(err, settings.ErrInvalidPageLayout) {
+		return PageLayoutSettings{}, s.text.error(s.ctx,
+			"The page layout must be single page or spread.",
+			"ページレイアウトは片開きか両開きを指定してください。",
+		)
+	}
+	if err != nil {
+		return PageLayoutSettings{}, err
+	}
+	return PageLayoutSettings{DefaultLayout: string(saved.DefaultLayout)}, nil
 }
 
 func (s *SettingsService) GetLibrarySettings() (LibrarySettings, error) {
