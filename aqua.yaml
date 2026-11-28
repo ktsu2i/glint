@@ -10,7 +10,6 @@ registries:
   - type: standard
     ref: v4.592.0 # renovate: depName=aquaproj/aqua-registry
 packages:
-  - name: rhysd/actionlint@v1.7.12
   - name: jdx/jactionlint@v2.6.0
   - name: suzuki-shunsuke/ghalint@v1.6.0
   - name: zizmorcore/zizmor@v1.33.1

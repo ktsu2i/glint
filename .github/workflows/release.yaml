@@ -11,6 +11,10 @@ on:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: release
   cancel-in-progress: false
@@ -18,7 +22,7 @@ concurrency:
 jobs:
   tagpr:
     name: Release PR
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: write
@@ -41,9 +45,11 @@ jobs:
   build:
     name: Build and publish macOS app
     needs: tagpr
-    if: needs.tagpr.outputs.tag != ''
+    if: ${{ needs.tagpr.outputs.tag != '' }}
     runs-on: macos-15
     timeout-minutes: 60
+    # Keeps the signing key and the tap token out of other jobs.
+    environment: release
     permissions:
       contents: write
     env:
@@ -108,7 +114,9 @@ jobs:
           export CGO_CFLAGS="-F${SPARKLE_DIR}"
           export CGO_LDFLAGS="-F${SPARKLE_DIR} -Wl,-rpath,@executable_path/../Frameworks"
           go tool wails3 task build ARCH=universal EXTRA_TAGS=sparkle
-          otool -L build/bin/Glint.app/Contents/MacOS/Glint | grep -q '@rpath/Sparkle.framework'
+          # Under pipefail, grep -q exiting early could fail otool with SIGPIPE.
+          linked="$(otool -L build/bin/Glint.app/Contents/MacOS/Glint)"
+          grep -q '@rpath/Sparkle.framework' <<<"$linked"
 
       - name: Package app
         run: |

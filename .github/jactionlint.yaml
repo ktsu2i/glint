@@ -1,0 +1,3 @@
+profile: pedantic
+rules:
+  undocumented-permissions: off

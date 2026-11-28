@@ -7,6 +7,10 @@ on:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -14,7 +18,7 @@ concurrency:
 jobs:
   frontend-lint:
     name: Frontend lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     timeout-minutes: 10
@@ -63,7 +67,7 @@ jobs:
   # Go test と同じく Linux で cgo を切り、server tag で Wails を GUI なしで compile する。
   go-lint:
     name: Go lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     timeout-minutes: 15
