@@ -1,0 +1,18 @@
+coverage:
+  paths:
+    - coverage-go/coverage.out
+    - coverage-frontend/lcov.info
+  exclude:
+    - "internal/library/librarydb/**"
+comment:
+  if: is_pull_request
+  deletePrevious: true
+summary:
+  if: true
+report:
+  if: is_default_branch
+  datastores:
+    - artifact://${GITHUB_REPOSITORY}
+diff:
+  datastores:
+    - artifact://${GITHUB_REPOSITORY}
