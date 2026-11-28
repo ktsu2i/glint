@@ -4,10 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "preinstall": "node scripts/require-pnpm.mjs",
-    "predev": "node scripts/require-pnpm.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/require-pnpm.mjs",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
@@ -18,11 +15,8 @@
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm knip",
     "fixture:pdf": "node ../scripts/generate-reader-fixture.mjs",
     "fixture:epub": "node ../scripts/generate-epub-fixture.mjs",
-    "pretest": "node scripts/require-pnpm.mjs",
     "test": "vitest run",
-    "pretest:coverage": "node scripts/require-pnpm.mjs",
     "test:coverage": "vitest run --coverage",
-    "pretest:e2e": "node scripts/require-pnpm.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
