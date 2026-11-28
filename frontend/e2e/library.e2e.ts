@@ -1,0 +1,64 @@
+import { expect, fixture, test } from "./fixtures";
+
+const pdf = fixture("generated-reader.pdf");
+
+test("imports a PDF, opens it, and keeps the reading position after a restart", async ({
+  glint,
+  page,
+}) => {
+  await glint.answerOpenFile(pdf);
+  await page.getByRole("button", { name: "Add Book", exact: true }).click();
+
+  await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
+  expect(await glint.lastDialog()).toEqual({
+    kind: "open-file",
+    title: "Add a book to the library",
+  });
+  expect(glint.sql("select title, format, page_count from books")).toEqual([
+    { title: "generated-reader", format: "pdf", page_count: 3 },
+  ]);
+
+  await page.keyboard.press("ArrowRight");
+  const pageIndicator = page.getByRole("button", { name: "Go to page", exact: true });
+  await expect(pageIndicator).toHaveText("2 / 3");
+  await expect
+    .poll(() => glint.sql("select page_number from book_reading_states"))
+    .toEqual([{ page_number: 2 }]);
+
+  await glint.restart();
+  await page.reload();
+  await page.getByRole("button", { name: /^Continue generated-reader/ }).click();
+
+  await expect(page.locator(".text-layer[data-page='2'] span").first()).toBeVisible();
+  await expect(pageIndicator).toHaveText("2 / 3");
+});
+
+test("adds nothing when the file dialog is cancelled", async ({ glint, page }) => {
+  // No answer is written, so the scripted dialog is cancelled.
+  await page.getByRole("button", { name: "Add Book", exact: true }).click();
+
+  await expect.poll(() => glint.lastDialog()).toMatchObject({ kind: "open-file" });
+  await expect(page.locator("article")).toHaveCount(0);
+  expect(glint.sql("select count(*) as count from books")).toEqual([{ count: 0 }]);
+});
+
+test("removes a book only after the confirmation is accepted", async ({ glint, page }) => {
+  await glint.answerOpenFile(pdf);
+  await page.getByRole("button", { name: "Add Book", exact: true }).click();
+  await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+
+  const card = page.locator("article");
+  await glint.answerConfirm("cancel");
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Remove from Library", exact: true }).click();
+  await expect.poll(() => glint.lastDialog()).toMatchObject({ kind: "confirm" });
+  await expect(card).toHaveCount(1);
+  expect(glint.sql("select count(*) as count from books")).toEqual([{ count: 1 }]);
+
+  await glint.answerConfirm("accept");
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Remove from Library", exact: true }).click();
+  await expect(card).toHaveCount(0);
+  expect(glint.sql("select count(*) as count from books")).toEqual([{ count: 0 }]);
+});
