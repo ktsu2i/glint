@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TextAaIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
-import type { FoliateShowAnnotationDetail } from "foliate-js/view.js";
+import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
 import type { EpubBookmark, EpubHighlight, HighlightColor } from "../api";
 import type { BookFile } from "../../../shared/api/books";
 import { BookmarkList, HighlightList } from "../common/AnnotationLists";
@@ -21,7 +21,8 @@ import { useBookSearch } from "../common/useBookSearch";
 import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { EPUB_FONT_SCALE_STEP, EPUB_MAX_FONT_SCALE, EPUB_MIN_FONT_SCALE } from "./epubContent";
-import { isEditableTarget, isElementLike, rangeAnchor } from "./epubDom";
+import { isEditableTarget, isElementLike } from "../common/editableTarget";
+import { rangeAnchor } from "./epubDom";
 import { tocLabelAt } from "./sectionAt";
 import { useEpubBookmarks, useEpubHighlights } from "./useEpubAnnotations";
 import { useEpubReadAloud } from "./useEpubReadAloud";
@@ -293,14 +294,14 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     }
   }, [openPanel]);
 
-  async function openSearchResult(section: number) {
-    if (!view) {
-      return;
-    }
+  async function openSearchResult(foliateView: View, section: number) {
     let target: string | number = section - 1;
-    view.clearSearch();
+    foliateView.clearSearch();
     try {
-      for await (const found of view.search({ query: search.submittedQuery, index: section - 1 })) {
+      for await (const found of foliateView.search({
+        query: search.submittedQuery,
+        index: section - 1,
+      })) {
         if (found === "done") {
           break;
         }
@@ -312,14 +313,10 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     } catch (reason) {
       console.warn("Finding the match in the section failed", reason);
     }
-    await view.goTo(target);
+    await foliateView.goTo(target);
   }
 
-  async function saveSelectionHighlight(color: HighlightColor) {
-    if (!pendingSelection) {
-      return;
-    }
-    const selection = pendingSelection;
+  async function saveSelectionHighlight(selection: PendingSelection, color: HighlightColor) {
     if (await highlights.save(selection, color)) {
       selection.doc.getSelection()?.removeAllRanges();
       setPendingSelection(null);
@@ -424,7 +421,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
         <SelectionHighlightToolbar
           style={floatingStyle(pendingSelection)}
           busy={highlights.busy}
-          onPick={(color) => void saveSelectionHighlight(color)}
+          onPick={(color) => void saveSelectionHighlight(pendingSelection, color)}
         />
       )}
 
@@ -440,7 +437,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
         />
       )}
 
-      {openPanel && (
+      {openPanel && view && (
         <ReaderSheet
           panel={openPanel}
           count={
@@ -464,7 +461,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                         type="button"
                         className={`reader-toc-item${line.href === location?.tocHref ? " is-active" : ""}`}
                         style={{ paddingLeft: `${10 + line.depth * 14}px` }}
-                        onClick={() => void view?.goTo(line.href)}
+                        onClick={() => void view.goTo(line.href)}
                       >
                         <span className="reader-toc-title">
                           {line.label || t("reader.untitled")}
@@ -489,7 +486,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                 detail: `${progressPercent(bookmark)}%`,
                 goLabel: t("reader.goToBookmarkIn", { place: placeName(bookmark) }),
                 removeLabel: t("reader.removeBookmarkIn", { place: placeName(bookmark) }),
-                onGo: () => void view?.goTo(bookmark.location.cfi),
+                onGo: () => void view.goTo(bookmark.location.cfi),
                 onRemove: () => void bookmarks.remove(bookmark),
               }))}
             />
@@ -507,7 +504,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                 text: highlight.text,
                 goLabel: t("reader.goToHighlightIn", { place: placeName(highlight) }),
                 removeLabel: t("reader.removeHighlightIn", { place: placeName(highlight) }),
-                onGo: () => void view?.goTo(highlight.location.cfi),
+                onGo: () => void view.goTo(highlight.location.cfi),
                 onRemove: () =>
                   void highlights.remove(highlight.id, () => setActiveHighlight(null)),
               }))}
@@ -520,7 +517,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
               onQueryChange={search.setQuery}
               onSubmit={() => {
                 // foliate-js keeps marks of the last search; a new one starts clean.
-                view?.clearSearch();
+                view.clearSearch();
                 void search.submit();
               }}
               submittedQuery={search.submittedQuery}
@@ -536,7 +533,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                   active: result.pageNumber === location?.section,
                 };
               }}
-              onSelectResult={(result) => void openSearchResult(result.pageNumber)}
+              onSelectResult={(result) => void openSearchResult(view, result.pageNumber)}
             />
           )}
         </ReaderSheet>

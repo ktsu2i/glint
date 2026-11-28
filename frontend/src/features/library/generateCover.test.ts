@@ -54,4 +54,37 @@ describe("generateCoverThumbnail", () => {
     await expect(generateCoverThumbnail("/book/broken")).rejects.toThrow("表紙サイズ");
     expect(destroy).toHaveBeenCalled();
   });
+
+  it("renders at the natural scale on a display without a pixel ratio", async () => {
+    Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 0 });
+    const page = {
+      getViewport: vi.fn(({ scale }: { scale: number }) => ({ width: 320 * scale, height: 400 })),
+      render: vi.fn(() => ({ promise: Promise.resolve(), cancel: vi.fn() })),
+    };
+    loader.createPdfLoadingTask.mockResolvedValue({
+      promise: Promise.resolve({ getPage: vi.fn(async () => page) }),
+      destroy: vi.fn(async () => {}),
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      {} as CanvasRenderingContext2D,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,");
+
+    await generateCoverThumbnail("/book/1");
+    expect(page.getViewport).toHaveBeenLastCalledWith({ scale: 1 });
+  });
+
+  it("fails when the canvas cannot be drawn on", async () => {
+    const destroy = vi.fn(async () => {});
+    loader.createPdfLoadingTask.mockResolvedValue({
+      promise: Promise.resolve({
+        getPage: vi.fn(async () => ({ getViewport: vi.fn(() => ({ width: 320, height: 400 })) })),
+      }),
+      destroy,
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+
+    await expect(generateCoverThumbnail("/book/1")).rejects.toThrow("表紙画像");
+    expect(destroy).toHaveBeenCalled();
+  });
 });

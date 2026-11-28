@@ -39,7 +39,40 @@ describe("stripActiveContent", () => {
   });
 });
 
+describe("stripActiveContent for other markup", () => {
+  it("cleans an HTML document as HTML", () => {
+    const cleaned = stripActiveContent('<p onclick="steal()">Text</p>', "text/html");
+
+    expect(cleaned.startsWith("<!DOCTYPE html>")).toBe(true);
+    expect(cleaned).not.toContain("onclick");
+  });
+
+  it("keeps an SVG image an SVG document", () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" onload="steal()"><circle r="1"/></svg>';
+
+    const cleaned = stripActiveContent(svg, "image/svg+xml");
+
+    expect(cleaned).toContain("<circle");
+    expect(cleaned).not.toContain("onload");
+    expect(cleaned).not.toContain("<!DOCTYPE html>");
+  });
+});
+
 describe("guardEpubContent", () => {
+  it("leaves events without a usable detail alone", async () => {
+    const target = new EventTarget();
+    guardEpubContent(target);
+
+    expect(target.dispatchEvent(new Event("load"))).toBe(true);
+    expect(target.dispatchEvent(new CustomEvent("load", { detail: "script" }))).toBe(true);
+    expect(target.dispatchEvent(new CustomEvent("data", { detail: null }))).toBe(true);
+
+    const bytes = new Uint8Array([1]);
+    const binary: { data: unknown; type: string } = { data: bytes, type: "image/svg+xml" };
+    target.dispatchEvent(new CustomEvent("data", { detail: binary }));
+    expect(await binary.data).toBe(bytes);
+  });
+
   it("refuses script resources and cleans markup as it loads", async () => {
     const target = new EventTarget();
     guardEpubContent(target);
@@ -101,6 +134,14 @@ function makeHighlight(id: number, sectionNumber: number, cfi: string): EpubHigh
   };
 }
 
+describe("flattenToc without labels", () => {
+  it("leaves the label of an unnamed entry empty", () => {
+    expect(flattenToc([{ href: "c1.xhtml" }])).toEqual([
+      { key: "0", label: "", href: "c1.xhtml", depth: 0 },
+    ]);
+  });
+});
+
 describe("sortEpubHighlights", () => {
   it("orders highlights as they appear in the book", () => {
     const sorted = sortEpubHighlights([
@@ -118,6 +159,10 @@ function makeBookmark(sectionNumber: number, cfi: string): EpubBookmark {
 
 describe("bookmarks", () => {
   const page = "epubcfi(/6/4!/4,/2/1:0,/10/1:5)";
+
+  it("finds no bookmarks on a page it cannot read", () => {
+    expect(isCFIOnPage("epubcfi(/6/4!/4/2/1:0)", "epubcfi(/6/4!/4,/2/1:0)")).toBe(false);
+  });
 
   it("marks a page by where it starts", () => {
     expect(pageStartCFI(page)).toBe("epubcfi(/6/4!/4/2/1:0)");
@@ -168,5 +213,23 @@ describe("rangeSpeechText", () => {
     range.setStart(text, 5);
     range.setEnd(text, 9);
     expect(rangeSpeechText(range)).toBe("part");
+  });
+
+  it("reads a range that spans a whole document", () => {
+    const doc = document.implementation.createHTMLDocument("");
+    doc.body.innerHTML = "<p>All of it</p>";
+    const range = doc.createRange();
+    range.selectNodeContents(doc);
+
+    expect(rangeSpeechText(range)).toBe("All of it");
+  });
+
+  it("skips text outside any element", () => {
+    const fragment = document.createDocumentFragment();
+    fragment.append("loose ", Object.assign(document.createElement("p"), { textContent: "kept" }));
+    const range = document.createRange();
+    range.selectNodeContents(fragment);
+
+    expect(rangeSpeechText(range)).toBe("kept");
   });
 });

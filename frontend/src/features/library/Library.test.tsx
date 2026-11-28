@@ -196,4 +196,97 @@ describe("Library", () => {
       expect.stringContaining("database error"),
     );
   });
+
+  it("describes progress for every kind of book", () => {
+    const opened = "2026-06-21T00:00:00Z";
+    const books: BookSummary[] = [
+      {
+        ...availableBook,
+        id: "epub-new",
+        title: "EPUB new",
+        format: "epub",
+        pageCount: 0,
+        lastOpenedAt: opened,
+      },
+      {
+        ...availableBook,
+        id: "epub-read",
+        title: "EPUB read",
+        format: "epub",
+        pageCount: 10,
+        lastPage: 5,
+        lastOpenedAt: opened,
+      },
+      {
+        ...availableBook,
+        id: "pdf-counting",
+        title: "PDF counting",
+        pageCount: 0,
+        lastPage: 7,
+        lastOpenedAt: opened,
+      },
+      {
+        ...availableBook,
+        id: "pdf-new",
+        title: "PDF new",
+        pageCount: 0,
+        lastPage: 1,
+        lastOpenedAt: opened,
+      },
+    ];
+    render(<Library {...defaultProps} books={books} />);
+    const shelf = screen.getByRole("region", { name: "import済みの本" });
+
+    expect(within(shelf).getAllByText("読み始める")).toHaveLength(2);
+    expect(within(shelf).getByText("50%読了")).toBeTruthy();
+    expect(within(shelf).getByText("7ページまで")).toBeTruthy();
+    expect(within(shelf).getAllByText("EPUB").length).toBeGreaterThan(0);
+  });
+
+  it("continues the latest valid opening, with a placeholder when there is no cover", () => {
+    const books: BookSummary[] = [
+      {
+        ...availableBook,
+        id: "latest",
+        title: "Latest",
+        coverUrl: "",
+        lastOpenedAt: "2026-06-22T00:00:00Z",
+      },
+      { ...availableBook, id: "older", title: "Older", lastOpenedAt: "2026-06-20T00:00:00Z" },
+      { ...availableBook, id: "broken", title: "Broken", lastOpenedAt: "not a date" },
+    ];
+    render(<Library {...defaultProps} books={books} />);
+
+    const hero = screen.getByRole("region", { name: "最近開いた本" });
+    expect(within(hero).getByRole("heading", { name: "Latest" })).toBeTruthy();
+    expect(hero.querySelector(".placeholder-cover")).not.toBeNull();
+  });
+
+  it("says a missing book is being relinked", () => {
+    render(
+      <Library
+        {...defaultProps}
+        books={[{ ...availableBook, available: false }]}
+        busyBookId="book-1"
+      />,
+    );
+
+    expect(screen.getByText("選択中…")).toBeTruthy();
+  });
+
+  it("keeps editing a name while other keys are typed", async () => {
+    render(<Library {...defaultProps} books={[availableBook]} />);
+
+    fireEvent.contextMenu(shelfHeading("Systems Guide"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "名前を変更" }));
+    fireEvent.keyDown(await screen.findByLabelText("Systems Guideの表示名"), { key: "a" });
+
+    expect(screen.getByLabelText("Systems Guideの表示名")).toBeTruthy();
+  });
+
+  it("says a book is opening", () => {
+    render(<Library {...defaultProps} books={[availableBook]} busyBookId="book-1" />);
+
+    expect(screen.getAllByText("開いています…")).toHaveLength(2);
+  });
 });

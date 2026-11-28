@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TranslationKey } from "../../../shared/i18n/locales/en";
+import { errorMessage } from "../../../shared/i18n/error";
 
 type SavedListOptions<T> = {
   load: (bookId: string) => Promise<T[]>;
@@ -47,7 +48,7 @@ export function useSavedList<T>(bookId: string | undefined, options: SavedListOp
       } catch (reason: unknown) {
         if (active) {
           setLoaded(true);
-          setError(reason instanceof Error ? reason.message : translate(current.loadErrorKey));
+          setError(errorMessage(reason, translate(current.loadErrorKey)));
         }
       }
     };
@@ -65,7 +66,7 @@ export function useSavedList<T>(bookId: string | undefined, options: SavedListOp
         await action();
         return true;
       } catch (reason: unknown) {
-        setError(reason instanceof Error ? reason.message : t(errorKey));
+        setError(errorMessage(reason, t(errorKey)));
         return false;
       } finally {
         setBusy(false);

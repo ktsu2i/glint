@@ -76,4 +76,31 @@ describe("useLibrarySearch", () => {
     expect(result.current.status).toBe("error");
     expect(result.current.error).toBe("search failed");
   });
+
+  it("does not search for a blank query", async () => {
+    const { result } = renderHook(() => useLibrarySearch(true), { wrapper });
+
+    await act(() => result.current.submit());
+
+    expect(backend.searchLibrary).not.toHaveBeenCalled();
+    expect(result.current.status).toBe("idle");
+  });
+
+  it("drops the failure of a search that was cleared before it came back", async () => {
+    let fail!: (reason: unknown) => void;
+    backend.searchLibrary.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    const { result } = renderHook(() => useLibrarySearch(true), { wrapper });
+
+    act(() => result.current.changeInput("go"));
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    act(() => result.current.changeInput(""));
+    await act(async () => fail(new Error("late failure")));
+
+    expect(result.current.status).toBe("idle");
+    expect(result.current.error).toBe("");
+  });
 });

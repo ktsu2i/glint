@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { searchBook } from "../api";
 import type { BookSearchResult } from "../../../shared/api/books";
+import { errorMessage } from "../../../shared/i18n/error";
 
 export function useBookSearch(bookId: string | undefined) {
   const { t } = useTranslation();
@@ -36,7 +37,7 @@ export function useBookSearch(bookId: string | undefined) {
     } catch (reason) {
       if (requestRef.current === request) {
         setResults([]);
-        setError(reason instanceof Error ? reason.message : t("error.searchBook"));
+        setError(errorMessage(reason, t("error.searchBook")));
       }
     } finally {
       if (requestRef.current === request) {

@@ -141,4 +141,66 @@ describe("SettingsWindow", () => {
       "true",
     );
   });
+
+  it("does not save the options that are already chosen", async () => {
+    render(<SettingsWindowApp />);
+    const dark = await screen.findByRole("button", { name: /ダーク/ });
+    await waitFor(() => expect(dark).toHaveProperty("disabled", false));
+    fireEvent.click(dark);
+
+    fireEvent.click(screen.getByRole("tab", { name: "言語" }));
+    const japanese = screen.getByRole("button", { name: /日本語/ });
+    await waitFor(() => expect(japanese).toHaveProperty("disabled", false));
+    fireEvent.click(japanese);
+
+    fireEvent.click(screen.getByRole("tab", { name: "読書" }));
+    const single = screen.getByRole("button", { name: /片開き/ });
+    await waitFor(() => expect(single).toHaveProperty("disabled", false));
+    fireEvent.click(single);
+
+    expect(backend.saveAppearanceSettings).not.toHaveBeenCalled();
+    expect(backend.saveLanguageSettings).not.toHaveBeenCalled();
+    expect(backend.savePageLayoutSettings).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a message", "appearance broken", "appearance broken"],
+    ["a blank message", "  ", "表示設定を読み込めませんでした。"],
+    ["something else", 42, "表示設定を読み込めませんでした。"],
+  ])("explains a failed appearance load given %s", async (_, reason, message) => {
+    backend.getAppearanceSettings.mockRejectedValue(reason);
+    render(<SettingsWindowApp />);
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", message);
+  });
+
+  it("explains a failed reading settings load", async () => {
+    backend.getPageLayoutSettings.mockRejectedValue(new Error("layout broken"));
+    render(<SettingsWindowApp />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "読書" }));
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "layout broken");
+  });
+
+  it.each([
+    ["loaded", (answer: { resolve: (value: never) => void }) => answer.resolve({} as never)],
+    ["failed", (answer: { reject: (reason: unknown) => void }) => answer.reject(new Error("late"))],
+  ])("ignores settings %s after the window closed", async (_, settle) => {
+    const answers: Array<{ resolve: (value: never) => void; reject: (reason: unknown) => void }> =
+      [];
+    const later = () =>
+      new Promise<never>((resolve, reject) => {
+        answers.push({ resolve, reject });
+      });
+    backend.getAppearanceSettings.mockImplementation(later);
+    backend.getPageLayoutSettings.mockImplementation(later);
+    const { unmount } = render(<SettingsWindowApp />);
+    await waitFor(() => expect(answers).toHaveLength(2));
+    const theme = document.documentElement.dataset.theme;
+    unmount();
+
+    await act(async () => answers.forEach((answer) => settle(answer)));
+
+    expect(document.documentElement.dataset.theme).toBe(theme);
+  });
 });

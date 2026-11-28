@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpenIcon, BookOpenTextIcon, CornersInIcon, FileIcon } from "@phosphor-icons/react";
+import { BookOpenIcon, CornersInIcon, FileIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { saveBindingDirection, type BookHighlight, type HighlightColor } from "../api";
 import type { BindingDirection, BookFile } from "../../../shared/api/books";
@@ -21,6 +21,7 @@ import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { rectContainsPoint, selectionToPageSelections, type PageSelection } from "./highlights";
 import { OutlineList } from "./OutlineList";
+import { isEditableTarget } from "../common/editableTarget";
 import { PdfPagePreview } from "./PdfPagePreview";
 import { usePageInput } from "./usePageInput";
 import { usePdfBookmarks, usePdfHighlights } from "./usePdfAnnotations";
@@ -41,12 +42,12 @@ function sameLayout<T extends Record<string, unknown>>(a: T, b: T): boolean {
 type PendingSelection = FloatingAnchor & { parts: PageSelection[] };
 type ActiveHighlight = FloatingAnchor & { id: number };
 
-function bindingDirectionOf(book: BookFile | null): BindingDirection {
-  return book?.bindingDirection === "rtl" ? "rtl" : "ltr";
+function bindingDirectionOf(book: BookFile): BindingDirection {
+  return book.bindingDirection === "rtl" ? "rtl" : "ltr";
 }
 
 type PdfReaderProps = {
-  book: BookFile | null;
+  book: BookFile;
   initialPage?: number;
   onPageChange: (pageNumber: number, pageCount: number) => void;
   onBack?: () => void;
@@ -72,11 +73,8 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   );
   const { openPanel, setOpenPanel, togglePanel } = useReaderPanel();
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
-  const chrome = useReaderChrome({
-    panelOpen: openPanel !== null || isViewMenuOpen,
-    forceWindowControls: !book,
-  });
-  const search = useBookSearch(book?.id);
+  const chrome = useReaderChrome({ panelOpen: openPanel !== null || isViewMenuOpen });
+  const search = useBookSearch(book.id);
   const readAloud = useReadAloud();
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight | null>(null);
@@ -88,7 +86,6 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
 
   const {
     stageRef,
-    stageNodeRef,
     stageSize,
     zoomMode,
     setZoomMode,
@@ -97,8 +94,8 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     adjustZoom,
   } = usePdfStage({
     scrollResetKey: document ? pageNumber : null,
-    onClick: (event) => handleStageClick(event),
-    onMouseUp: () => handleStageMouseUp(),
+    onClick: (event, stage) => handleStageClick(event, stage),
+    onMouseUp: (stage) => handleStageMouseUp(stage),
     onScroll: () => {
       setPendingSelection(null);
       setActiveHighlight(null);
@@ -140,7 +137,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     cancel: cancelEditingPage,
   } = usePageInput(pageNumber, numPages, setPageNumber);
 
-  const layout = { bookId: book?.id, pageNumber, viewMode, zoomMode, stageSize };
+  const layout = { bookId: book.id, pageNumber, viewMode, zoomMode, stageSize };
   const [placedLayout, setPlacedLayout] = useState(layout);
   if (!sameLayout(placedLayout, layout)) {
     setPlacedLayout(layout);
@@ -191,12 +188,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
       if (event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target?.isContentEditable === true) {
-        return;
-      }
-      const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      if (isEditableTarget(event.target)) {
         return;
       }
       const forwardKeys =
@@ -238,9 +230,12 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     setChromeVisible,
   ]);
 
-  function highlightAt(clientX: number, clientY: number): BookHighlight | undefined {
-    const pages = stageNodeRef.current?.querySelectorAll<HTMLElement>(".pdf-page[data-page]");
-    for (const page of pages ?? []) {
+  function highlightAt(
+    stage: HTMLElement,
+    clientX: number,
+    clientY: number,
+  ): BookHighlight | undefined {
+    for (const page of stage.querySelectorAll<HTMLElement>(".pdf-page[data-page]")) {
       const box = page.getBoundingClientRect();
       if (box.width <= 0 || box.height <= 0) {
         continue;
@@ -260,11 +255,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     return undefined;
   }
 
-  function handleStageClick(event: MouseEvent) {
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest("button, a, input, textarea, select")) {
-      return;
-    }
+  function handleStageClick(event: MouseEvent, stage: HTMLElement) {
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed && selection.toString().trim() !== "") {
       return;
@@ -273,7 +264,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
       setActiveHighlight(null);
       return;
     }
-    const hit = highlightAt(event.clientX, event.clientY);
+    const hit = highlightAt(stage, event.clientX, event.clientY);
     const reader = readerRef.current?.getBoundingClientRect();
     if (hit && reader) {
       setActiveHighlight({
@@ -293,21 +284,14 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     setChromeVisible((current) => !current);
   }
 
-  function handleStageMouseUp() {
+  function handleStageMouseUp(stage: HTMLElement) {
     const selection = window.getSelection();
-    const stageNode = stageNodeRef.current;
     const reader = readerRef.current?.getBoundingClientRect();
-    if (
-      !selection ||
-      selection.isCollapsed ||
-      selection.rangeCount === 0 ||
-      !stageNode ||
-      !reader
-    ) {
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0 || !reader) {
       return;
     }
     const range = selection.getRangeAt(0);
-    const pages = Array.from(stageNode.querySelectorAll<HTMLElement>(".pdf-page[data-page]"));
+    const pages = Array.from(stage.querySelectorAll<HTMLElement>(".pdf-page[data-page]"));
     const parts = selectionToPageSelections(range, pages);
     if (parts.length === 0) {
       setPendingSelection(null);
@@ -326,37 +310,15 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
 
   function changeBinding(next: BindingDirection) {
     setBindingDirection(next);
-    if (book) {
-      saveBindingDirection(book.id, next).catch((reason: unknown) => {
-        console.warn("Saving the binding direction failed", reason);
-      });
-    }
+    saveBindingDirection(book.id, next).catch((reason: unknown) => {
+      console.warn("Saving the binding direction failed", reason);
+    });
   }
 
   const jumpToOutlinePage = useCallback(
-    (target: number) => {
-      if (!document) {
-        return;
-      }
-      const clamped = Math.min(document.numPages, Math.max(1, target));
-      setPageNumber(clamped);
-    },
-    [document, setPageNumber],
+    (target: number) => setPageNumber(Math.min(numPages, Math.max(1, target))),
+    [numPages, setPageNumber],
   );
-
-  if (!book) {
-    return (
-      <section className="reader-empty" aria-label={t("reader.aria")}>
-        <div className="empty-reading-symbol" aria-hidden="true">
-          <BookOpenTextIcon size={34} weight="thin" />
-          <span />
-        </div>
-        <p className="section-label">{t("reader.emptyKicker")}</p>
-        <h2>{t("reader.emptyTitle")}</h2>
-        <p>{t("reader.emptyDescription")}</p>
-      </section>
-    );
-  }
 
   const step = viewMode === "spread" ? 2 : 1;
   const showRightCanvas = viewMode === "spread" && pageNumber + 1 <= numPages;
@@ -372,8 +334,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   const sliderValue = Math.min(sliderMaximum, Math.max(1, pageNumber));
   const sliderProgress = numPages > 1 ? ((sliderValue - 1) / (numPages - 1)) * 100 : 0;
   const canTurnForward = document !== null && pageNumber + step <= document.numPages;
-  const turnForward = () =>
-    setPageNumber((current) => Math.min(document?.numPages ?? current, current + step));
+  const turnForward = () => setPageNumber((current) => Math.min(numPages, current + step));
   const turnBack = () => setPageNumber((current) => Math.max(1, current - step));
   const { pageBookmarks } = bookmarks;
   const { pageHighlights } = highlights;
@@ -381,11 +342,8 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     ? highlights.highlights.find((highlight) => highlight.id === activeHighlight.id)
     : undefined;
 
-  async function saveSelectionHighlight(color: HighlightColor) {
-    if (!pendingSelection) {
-      return;
-    }
-    if (await highlights.saveSelection(pendingSelection.parts, color)) {
+  async function saveSelectionHighlight(parts: PageSelection[], color: HighlightColor) {
+    if (await highlights.saveSelection(parts, color)) {
       window.getSelection()?.removeAllRanges();
       setPendingSelection(null);
     }
@@ -576,7 +534,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
         <SelectionHighlightToolbar
           style={floatingStyle(pendingSelection)}
           busy={highlights.busy}
-          onPick={(color) => void saveSelectionHighlight(color)}
+          onPick={(color) => void saveSelectionHighlight(pendingSelection.parts, color)}
         />
       )}
 
@@ -715,7 +673,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
                   }
                 }}
               />
-              <span>/ {document?.numPages ?? "–"}</span>
+              <span>/ {numPages}</span>
             </form>
           ) : (
             <button
@@ -770,7 +728,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
               document={document}
               cache={previewCache}
               pageNumber={page}
-              label={`${page} / ${numPages || 1}`}
+              label={`${page} / ${numPages}`}
             />
           ),
         }}

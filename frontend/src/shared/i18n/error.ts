@@ -17,3 +17,7 @@ type Translate = (key: TranslationKey, values?: Record<string, string | number>)
 export function translateLocalizedError(error: LocalizedError, translate: Translate) {
   return translate(error.translationKey, error.values);
 }
+
+export function errorMessage(reason: unknown, fallback: string): string {
+  return reason instanceof Error ? reason.message : fallback;
+}

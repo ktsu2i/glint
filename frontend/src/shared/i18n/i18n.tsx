@@ -17,6 +17,7 @@ import {
 import { onLanguageChanged } from "../api/events";
 import { en } from "./locales/en";
 import { ja } from "./locales/ja";
+import { errorMessage } from "./error";
 
 type LanguageSettingsValue = {
   language: LanguagePreference;
@@ -79,14 +80,10 @@ export function I18nProvider({
     const load = async () => {
       try {
         const settings = await getLanguageSettings();
-        if (!active) return;
         await i18n.changeLanguage(settings.language);
-        if (!active) return;
-        setLanguage(settings.language);
-        setError("");
+        if (active) setLanguage(settings.language);
       } catch (reason) {
-        if (!active) return;
-        setError(reason instanceof Error ? reason.message : i18n.t("error.loadLanguage"));
+        if (active) setError(errorMessage(reason, i18n.t("error.loadLanguage")));
       } finally {
         if (active) setLoading(false);
       }
@@ -120,10 +117,7 @@ export function I18nProvider({
       } catch (reason) {
         await i18n.changeLanguage(previous);
         setLanguage(previous);
-        const message =
-          reason instanceof Error
-            ? reason.message
-            : i18n.t("error.saveLanguage", { lng: previous });
+        const message = errorMessage(reason, i18n.t("error.saveLanguage", { lng: previous }));
         setError(message);
         throw new Error(message, { cause: reason });
       }

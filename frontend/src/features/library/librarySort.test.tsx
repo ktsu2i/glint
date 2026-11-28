@@ -12,7 +12,7 @@ vi.mock("./api", () => ({
 import type { BookSummary } from "../../shared/api/books";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { LibrarySortMenu } from "./LibrarySortMenu";
-import { sortBooks, useLibrarySortOrder } from "./librarySort";
+import { sortBooks, useLibrarySortOrder, type LibrarySortOrder } from "./librarySort";
 
 function book(overrides: Partial<BookSummary> & { id: string }): BookSummary {
   return {
@@ -70,6 +70,23 @@ describe("sortBooks", () => {
     expect(ids(sortBooks(books, "progress", "en"))).toEqual(["b", "c", "a", "d"]);
   });
 
+  it("breaks ties by recently opened, treating a broken date as never", () => {
+    const tied = [
+      book({ id: "x", title: "Same", importedAt: "broken", lastPage: 50 }),
+      book({
+        id: "y",
+        title: "same",
+        importedAt: "broken",
+        lastPage: 50,
+        lastOpenedAt: "2026-05-01T00:00:00Z",
+      }),
+    ];
+
+    for (const order of ["added", "title", "progress"] as const) {
+      expect(ids(sortBooks(tied, order, "en"))).toEqual(["y", "x"]);
+    }
+  });
+
   it("leaves the given array untouched", () => {
     const original = [...books];
     sortBooks(books, "title", "en");
@@ -107,6 +124,51 @@ describe("useLibrarySortOrder", () => {
     saved = "size";
     const { result } = renderHook(() => useLibrarySortOrder());
     await waitFor(() => expect(backend.getLibrarySettings).toHaveBeenCalled());
+    expect(result.current[0]).toBe("recent");
+  });
+});
+
+describe("useLibrarySortOrder failures", () => {
+  it("keeps recently opened when the saved order cannot be loaded", async () => {
+    backend.getLibrarySettings.mockReset().mockRejectedValue(new Error("no settings"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = renderHook(() => useLibrarySortOrder());
+
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(result.current[0]).toBe("recent");
+  });
+
+  it("keeps the chosen order over one loaded later, and when it cannot be saved", async () => {
+    let answer!: (settings: { sortOrder: string }) => void;
+    backend.getLibrarySettings.mockReset().mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    backend.saveLibrarySettings.mockReset().mockRejectedValue(new Error("disk full"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = renderHook(() => useLibrarySortOrder());
+
+    act(() => result.current[1]("progress"));
+    act(() => result.current[1]("size" as LibrarySortOrder));
+    await act(async () => answer({ sortOrder: "title" }));
+
+    expect(result.current[0]).toBe("progress");
+    expect(backend.saveLibrarySettings).toHaveBeenCalledOnce();
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+  });
+
+  it("ignores an order loaded after unmount", async () => {
+    let answer!: (settings: { sortOrder: string }) => void;
+    backend.getLibrarySettings.mockReset().mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { result, unmount } = renderHook(() => useLibrarySortOrder());
+    unmount();
+
+    await act(async () => answer({ sortOrder: "title" }));
     expect(result.current[0]).toBe("recent");
   });
 });

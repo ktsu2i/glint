@@ -14,13 +14,12 @@ export function PdfPagePreview({ document, cache, pageNumber, label }: PdfPagePr
   const image = usePdfPagePreview(document, cache, pageNumber);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (!canvas || !context || !image) {
+    const context = canvasRef.current?.getContext("2d");
+    if (!image || !context) {
       return;
     }
-    canvas.width = image.width;
-    canvas.height = image.height;
+    context.canvas.width = image.width;
+    context.canvas.height = image.height;
     context.drawImage(image, 0, 0);
   }, [image]);
 

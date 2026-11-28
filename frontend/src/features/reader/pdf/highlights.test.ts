@@ -130,6 +130,41 @@ describe("selectionToPageSelections", () => {
 });
 
 describe("joinSelectedText", () => {
+  it("skips pages that are not laid out", () => {
+    const page = makePage(1, [["text"]], domRect(0, 0, 0, 0));
+    const range = document.createRange();
+    range.selectNodeContents(page);
+
+    expect(selectionToPageSelections(range, [page])).toEqual([]);
+  });
+
+  it("joins runs separated by something other than a line break without a space", () => {
+    const page = makePage(1, [["aaa", "", "bbb"]], domRect(0, 0, 100, 100));
+    stubTextRects(
+      new Map([
+        ["aaa", domRect(0, 0, 10, 10)],
+        ["bbb", domRect(10, 0, 10, 10)],
+      ]),
+    );
+    const range = document.createRange();
+    range.setStart(textOf(page, 0), 0);
+    range.setEnd(textOf(page, 2), 3);
+
+    expect(selectionToPageSelections(range, [page]).map((selection) => selection.text)).toEqual([
+      "aaabbb",
+    ]);
+  });
+
+  it("drops a selection whose boxes are too small to see", () => {
+    const page = makePage(1, [["aaa", "bbb", "ccc"]], domRect(0, 0, 100, 100));
+    stubTextRects(new Map([["bbb", domRect(10, 0, 0.01, 0.01)]]));
+    const range = document.createRange();
+    range.setStart(textOf(page, 1), 1);
+    range.setEnd(textOf(page, 2), 0);
+
+    expect(selectionToPageSelections(range, [page])).toEqual([]);
+  });
+
   it("joins English lines with a space and Japanese lines without one", () => {
     expect(joinSelectedText(["Retrieval ", "\n", "  stays local"])).toBe("Retrieval stays local");
     expect(joinSelectedText(["依存の向きは", "\n", "一方向に保つ"])).toBe(

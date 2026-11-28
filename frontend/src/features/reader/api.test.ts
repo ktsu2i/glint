@@ -13,6 +13,8 @@ const bindings = vi.hoisted(() => ({
   searchBook: vi.fn(),
   getReaderSettings: vi.fn(),
   saveReaderSettings: vi.fn(),
+  savePageLayout: vi.fn(),
+  setWindowControlsVisible: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/booksservice", () => ({
@@ -25,12 +27,17 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/booksservice", (
   RemoveHighlight: bindings.removeHighlight,
   SaveReadingPosition: bindings.saveReadingPosition,
   SaveBindingDirection: bindings.saveBindingDirection,
+  SavePageLayout: bindings.savePageLayout,
   SearchBook: bindings.searchBook,
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
   GetReaderSettings: bindings.getReaderSettings,
   SaveReaderSettings: bindings.saveReaderSettings,
+}));
+
+vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/windowservice", () => ({
+  SetWindowControlsVisible: bindings.setWindowControlsVisible,
 }));
 
 import {
@@ -43,9 +50,11 @@ import {
   removeBookmark,
   removeHighlight,
   saveBindingDirection,
+  savePageLayout,
   saveReaderSettings,
   saveReadingPosition,
   searchBook,
+  setWindowControlsVisible,
 } from "./api";
 
 beforeEach(() => {
@@ -191,5 +200,42 @@ describe("reader api", () => {
     await expect(getReaderSettings()).resolves.toEqual(reader);
     await expect(saveReaderSettings(reader)).resolves.toEqual(reader);
     expect(bindings.saveReaderSettings).toHaveBeenCalledWith(reader);
+  });
+
+  it("rejects a highlight without a location", async () => {
+    bindings.listHighlights.mockResolvedValue([
+      { id: 1, color: "green", text: "", location: {}, createdAt: "" },
+    ]);
+
+    await expect(listHighlights("book-1", "pdf")).rejects.toThrow("A highlight has no location.");
+  });
+
+  it("adds an EPUB highlight by its CFI", async () => {
+    const location = { kind: "epub" as const, section: 1, cfi: "epubcfi(/6/4)" };
+    bindings.addHighlight.mockResolvedValue({
+      id: 5,
+      color: "yellow",
+      text: "quote",
+      location: { epub: { section: 1, cfi: "epubcfi(/6/4)" } },
+      createdAt: "",
+    });
+
+    await expect(
+      addHighlight("book-1", { location, pageCount: 10, color: "yellow", text: "quote" }),
+    ).resolves.toMatchObject({ location });
+    expect(bindings.addHighlight).toHaveBeenCalledWith("book-1", {
+      location: { epub: { section: 1, cfi: "epubcfi(/6/4)" } },
+      pageCount: 10,
+      color: "yellow",
+      text: "quote",
+    });
+  });
+
+  it("saves the page layout and shows the window controls", async () => {
+    await savePageLayout("book-1", "spread");
+    await setWindowControlsVisible(true);
+
+    expect(bindings.savePageLayout).toHaveBeenCalledWith("book-1", "spread");
+    expect(bindings.setWindowControlsVisible).toHaveBeenCalledWith(true);
   });
 });

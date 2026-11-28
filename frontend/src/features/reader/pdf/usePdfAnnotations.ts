@@ -15,6 +15,7 @@ import {
 import type { BookFile } from "../../../shared/api/books";
 import { useSavedList } from "../common/useSavedList";
 import type { PageSelection } from "./highlights";
+import { errorMessage } from "../../../shared/i18n/error";
 
 async function loadPdfBookmarks(bookId: string): Promise<PdfBookmark[]> {
   return listBookmarks(bookId, "pdf");
@@ -29,11 +30,11 @@ function sortHighlights(highlights: PdfHighlight[]): PdfHighlight[] {
 }
 
 export function usePdfBookmarks(
-  book: BookFile | null,
+  book: BookFile,
   document: PDFDocumentProxy | null,
   pageNumber: number,
 ) {
-  const list = useSavedList(book?.id, {
+  const list = useSavedList(book.id, {
     load: loadPdfBookmarks,
     loadErrorKey: "error.loadBookmarks",
   });
@@ -44,9 +45,6 @@ export function usePdfBookmarks(
   const currentPageBookmarked = bookmarks.some((bookmark) => bookmark.location.page === pageNumber);
 
   async function remove(page: number) {
-    if (!book) {
-      return;
-    }
     const bookId = book.id;
     await change(async () => {
       await removeBookmark(bookId, { kind: "pdf", page });
@@ -55,7 +53,7 @@ export function usePdfBookmarks(
   }
 
   async function toggleCurrentPage() {
-    if (!book || !document || list.busy) {
+    if (!document || list.busy) {
       return;
     }
     if (currentPageBookmarked) {
@@ -83,9 +81,9 @@ export function usePdfBookmarks(
   };
 }
 
-export function usePdfHighlights(book: BookFile | null, document: PDFDocumentProxy | null) {
+export function usePdfHighlights(book: BookFile, document: PDFDocumentProxy | null) {
   const { t } = useTranslation();
-  const list = useSavedList(book?.id, {
+  const list = useSavedList(book.id, {
     load: loadSortedHighlights,
     loadErrorKey: "error.loadHighlights",
   });
@@ -97,7 +95,7 @@ export function usePdfHighlights(book: BookFile | null, document: PDFDocumentPro
       : highlights;
 
   async function saveSelection(parts: PageSelection[], color: HighlightColor): Promise<boolean> {
-    if (!book || !document || busy) {
+    if (!document || busy) {
       return false;
     }
     const bookId = book.id;
@@ -121,14 +119,14 @@ export function usePdfHighlights(book: BookFile | null, document: PDFDocumentPro
     setHighlights((current) => sortHighlights([...current, ...saved]));
     if (failure) {
       const reason: unknown = failure.reason;
-      setError(reason instanceof Error ? reason.message : t("error.saveHighlight"));
+      setError(errorMessage(reason, t("error.saveHighlight")));
     }
     setBusy(false);
     return !failure;
   }
 
   async function recolor(id: number, color: HighlightColor) {
-    if (!book || busy) {
+    if (busy) {
       return;
     }
     const bookId = book.id;
@@ -143,7 +141,7 @@ export function usePdfHighlights(book: BookFile | null, document: PDFDocumentPro
   }
 
   async function remove(id: number): Promise<boolean> {
-    if (!book || busy) {
+    if (busy) {
       return false;
     }
     const bookId = book.id;

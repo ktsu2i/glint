@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { I18nProvider } from "../../../shared/i18n/i18n";
+import { I18nProvider, resources } from "../../../shared/i18n/i18n";
 import { useSavedList } from "./useSavedList";
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -67,5 +67,72 @@ describe("useSavedList", () => {
     expect(worked).toBe(false);
     expect(result.current.busy).toBe(false);
     expect(result.current.error).toBe("save failed");
+  });
+});
+
+describe("useSavedList fallbacks", () => {
+  it("translates a load failure that is not an error", async () => {
+    const { result } = renderHook(
+      () =>
+        useSavedList("book-1", {
+          load: vi.fn<(bookId: string) => Promise<string[]>>().mockRejectedValue("load failed"),
+          loadErrorKey: "error.loadBookmarks",
+        }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.error).toBe(resources.en.translation["error.loadBookmarks"]);
+  });
+
+  it("drops a load that finishes after the book changed", async () => {
+    let finish!: (value: string[]) => void;
+    let fail!: (reason: unknown) => void;
+    const load = vi
+      .fn<(bookId: string) => Promise<string[]>>()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            fail = reject;
+          }),
+      )
+      .mockResolvedValue(["book-3-entry"]);
+    const { result, rerender } = renderHook(
+      ({ bookId }) => useSavedList(bookId, { load, loadErrorKey: "error.loadBookmarks" }),
+      { wrapper, initialProps: { bookId: "book-1" } },
+    );
+
+    rerender({ bookId: "book-2" });
+    rerender({ bookId: "book-3" });
+    await waitFor(() => expect(result.current.entries).toEqual(["book-3-entry"]));
+    await act(async () => {
+      finish(["book-1-entry"]);
+      fail(new Error("late failure"));
+    });
+
+    expect(result.current.entries).toEqual(["book-3-entry"]);
+    expect(result.current.error).toBe("");
+  });
+
+  it("translates a change failure that is not an error", async () => {
+    const { result } = renderHook(
+      () => useSavedList("book-1", { load: async () => [], loadErrorKey: "error.loadBookmarks" }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    await act(async () => {
+      await result.current.change(
+        vi.fn<() => Promise<void>>().mockRejectedValue("save failed"),
+        "error.saveBookmark",
+      );
+    });
+    expect(result.current.error).toBe(resources.en.translation["error.saveBookmark"]);
   });
 });

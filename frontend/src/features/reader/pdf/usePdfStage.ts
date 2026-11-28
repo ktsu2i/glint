@@ -7,8 +7,8 @@ export type ZoomMode = { kind: "fit-page" } | { kind: "manual"; value: number };
 
 type StageOptions = {
   scrollResetKey: number | null;
-  onClick: (event: MouseEvent) => void;
-  onMouseUp: () => void;
+  onClick: (event: MouseEvent, stage: HTMLElement) => void;
+  onMouseUp: (stage: HTMLElement) => void;
   onScroll: () => void;
 };
 
@@ -63,8 +63,8 @@ export function usePdfStage({ scrollResetKey, ...handlers }: StageOptions) {
         return { kind: "manual", value: next };
       });
     };
-    const handleClick = (event: MouseEvent) => handlersRef.current.onClick(event);
-    const handleMouseUp = () => handlersRef.current.onMouseUp();
+    const handleClick = (event: MouseEvent) => handlersRef.current.onClick(event, node);
+    const handleMouseUp = () => handlersRef.current.onMouseUp(node);
     const handleScroll = () => handlersRef.current.onScroll();
     node.addEventListener("wheel", handleWheel, { passive: false });
     node.addEventListener("click", handleClick);
@@ -108,7 +108,6 @@ export function usePdfStage({ scrollResetKey, ...handlers }: StageOptions) {
 
   return {
     stageRef,
-    stageNodeRef,
     stageSize,
     zoomMode,
     setZoomMode,

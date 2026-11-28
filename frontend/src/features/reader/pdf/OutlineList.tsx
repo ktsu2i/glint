@@ -16,7 +16,7 @@ export function OutlineList({ nodes, parentPath, depth, activeKey, onSelect }: O
       {nodes.map((node, index) => {
         const path = parentPath ? `${parentPath}.${index}` : String(index);
         const isActive = path === activeKey;
-        const hasPage = node.pageNumber !== null;
+        const { pageNumber } = node;
         return (
           <li
             key={path}
@@ -27,13 +27,11 @@ export function OutlineList({ nodes, parentPath, depth, activeKey, onSelect }: O
               type="button"
               className={`reader-toc-item${isActive ? " is-active" : ""}`}
               style={{ paddingLeft: `${10 + depth * 14}px` }}
-              disabled={!hasPage}
-              onClick={() => {
-                if (node.pageNumber !== null) onSelect(node.pageNumber);
-              }}
+              disabled={pageNumber === null}
+              onClick={pageNumber === null ? undefined : () => onSelect(pageNumber)}
             >
               <span className="reader-toc-title">{node.title || t("reader.untitled")}</span>
-              {hasPage && <span className="reader-toc-page">{node.pageNumber}</span>}
+              {pageNumber !== null && <span className="reader-toc-page">{pageNumber}</span>}
             </button>
             {node.children.length > 0 && (
               <OutlineList

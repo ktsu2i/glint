@@ -16,9 +16,8 @@ export function usePdfPreviewCache(): PreviewCache {
 function remember(cache: PreviewCache, pageNumber: number, canvas: HTMLCanvasElement) {
   cache.delete(pageNumber);
   cache.set(pageNumber, canvas);
-  while (cache.size > cacheLimit) {
-    const oldest = cache.keys().next().value;
-    if (oldest === undefined) {
+  for (const oldest of cache.keys()) {
+    if (cache.size <= cacheLimit) {
       break;
     }
     cache.delete(oldest);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { searchLibrary, type LibrarySearchHit } from "./api";
 import type { LibrarySearchStatus } from "./LibrarySearch";
+import { errorMessage } from "../../shared/i18n/error";
 
 const LIBRARY_SEARCH_DEBOUNCE_MS = 250;
 
@@ -38,7 +39,7 @@ export function useLibrarySearch(active: boolean) {
         }
         setResults([]);
         setStatus("error");
-        setError(reason instanceof Error ? reason.message : t("error.searchLibrary"));
+        setError(errorMessage(reason, t("error.searchLibrary")));
       }
     },
     [t],

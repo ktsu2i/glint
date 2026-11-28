@@ -544,6 +544,377 @@ describe("EpubReader", () => {
     act(() => speech.spoken[0]!.finish());
     expect(view.next).not.toHaveBeenCalled();
   });
+
+  it("waits for the book before turning pages or reporting a place", async () => {
+    let finish!: (value: unknown) => void;
+    foliate.createFoliateView.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const onPageChange = vi.fn();
+    render(<EpubReader book={makeBook()} onPageChange={onPageChange} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    const view = new FakeView();
+    await act(async () => finish({ view, drawHighlight: vi.fn() }));
+    await waitFor(() => expect(view.init).toHaveBeenCalled());
+    expect(view.goRight).not.toHaveBeenCalled();
+
+    act(() => {
+      view.dispatchEvent(new CustomEvent("relocate", { detail: { fraction: 0, cfi: "a" } }));
+    });
+    expect(onPageChange).not.toHaveBeenCalled();
+    expect(screen.getByText("0%", { selector: ".reader-status" })).toBeTruthy();
+  });
+
+  it("answers the keyboard: search, page keys, Escape, and keys it leaves alone", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    const reader = screen.getByRole("region", { name: "EPUBリーダー" });
+
+    fireEvent.keyDown(window, { key: "f", metaKey: true });
+    expect(screen.getByRole("searchbox")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("searchbox")).toBeNull();
+
+    view.next.mockRejectedValueOnce(new Error("no next page"));
+    fireEvent.keyDown(window, { key: "PageDown" });
+    fireEvent.keyDown(window, { key: "PageUp" });
+    fireEvent.keyDown(window, { key: "ArrowRight", ctrlKey: true });
+    fireEvent.keyDown(window, { key: "x" });
+    expect(view.next).toHaveBeenCalledOnce();
+    expect(view.prev).toHaveBeenCalledOnce();
+    expect(view.goRight).not.toHaveBeenCalled();
+
+    expect(reader.classList.contains("is-chrome-visible")).toBe(false);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(reader.classList.contains("is-chrome-visible")).toBe(true);
+  });
+
+  it("clears a selection or a highlight's colors with Escape", async () => {
+    const saved = highlight({ id: 4, cfi: "epubcfi(/6/2!/4/2,/1:0,/1:4)" });
+    backend.listHighlights.mockResolvedValue([saved]);
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    const doc = view.loadSection();
+    selectInFrame(doc);
+
+    act(() => {
+      doc.dispatchEvent(new MouseEvent("mouseup"));
+    });
+    expect(await screen.findByRole("toolbar", { name: "選択した文章をハイライト" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("toolbar", { name: "選択した文章をハイライト" })).toBeNull();
+    expect(doc.getSelection()?.removeAllRanges).toHaveBeenCalled();
+
+    act(() => {
+      view.dispatchEvent(
+        new CustomEvent("show-annotation", {
+          detail: { value: saved.location.cfi, index: 0, range: selectInFrame(doc) },
+        }),
+      );
+    });
+    expect(await screen.findByRole("toolbar", { name: "ハイライト" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("toolbar", { name: "ハイライト" })).toBeNull();
+  });
+
+  it("turns a page once per swipe of the wheel or trackpad", async () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    const stage = globalThis.document.querySelector<HTMLElement>(".epub-stage")!;
+
+    fireEvent.wheel(stage, { deltaY: 100, ctrlKey: true });
+    fireEvent.wheel(stage, { deltaY: 30 });
+    expect(view.next).not.toHaveBeenCalled();
+    fireEvent.wheel(stage, { deltaY: 40 });
+    expect(view.next).toHaveBeenCalledOnce();
+
+    fireEvent.wheel(stage, { deltaX: -100, deltaY: 0 });
+    expect(view.prev).not.toHaveBeenCalled();
+
+    now.mockReturnValue(2000);
+    fireEvent.wheel(stage, { deltaX: -100, deltaY: 10 });
+    expect(view.prev).toHaveBeenCalledOnce();
+  });
+
+  it("leaves clicks on the page that end a selection or come from the page itself", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    const reader = screen.getByRole("region", { name: "EPUBリーダー" });
+    const doc = view.loadSection();
+
+    act(() => {
+      doc.dispatchEvent(new MouseEvent("click"));
+    });
+    selectInFrame(doc);
+    act(() => {
+      doc.querySelector("#text")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+
+    expect(reader.classList.contains("is-chrome-visible")).toBe(true);
+  });
+
+  it("closes a highlight's colors, then a panel, with clicks on the page", async () => {
+    const saved = highlight({ id: 4, cfi: "epubcfi(/6/2!/4/2,/1:0,/1:4)" });
+    backend.listHighlights.mockResolvedValue([saved]);
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    const doc = view.loadSection();
+    const click = () =>
+      act(() => {
+        doc.querySelector("#text")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+
+    act(() => {
+      view.dispatchEvent(
+        new CustomEvent("show-annotation", {
+          detail: { value: saved.location.cfi, index: 0, range: selectInFrame(doc) },
+        }),
+      );
+    });
+    expect(await screen.findByRole("toolbar", { name: "ハイライト" })).toBeTruthy();
+    doc.getSelection = () => null;
+    click();
+    await waitFor(() => expect(screen.queryByRole("toolbar", { name: "ハイライト" })).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "目次を開く" }));
+    click();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "目次を閉じる" })).toBeNull());
+  });
+
+  it("offers no colors for selections it cannot place", async () => {
+    let finishOpening!: () => void;
+    foliate.createFoliateView.mockImplementationOnce(async () => {
+      const view = new FakeView();
+      view.open.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishOpening = resolve;
+        }),
+      );
+      foliate.views.push(view);
+      return { view, drawHighlight: vi.fn() };
+    });
+    render(<EpubReader book={makeBook()} onPageChange={vi.fn()} />);
+    await waitFor(() => expect(foliate.views).toHaveLength(1));
+    const view = foliate.views[0] as FakeView;
+    const doc = view.loadSection();
+    selectInFrame(doc);
+    const mouseUp = () =>
+      act(() => {
+        doc.dispatchEvent(new MouseEvent("mouseup"));
+      });
+
+    mouseUp();
+    await act(async () => finishOpening());
+    await waitFor(() => expect(view.init).toHaveBeenCalled());
+    view.relocate(0, 0.1);
+
+    doc.getSelection = () => ({ isCollapsed: true }) as Selection;
+    mouseUp();
+    const blank = selectInFrame(doc);
+    blank.toString = () => "   ";
+    mouseUp();
+    selectInFrame(doc);
+    view.getCFI.mockImplementation(() => {
+      throw new Error("not in the book");
+    });
+    mouseUp();
+
+    expect(screen.queryByRole("toolbar", { name: "選択した文章をハイライト" })).toBeNull();
+  });
+
+  it("ignores a click on a highlight it does not know, and a selection that collapses", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    const doc = view.loadSection();
+    selectInFrame(doc);
+    act(() => {
+      doc.dispatchEvent(new MouseEvent("mouseup"));
+    });
+    expect(await screen.findByRole("toolbar", { name: "選択した文章をハイライト" })).toBeTruthy();
+
+    act(() => {
+      view.dispatchEvent(
+        new CustomEvent("show-annotation", {
+          detail: { value: "epubcfi(/6/2!/4/99)", index: 0, range: selectInFrame(doc) },
+        }),
+      );
+    });
+    expect(screen.queryByRole("toolbar", { name: "ハイライト" })).toBeNull();
+
+    doc.getSelection = () => null;
+    act(() => {
+      doc.dispatchEvent(new Event("selectionchange"));
+    });
+    expect(screen.queryByRole("toolbar", { name: "選択した文章をハイライト" })).toBeNull();
+  });
+
+  it("keeps the selection when the highlight cannot be saved", async () => {
+    backend.addHighlight.mockRejectedValue(new Error("not saved"));
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    const doc = view.loadSection();
+    selectInFrame(doc);
+    act(() => {
+      doc.dispatchEvent(new MouseEvent("mouseup"));
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "黄色でハイライト" }));
+
+    expect(await screen.findByText("not saved")).toBeTruthy();
+    expect(screen.getByRole("toolbar", { name: "選択した文章をハイライト" })).toBeTruthy();
+  });
+
+  it("lands on the section when the match cannot be found in it", async () => {
+    backend.searchBook.mockResolvedValue([
+      { pageNumber: 2, location: "spine:1", headingPath: "", excerpt: "a channel", matchCount: 1 },
+    ]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    fireEvent.click(screen.getByRole("button", { name: "本の中を検索" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "channel" } });
+    fireEvent.submit(screen.getByRole("search"));
+    const result = await screen.findByRole("button", { name: "セクション 2へ移動" });
+
+    view.search.mockImplementationOnce(async function* () {
+      yield { progress: 0.5 } as never;
+      yield "done" as const;
+    });
+    fireEvent.click(result);
+    await waitFor(() => expect(view.goTo).toHaveBeenLastCalledWith(1));
+
+    view.search.mockImplementationOnce(async function* () {
+      yield* [];
+      throw new Error("search failed");
+    });
+    fireEvent.click(result);
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    await waitFor(() => expect(view.goTo).toHaveBeenCalledTimes(2));
+    expect(view.goTo).toHaveBeenLastCalledWith(1);
+  });
+
+  it("shows only the percentage outside a named section", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.25, "");
+
+    expect(screen.getByText("25%", { selector: ".reader-status" })).toBeTruthy();
+  });
+
+  it("makes the text smaller and back to the standard size", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "文字を小さく" }));
+    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({ epubFontScale: 90 });
+    fireEvent.click(screen.getByRole("button", { name: "標準" }));
+    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({ epubFontScale: 100 });
+  });
+
+  it.each([
+    ["bookmarks", "listBookmarks"],
+    ["highlights", "listHighlights"],
+  ] as const)("shows why the %s could not be loaded", async (_, call) => {
+    backend[call].mockRejectedValue(new Error(`${call} failed`));
+    await openReader();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(`${call} failed`);
+  });
+
+  it("lists a book without contents, and contents without names", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    fireEvent.click(screen.getByRole("button", { name: "目次を開く" }));
+    fireEvent.click(screen.getByRole("button", { name: "パネルを閉じる" }));
+    expect(screen.queryByRole("button", { name: "Chapter One" })).toBeNull();
+
+    foliate.views.length = 0;
+    foliate.createFoliateView.mockImplementationOnce(async () => {
+      const unnamed = new FakeView();
+      unnamed.book.toc = [{ href: "c1.xhtml" } as never];
+      foliate.views.push(unnamed);
+      return { view: unnamed, drawHighlight: vi.fn() };
+    });
+    const second = render(<EpubReader book={makeBook({ id: "epub-2" })} onPageChange={vi.fn()} />);
+    await waitFor(() => expect(foliate.views).toHaveLength(1));
+    (foliate.views[0] as FakeView).relocate(0, 0.1);
+    fireEvent.click(second.getAllByRole("button", { name: "目次を開く" }).at(-1)!);
+    expect(second.getByRole("button", { name: "(無題)" })).toBeTruthy();
+  });
+
+  it("says when the book has no table of contents", async () => {
+    foliate.createFoliateView.mockImplementationOnce(async () => {
+      const view = new FakeView();
+      view.book.toc = [];
+      foliate.views.push(view);
+      return { view, drawHighlight: vi.fn() };
+    });
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+
+    fireEvent.click(screen.getByRole("button", { name: "目次を開く" }));
+
+    expect(screen.getByText("目次データが見つかりませんでした。")).toBeTruthy();
+  });
+
+  it("removes a highlight from the list", async () => {
+    backend.listHighlights.mockResolvedValue([highlight({ id: 5 })]);
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+
+    fireEvent.click(screen.getByRole("button", { name: "ハイライトを開く" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Chapter Oneのハイライトを削除" }));
+
+    await waitFor(() => expect(backend.removeHighlight).toHaveBeenCalledWith("epub-1", 5));
+  });
+
+  it("turns, seeks, and jumps from the bottom bar of a right-to-left book", async () => {
+    backend.listBookmarks.mockResolvedValue([
+      bookmark({ section: 1, cfi: "epubcfi(/6/2!/4/8/1:0)", progress: 0.5 }),
+    ]);
+    foliate.createFoliateView.mockImplementationOnce(async () => {
+      const view = new FakeView();
+      view.book.dir = "rtl";
+      Object.assign(view, {
+        getSectionFractions: () => [0, 0.5, 1],
+        getProgressOf: (index: number) => ({ tocItem: index === 0 ? { label: "Opening" } : null }),
+      });
+      foliate.views.push(view);
+      return { view, drawHighlight: vi.fn() };
+    });
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+
+    fireEvent.click(screen.getByRole("button", { name: "次のページ" }));
+    expect(view.goLeft).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "前のページ" }));
+    expect(view.goRight).toHaveBeenCalledOnce();
+
+    const slider = screen.getByRole("slider", { name: "読書の進み具合" });
+    expect(slider.getAttribute("dir")).toBe("rtl");
+    fireEvent.change(slider, { target: { value: "250" } });
+    expect(view.goToFraction).toHaveBeenLastCalledWith(0.25);
+
+    fireEvent.click(await screen.findByRole("button", { name: /のブックマークへ移動/ }));
+    expect(view.goTo).toHaveBeenLastCalledWith("epubcfi(/6/2!/4/8/1:0)");
+
+    const rail = slider.parentElement!;
+    vi.spyOn(rail, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1018, 30));
+    fireEvent.pointerMove(slider, { clientX: 809 });
+    expect(screen.getByText("Opening")).toBeTruthy();
+    fireEvent.pointerMove(slider, { clientX: 209 });
+    expect(screen.queryByText("Opening")).toBeNull();
+    fireEvent.pointerDown(slider, { clientX: 209, clientY: 0 });
+    fireEvent.pointerUp(slider, { clientX: 209, clientY: 0 });
+    expect(view.goToFraction).toHaveBeenLastCalledWith(0.8);
+  });
 });
 
 function bookmark(overrides: Partial<Omit<EpubBookmarkLocation, "kind">>): EpubBookmark {
