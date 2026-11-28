@@ -5,8 +5,8 @@ import { getPageLayoutSettings } from "../../../shared/api/settings";
 
 const fallbackLayout: PageLayout = "single";
 
-function ownLayoutOf(book: BookFile | null): PageLayout | null {
-  const layout = book?.pageLayout;
+function ownLayoutOf(book: BookFile): PageLayout | null {
+  const layout = book.pageLayout;
   return layout === "single" || layout === "spread" ? layout : null;
 }
 
@@ -23,8 +23,8 @@ async function loadDefaultLayout(): Promise<PageLayout> {
 // switches it, or after the default changes in the settings, the book follows
 // the default layout. `initial` settles on the layout the book
 // opens in, for readers that need it before they first lay out pages.
-export function usePageLayout(book: BookFile | null) {
-  const bookId = book?.id;
+export function usePageLayout(book: BookFile) {
+  const bookId = book.id;
   const [ownLayout, setOwnLayout] = useState(() => ownLayoutOf(book));
   const [defaultLayout, setDefaultLayout] = useState(fallbackLayout);
   const [initial] = useState(() => {
@@ -46,7 +46,6 @@ export function usePageLayout(book: BookFile | null) {
 
   function changeLayout(next: PageLayout) {
     setOwnLayout(next);
-    if (!bookId) return;
     savePageLayout(bookId, next).catch((reason: unknown) => {
       console.warn("Saving the page layout failed", reason);
     });

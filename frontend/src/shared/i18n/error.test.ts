@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LocalizedError, translateLocalizedError } from "./error";
+import { LocalizedError, errorMessage, translateLocalizedError } from "./error";
 import { resources } from "./i18n";
 import type { TranslationKey } from "./locales/en";
 
@@ -28,5 +28,15 @@ describe("translateLocalizedError", () => {
 
     expect(error.message).toBe("error.invalidPdf");
     expect(error.name).toBe("LocalizedError");
+  });
+});
+
+describe("errorMessage", () => {
+  it("uses the message of an error", () => {
+    expect(errorMessage(new Error("failed"), "fallback")).toBe("failed");
+  });
+
+  it("falls back for anything that is not an error", () => {
+    expect(errorMessage("failed", "fallback")).toBe("fallback");
   });
 });

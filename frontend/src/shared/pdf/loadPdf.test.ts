@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import generatedReaderPdf from "../../../testdata/generated-reader.pdf?raw";
-import { createPdfLoadingTask, extractPdfPage } from "./loadPdf";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import {
+  createPdfLoadingTask,
+  createPdfTextLayer,
+  extractPdfPage,
+  loadPdfOutline,
+} from "./loadPdf";
 
 function createOnePagePdf(): Uint8Array {
   const encoder = new TextEncoder();
@@ -61,6 +67,17 @@ describe("createPdfLoadingTask", () => {
         height: 792,
       }),
     );
+    await expect(extractPdfPage(document, 4)).rejects.toThrow("outside the document");
+    await expect(loadPdfOutline(document)).resolves.toEqual([
+      expect.objectContaining({ title: "Section 1: Context Budgets", pageNumber: 1 }),
+      expect.objectContaining({ title: "Section 2: Evidence" }),
+    ]);
+    const layer = await createPdfTextLayer({
+      textContentSource: text,
+      container: globalThis.document.createElement("div"),
+      viewport: firstPage.getViewport({ scale: 1 }),
+    });
+    expect(typeof layer.render).toBe("function");
     await task.destroy();
   });
 
@@ -117,5 +134,60 @@ describe("createPdfLoadingTask", () => {
     const task = await createPdfLoadingTask("/book/token", new AbortController().signal);
     await expect(task.promise).resolves.toHaveProperty("numPages", 1);
     await task.destroy();
+  });
+});
+
+describe("loadPdfOutline", () => {
+  const ref = { num: 7, gen: 0 };
+
+  function outlineDocument(outline: unknown) {
+    return {
+      getOutline: vi.fn(async () => outline),
+      getDestination: vi.fn(async (name: string) => (name === "named" ? [ref] : null)),
+      getPageIndex: vi.fn(async (target: { num: number }) => {
+        if (target.num !== 7) throw new Error("unknown page");
+        return 4;
+      }),
+    } as unknown as PDFDocumentProxy;
+  }
+
+  it("has no entries without an outline", async () => {
+    await expect(loadPdfOutline(outlineDocument(null))).resolves.toEqual([]);
+    await expect(loadPdfOutline(outlineDocument([]))).resolves.toEqual([]);
+  });
+
+  it("resolves explicit and named destinations, and leaves the rest without a page", async () => {
+    const outline = [
+      { title: "Explicit", dest: [ref], items: [{ title: "Named", dest: "named" }] },
+      { title: "No destination", dest: null },
+      { title: "Blank", dest: "" },
+      { title: "Missing name", dest: "missing" },
+      { title: "Empty", dest: [] },
+      { title: "Not a reference", dest: ["XYZ"] },
+      { title: "Null reference", dest: [null] },
+      { title: "No number", dest: [{ gen: 0 }] },
+      { title: "Text number", dest: [{ num: "7", gen: 0 }] },
+      { title: "No generation", dest: [{ num: 7 }] },
+      { title: "Text generation", dest: [{ num: 7, gen: "0" }] },
+      { title: "Unknown page", dest: [{ num: 8, gen: 0 }] },
+    ];
+
+    const nodes = await loadPdfOutline(outlineDocument(outline));
+
+    expect(nodes.map((node) => [node.title, node.pageNumber])).toEqual([
+      ["Explicit", 5],
+      ["No destination", null],
+      ["Blank", null],
+      ["Missing name", null],
+      ["Empty", null],
+      ["Not a reference", null],
+      ["Null reference", null],
+      ["No number", null],
+      ["Text number", null],
+      ["No generation", null],
+      ["Text generation", null],
+      ["Unknown page", null],
+    ]);
+    expect(nodes[0]?.children).toEqual([{ title: "Named", pageNumber: 5, children: [] }]);
   });
 });

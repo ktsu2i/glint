@@ -4,6 +4,7 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { normalizePageText } from "../../../shared/lib/text";
 import { createPdfTextLayer, type PdfTextLayer } from "../../../shared/pdf/loadPdf";
 import { maxScale, minScale, type ZoomMode } from "./usePdfStage";
+import { errorMessage } from "../../../shared/i18n/error";
 
 export type ViewMode = "single" | "spread";
 
@@ -92,11 +93,10 @@ export function usePdfPageRender({
         (ratio) => Number.isFinite(ratio) && ratio > 0,
       );
       const fitScale = fitRatios.length > 0 ? Math.min(...fitRatios) : 1;
-      const rawScale = zoomMode.kind === "fit-page" ? fitScale : zoomMode.value;
       const scale =
         zoomMode.kind === "fit-page"
-          ? Math.min(maxScale, rawScale || 1)
-          : Math.min(maxScale, Math.max(minScale, rawScale || 1));
+          ? Math.min(maxScale, fitScale)
+          : Math.min(maxScale, Math.max(minScale, zoomMode.value));
 
       const outputScale = window.devicePixelRatio || 1;
       const renderTargets = pages.map((page) => {
@@ -203,9 +203,7 @@ export function usePdfPageRender({
 
     renderPages().catch((reason: unknown) => {
       if (active && !(reason instanceof Error && reason.name === "RenderingCancelledException")) {
-        callbacksRef.current.onError(
-          reason instanceof Error ? reason.message : t("error.renderPage"),
-        );
+        callbacksRef.current.onError(errorMessage(reason, t("error.renderPage")));
       }
     });
 

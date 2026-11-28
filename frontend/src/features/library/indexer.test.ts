@@ -116,6 +116,69 @@ describe("indexBookPages", () => {
     expect(backend.saveBookSegments).not.toHaveBeenCalled();
   });
 
+  it("does not load a book whose indexing was already cancelled", async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      indexBookPages(
+        { id: "book-1", url: "/asset/book-1", nextSegment: 1 },
+        { signal: controller.signal },
+      ),
+    ).rejects.toSatisfy(isAbortError);
+    expect(loader.createPdfLoadingTask).not.toHaveBeenCalled();
+  });
+
+  it("reports a load that fails after cancelling as cancelled", async () => {
+    const controller = new AbortController();
+    loader.createPdfLoadingTask.mockResolvedValue({
+      get promise() {
+        controller.abort();
+        return Promise.reject(new Error("load aborted"));
+      },
+      destroy: vi.fn(),
+    });
+
+    await expect(
+      indexBookPages(
+        { id: "book-1", url: "/asset/book-1", nextSegment: 1 },
+        { signal: controller.signal },
+      ),
+    ).rejects.toSatisfy(isAbortError);
+  });
+
+  it("passes on a load failure", async () => {
+    loader.createPdfLoadingTask.mockResolvedValue({
+      promise: Promise.reject(new Error("broken file")),
+      destroy: vi.fn(),
+    });
+
+    await expect(
+      indexBookPages(
+        { id: "book-1", url: "/asset/book-1", nextSegment: 1 },
+        { signal: new AbortController().signal },
+      ),
+    ).rejects.toThrow("broken file");
+  });
+
+  it("does not save the last batch when cancelled while reading it", async () => {
+    const task = mockLoadingTask(1);
+    task.destroy.mockRejectedValue(new Error("already destroyed"));
+    const controller = new AbortController();
+    loader.extractPdfPage.mockImplementation(async (_doc, pageNumber: number) => {
+      controller.abort();
+      return { pageNumber, text: "", width: 0, height: 0 };
+    });
+
+    await expect(
+      indexBookPages(
+        { id: "book-1", url: "/asset/book-1", nextSegment: 1 },
+        { signal: controller.signal },
+      ),
+    ).rejects.toSatisfy(isAbortError);
+    expect(backend.saveBookSegments).not.toHaveBeenCalled();
+  });
+
   it("saves each page with its location and outline heading path", async () => {
     mockLoadingTask(3);
     loader.loadPdfOutline.mockResolvedValue([
@@ -167,6 +230,14 @@ describe("indexBookPages", () => {
   });
 });
 
+describe("isAbortError", () => {
+  it("recognizes aborts by their name", () => {
+    expect(isAbortError(Object.assign(new Error("stopped"), { name: "AbortError" }))).toBe(true);
+    expect(isAbortError(new Error("stopped"))).toBe(false);
+    expect(isAbortError("AbortError")).toBe(false);
+  });
+});
+
 describe("headingPathForPage", () => {
   const outline = [
     { title: "Preface", pageNumber: 1, children: [] },
@@ -195,6 +266,15 @@ describe("headingPathForPage", () => {
     [31, "Appendix A"],
   ])("returns the deepest heading that starts on or before page %i", (page, expected) => {
     expect(headingPathForPage(outline, page)).toBe(expected);
+  });
+
+  it("prefers the heading that starts latest, whatever the outline order", () => {
+    const unordered = [
+      { title: "Later", pageNumber: 10, children: [] },
+      { title: "Earlier", pageNumber: 3, children: [] },
+    ];
+
+    expect(headingPathForPage(unordered, 12)).toBe("Later");
   });
 
   it("returns an empty path before the first heading or without an outline", () => {

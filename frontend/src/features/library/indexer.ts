@@ -82,12 +82,15 @@ export function headingPathForPage(outline: OutlineNode[], pageNumber: number): 
   let level = outline;
   while (level.length > 0) {
     let match: OutlineNode | undefined;
+    let matchPage = Number.NEGATIVE_INFINITY;
     for (const node of level) {
-      if (node.pageNumber === null || node.pageNumber > pageNumber) {
-        continue;
-      }
-      if (!match || match.pageNumber === null || node.pageNumber >= match.pageNumber) {
+      if (
+        node.pageNumber !== null &&
+        node.pageNumber <= pageNumber &&
+        node.pageNumber >= matchPage
+      ) {
         match = node;
+        matchPage = node.pageNumber;
       }
     }
     if (!match) {

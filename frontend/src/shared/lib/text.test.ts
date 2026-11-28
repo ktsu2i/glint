@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizePageText } from "./text";
+import { isTextNode, normalizePageText } from "./text";
 
 describe("normalizePageText", () => {
   it("preserves line boundaries while removing layout whitespace", () => {
@@ -16,5 +16,13 @@ describe("normalizePageText", () => {
     expect(
       normalizePageText([{}, { str: "  alpha   beta  ", hasEOL: true }, { str: "\n\n\n gamma" }]),
     ).toBe("alpha beta\n\n gamma");
+  });
+});
+
+describe("isTextNode", () => {
+  it("recognizes text nodes", () => {
+    expect(isTextNode(document.createTextNode("text"))).toBe(true);
+    expect(isTextNode(document.createElement("p"))).toBe(false);
+    expect(isTextNode(null)).toBe(false);
   });
 });

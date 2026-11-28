@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { BookFile, BookSummary } from "../../shared/api/books";
 import { openBook, openBookFile, relinkBook, removeBook, renameBook } from "./api";
 import type { LibraryBooks } from "./useLibraryBooks";
+import { errorMessage } from "../../shared/i18n/error";
 
 type LibraryActionOptions = {
   onOpen: (book: BookFile) => void;
@@ -28,7 +29,7 @@ export function useLibraryActions(
         await refresh();
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("error.addBook"));
+      setError(errorMessage(reason, t("error.addBook")));
     } finally {
       setOpening(false);
     }
@@ -47,7 +48,7 @@ export function useLibraryActions(
       );
       await refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("error.openBook"));
+      setError(errorMessage(reason, t("error.openBook")));
       await refresh();
     } finally {
       setBusyBookId("");
@@ -63,7 +64,7 @@ export function useLibraryActions(
         await refresh();
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("error.removeBook"));
+      setError(errorMessage(reason, t("error.removeBook")));
     } finally {
       setBusyBookId("");
     }
@@ -77,7 +78,7 @@ export function useLibraryActions(
       replaceBook(renamed);
       onRenamed(renamed);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("error.renameBook"));
+      setError(errorMessage(reason, t("error.renameBook")));
     } finally {
       setBusyBookId("");
     }
@@ -93,7 +94,7 @@ export function useLibraryActions(
         await refresh();
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("error.relinkBook"));
+      setError(errorMessage(reason, t("error.relinkBook")));
     } finally {
       setBusyBookId("");
     }

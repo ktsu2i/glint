@@ -18,24 +18,20 @@ function isInvalidPdf(reason: unknown): boolean {
 }
 
 export function usePdfDocument(
-  book: BookFile | null,
+  book: BookFile,
   initialPage: number,
   callbacks: PdfDocumentCallbacks,
 ) {
   const { t } = useTranslation();
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
-  const bookUrl = book?.url;
+  const bookUrl = book.url;
   const callbacksRef = useRef(callbacks);
   useEffect(() => {
     callbacksRef.current = callbacks;
   });
 
   useEffect(() => {
-    if (bookUrl === undefined) {
-      return;
-    }
-
     let active = true;
     let loadingTask: PDFDocumentLoadingTask | undefined;
     let timedOut = false;

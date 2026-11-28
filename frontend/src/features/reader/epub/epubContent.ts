@@ -1,6 +1,7 @@
 import { collapse as collapseCFI, compare as compareCFI } from "foliate-js/epubcfi.js";
 import type { FoliateTocItem } from "foliate-js/view.js";
 import type { EpubBookmark, EpubHighlight, HighlightColor, ReaderSettings } from "../api";
+import { isTextNode } from "../../../shared/lib/text";
 
 export const EPUB_MIN_FONT_SCALE = 80;
 export const EPUB_MAX_FONT_SCALE = 200;
@@ -14,10 +15,7 @@ const activeElements = "script, iframe, object, embed, frame, frameset, meta[htt
 export function stripActiveContent(markup: string, type: string): string {
   const parser = new DOMParser();
   let documentType: DOMParserSupportedType =
-    type === "text/html" ? "text/html" : "application/xhtml+xml";
-  if (type === "image/svg+xml") {
-    documentType = "image/svg+xml";
-  }
+    type === "text/html" || type === "image/svg+xml" ? type : "application/xhtml+xml";
   let doc = parser.parseFromString(markup, documentType);
   if (documentType !== "text/html" && doc.querySelector("parsererror") !== null) {
     documentType = "text/html";
@@ -146,11 +144,7 @@ export function sortEpubHighlights(highlights: EpubHighlight[]): EpubHighlight[]
     if (a.location.section !== b.location.section) {
       return a.location.section - b.location.section;
     }
-    try {
-      return compareCFI(a.location.cfi, b.location.cfi) || a.id - b.id;
-    } catch {
-      return a.id - b.id;
-    }
+    return compareCFI(a.location.cfi, b.location.cfi) || a.id - b.id;
   });
 }
 
@@ -159,20 +153,12 @@ export function sortEpubBookmarks(bookmarks: EpubBookmark[]): EpubBookmark[] {
     if (a.location.section !== b.location.section) {
       return a.location.section - b.location.section;
     }
-    try {
-      return compareCFI(a.location.cfi, b.location.cfi);
-    } catch {
-      return a.location.progress - b.location.progress;
-    }
+    return compareCFI(a.location.cfi, b.location.cfi);
   });
 }
 
 export function pageStartCFI(pageCFI: string): string {
-  try {
-    return collapseCFI(pageCFI);
-  } catch {
-    return pageCFI;
-  }
+  return collapseCFI(pageCFI);
 }
 
 export function isCFIOnPage(cfi: string, pageCFI: string): boolean {
@@ -193,25 +179,23 @@ const speechBlockSelector =
 // Ruby annotations repeat the reading of the text they sit on.
 const speechSkipSelector = "rt, rp, script, style";
 
-function isDocument(node: Node): node is Document {
-  return node.nodeType === 9;
-}
-
 export function rangeSpeechText(range: Range): string {
   const root = range.commonAncestorContainer;
-  const doc = root.ownerDocument ?? (isDocument(root) ? root : null);
-  if (!doc) {
-    return "";
-  }
+  // Only a document has no owner document, and a walker can walk another document.
+  const doc = root.ownerDocument ?? document;
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const parts: string[] = [];
   let lastBlock: Element | null = null;
-  for (let node = root.nodeType === 3 ? root : walker.nextNode(); node; node = walker.nextNode()) {
+  for (
+    let node = isTextNode(root) ? root : walker.nextNode();
+    isTextNode(node);
+    node = walker.nextNode()
+  ) {
     const parent = node.parentElement;
     if (!parent || parent.closest(speechSkipSelector) || !range.intersectsNode(node)) {
       continue;
     }
-    const data = node.nodeValue ?? "";
+    const { data } = node;
     const end = node === range.endContainer ? range.endOffset : data.length;
     const start = node === range.startContainer ? range.startOffset : 0;
     const block = parent.closest(speechBlockSelector);
@@ -221,7 +205,7 @@ export function rangeSpeechText(range: Range): string {
     lastBlock = block;
     // Line breaks in the markup are spaces on the page.
     parts.push(data.slice(start, end).replaceAll(/\s+/g, " "));
-    if (root.nodeType === 3) {
+    if (isTextNode(root)) {
       break;
     }
   }

@@ -83,9 +83,6 @@ export function Library({
   }
 
   function commitEdit(book: BookSummary) {
-    if (editingId !== book.id) {
-      return;
-    }
     const next = draftName.trim();
     if (next && next !== book.title) {
       void onRename(book, next);

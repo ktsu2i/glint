@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookFile } from "../../../shared/api/books";
+import { LocalizedError } from "../../../shared/i18n/error";
 
 const loader = vi.hoisted(() => ({ createPdfLoadingTask: vi.fn() }));
 vi.mock("../../../shared/pdf/loadPdf", () => ({
@@ -69,5 +70,24 @@ describe("usePdfDocument", () => {
     await act(async () => {});
 
     expect(result.current.error).toBe("error.openPdf");
+  });
+
+  it("translates a localized failure with and without values", async () => {
+    const first = pendingTask();
+    const { result, rerender } = renderHook(
+      ({ current }) => usePdfDocument(current, 1, { onLoaded: vi.fn() }),
+      {
+        initialProps: { current: book },
+      },
+    );
+    first.reject(new LocalizedError("error.fetchPdf", { status: 404 }));
+    await act(async () => {});
+    expect(result.current.error).toBe("error.fetchPdf");
+
+    const second = pendingTask();
+    rerender({ current: { ...book, url: "/book/other" } });
+    second.reject(new LocalizedError("error.invalidPdf"));
+    await act(async () => {});
+    expect(result.current.error).toBe("error.invalidPdf");
   });
 });

@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookFile } from "../../shared/api/books";
 
@@ -39,5 +39,15 @@ describe("useReadingPosition", () => {
     result.current.save(1, 0);
 
     expect(backend.saveReadingPosition).not.toHaveBeenCalled();
+  });
+
+  it("warns when the place cannot be saved", async () => {
+    backend.saveReadingPosition.mockRejectedValue(new Error("disk full"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = renderHook(() => useReadingPosition(book));
+
+    result.current.save(1, 10);
+
+    await waitFor(() => expect(warn).toHaveBeenCalledWith("disk full"));
   });
 });

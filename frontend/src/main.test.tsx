@@ -27,6 +27,12 @@ describe("frontend entrypoint", () => {
     expect(JSON.stringify(reactRoot.render.mock.calls[0]?.[0])).not.toContain("settings");
   });
 
+  it("refuses to start without the root element", async () => {
+    document.body.innerHTML = "";
+
+    await expect(import("./main")).rejects.toThrow("#root element is missing");
+  });
+
   it("renders the settings window when opened with the settings hash", async () => {
     window.location.hash = "#settings";
     try {

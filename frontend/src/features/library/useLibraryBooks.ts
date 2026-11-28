@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../../shared/api/books";
 import { listBooks } from "./api";
+import { errorMessage } from "../../shared/i18n/error";
 
 export function useLibraryBooks() {
   const { t } = useTranslation();
@@ -14,7 +15,7 @@ export function useLibraryBooks() {
       setBooks(await listBooks());
       setError("");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("error.loadLibrary"));
+      setError(errorMessage(reason, t("error.loadLibrary")));
     } finally {
       setLoading(false);
     }

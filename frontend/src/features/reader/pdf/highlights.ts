@@ -1,4 +1,5 @@
 import type { HighlightRect } from "../api";
+import { isTextNode } from "../../../shared/lib/text";
 
 export type PageSelection = {
   pageNumber: number;
@@ -27,13 +28,12 @@ export function selectionToPageSelections(range: Range, pages: HTMLElement[]): P
     const boxes: Box[] = [];
     const walker = layer.ownerDocument.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
     let previousParent: Node | null = null;
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (let node = walker.nextNode(); isTextNode(node); node = walker.nextNode()) {
       if (!range.intersectsNode(node)) {
         continue;
       }
-      const length = node.textContent?.length ?? 0;
       const start = node === range.startContainer ? range.startOffset : 0;
-      const end = node === range.endContainer ? range.endOffset : length;
+      const end = node === range.endContainer ? range.endOffset : node.length;
       if (end <= start) {
         continue;
       }
@@ -42,7 +42,7 @@ export function selectionToPageSelections(range: Range, pages: HTMLElement[]): P
         pieces.push(isLineBreakBetween(previousParent, node.parentNode) ? "\n" : "");
       }
       previousParent = node.parentNode;
-      pieces.push((node.textContent ?? "").slice(start, end));
+      pieces.push(node.data.slice(start, end));
       const nodeRange = layer.ownerDocument.createRange();
       nodeRange.setStart(node, start);
       nodeRange.setEnd(node, end);

@@ -87,7 +87,7 @@ export function SettingsWindow() {
   }, [t]);
 
   async function handleThemeChange(next: ThemePreference) {
-    if (savingTheme || next === theme) return;
+    if (next === theme) return;
     const previous = theme;
     setTheme(next);
     setThemeError("");
@@ -104,7 +104,7 @@ export function SettingsWindow() {
   }
 
   async function handleLayoutChange(next: PageLayout) {
-    if (savingLayout || next === layout) return;
+    if (next === layout) return;
     const previous = layout;
     setLayout(next);
     setLayoutError("");
@@ -121,7 +121,7 @@ export function SettingsWindow() {
   }
 
   async function handleLanguageChange(next: LanguagePreference) {
-    if (savingLanguage || languageLoading || next === language) return;
+    if (next === language) return;
     setSavingLanguage(true);
     try {
       await changeLanguage(next);
@@ -144,19 +144,23 @@ export function SettingsWindow() {
     single: [t("settings.layoutSingle"), t("settings.layoutSingleDescription")],
     spread: [t("settings.layoutSpread"), t("settings.layoutSpreadDescription")],
   };
-  const tabs: Array<{ id: SettingsTab; label: string; icon: typeof PaletteIcon }> = [
-    { id: "appearance", label: t("settings.appearance"), icon: PaletteIcon },
-    { id: "language", label: t("settings.language"), icon: TranslateIcon },
-    { id: "reading", label: t("settings.reading"), icon: BookOpenIcon },
+  const tabLabels: Record<SettingsTab, string> = {
+    appearance: t("settings.appearance"),
+    language: t("settings.language"),
+    reading: t("settings.reading"),
+  };
+  const tabs: Array<{ id: SettingsTab; icon: typeof PaletteIcon }> = [
+    { id: "appearance", icon: PaletteIcon },
+    { id: "language", icon: TranslateIcon },
+    { id: "reading", icon: BookOpenIcon },
   ];
-  const activeLabel = tabs.find(({ id }) => id === tab)?.label ?? "";
 
   return (
     <main className="settings-window ambient">
       <header className="settings-window-header">
-        <h1>{activeLabel}</h1>
+        <h1>{tabLabels[tab]}</h1>
         <div className="settings-tabs" role="tablist" aria-label={t("settings.items")}>
-          {tabs.map(({ id, label, icon: Icon }) => (
+          {tabs.map(({ id, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -167,7 +171,7 @@ export function SettingsWindow() {
               onClick={() => setTab(id)}
             >
               <Icon size={22} weight={tab === id ? "fill" : "regular"} aria-hidden="true" />
-              <span>{label}</span>
+              <span>{tabLabels[id]}</span>
             </button>
           ))}
         </div>

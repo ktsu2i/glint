@@ -283,4 +283,51 @@ describe("LibrarySearchResults", () => {
       expect.stringContaining("本棚を検索できませんでした。"),
     );
   });
+
+  it("shows a placeholder for books without a cover", () => {
+    const coverless = { ...availableBook, coverUrl: "" };
+    const { container } = render(
+      <LibrarySearchResults
+        {...resultProps}
+        books={[coverless]}
+        searchInput="systems"
+        searchQuery="context"
+        searchStatus="ready"
+        searchResults={[{ ...hit, book: coverless }]}
+      />,
+    );
+
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    expect(container.querySelectorAll(".library-search-hit-cover svg")).toHaveLength(2);
+  });
+
+  it("names EPUB hits by their heading, or by their section without one", () => {
+    const epub = { ...availableBook, format: "epub" as const };
+    render(
+      <LibrarySearchResults
+        {...resultProps}
+        searchQuery="context"
+        searchStatus="ready"
+        searchResults={[
+          {
+            ...hit,
+            book: epub,
+            pages: [
+              { ...hit.pages[0]!, headingPath: "Chapter 1" },
+              { ...hit.pages[1]!, headingPath: "" },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Chapter 1")).toBeTruthy();
+    expect(screen.getByText("セクション 50")).toBeTruthy();
+  });
+
+  it("names the typed query while the first search runs", () => {
+    render(<LibrarySearchResults {...resultProps} searchInput="context" searchStatus="loading" />);
+
+    expect(screen.getByText("「context」を検索しています…")).toBeTruthy();
+  });
 });

@@ -2,6 +2,7 @@ import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookFile } from "../../shared/api/books";
 import { saveReadingPosition } from "./api";
+import { errorMessage } from "../../shared/i18n/error";
 
 export function useReadingPosition(book: BookFile | null) {
   const { t } = useTranslation();
@@ -18,7 +19,7 @@ export function useReadingPosition(book: BookFile | null) {
       }
       lastSaved.current = positionKey;
       void saveReadingPosition(book.id, pageNumber, pageCount, cfi).catch((reason) => {
-        console.warn(reason instanceof Error ? reason.message : t("error.savePosition"));
+        console.warn(errorMessage(reason, t("error.savePosition")));
       });
     },
     [book, t],

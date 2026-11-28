@@ -104,6 +104,13 @@ vi.mock("../features/reader/pdf/PdfReader", async () => {
     },
   };
 });
+vi.mock("../features/reader/epub/EpubReader", () => ({
+  EpubReader: ({ book, initialSection }: { book: { name: string }; initialSection: number }) => (
+    <div data-testid="epub-reader">
+      {book.name} section-{initialSection}
+    </div>
+  ),
+}));
 import App from "./App";
 
 const openedBook = {
@@ -377,5 +384,37 @@ describe("App", () => {
       "textContent",
       expect.stringContaining(message),
     );
+  });
+
+  it("opens an EPUB without generating a PDF cover", async () => {
+    mocks.openBookFile.mockResolvedValue({ ...openedBook, name: "Guide.epub", format: "epub" });
+    render(<App />);
+    await screen.findByText("最初の一冊を、本棚へ。");
+
+    fireEvent.click(screen.getByRole("button", { name: "本を追加" }));
+
+    expect((await screen.findByTestId("epub-reader")).textContent).toBe("Guide.epub section-3");
+    expect(mocks.generateCoverThumbnail).not.toHaveBeenCalled();
+  });
+
+  it("renames the book that was last open", async () => {
+    mocks.listBooks.mockResolvedValue([summary]);
+    mocks.openBook.mockResolvedValue(openedBook);
+    mocks.renameBook.mockResolvedValue({ ...summary, title: "Architecture Guide" });
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Guideを開く" }));
+    fireEvent.click(await screen.findByRole("button", { name: "back-to-library" }));
+    fireEvent.contextMenu(
+      within(await screen.findByRole("region", { name: "import済みの本" })).getByRole("heading", {
+        name: "Guide",
+      }),
+    );
+    fireEvent.click(await screen.findByRole("menuitem", { name: "名前を変更" }));
+    const input = await screen.findByLabelText("Guideの表示名");
+    fireEvent.change(input, { target: { value: "Architecture Guide" } });
+    fireEvent.blur(input);
+
+    expect(await screen.findAllByRole("heading", { name: "Architecture Guide" })).toHaveLength(2);
   });
 });

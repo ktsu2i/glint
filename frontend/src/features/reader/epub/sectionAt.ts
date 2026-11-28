@@ -10,11 +10,7 @@ export function sectionIndexAt(fractions: number[], fraction: number): number | 
   if (fraction >= 1) {
     return count - 1;
   }
-  let index = Math.max(0, fractions.findIndex((start) => start > fraction) - 1);
-  while (index < count - 1 && (fractions[index + 1] ?? 0) <= (fractions[index] ?? 0)) {
-    index += 1;
-  }
-  return index;
+  return Math.max(0, fractions.findIndex((start) => start > fraction) - 1);
 }
 
 // The table of contents label for a fraction of the book, without loading the section.

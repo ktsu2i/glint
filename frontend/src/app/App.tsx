@@ -90,10 +90,10 @@ function AppContent() {
   return (
     <Tooltip.Provider delay={500} closeDelay={80}>
       <main className="app-shell">
-        {view === "reader" ? (
+        {view === "reader" && book ? (
           <div className="workspace">
             <Suspense fallback={null}>
-              {book?.format === "epub" ? (
+              {book.format === "epub" ? (
                 <EpubReader
                   key={`${book.id}:${book.initialPage}`}
                   book={book}
@@ -103,9 +103,9 @@ function AppContent() {
                 />
               ) : (
                 <PdfReader
-                  key={book ? `${book.id}:${book.url}:${book.initialPage}` : "none"}
+                  key={`${book.id}:${book.url}:${book.initialPage}`}
                   book={book}
-                  initialPage={book?.initialPage ?? 1}
+                  initialPage={book.initialPage}
                   onPageChange={position.save}
                   onBack={showLibrary}
                 />

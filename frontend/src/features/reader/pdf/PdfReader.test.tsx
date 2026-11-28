@@ -211,15 +211,6 @@ beforeEach(() => {
 });
 
 describe("PdfReader", () => {
-  it("renders the empty state without reporting a page", () => {
-    const onPageChange = vi.fn();
-    const { unmount } = render(<PdfReader book={null} onPageChange={onPageChange} />);
-
-    expect(screen.getByText("本とコードのあいだを読む。")).toBeTruthy();
-    expect(onPageChange).not.toHaveBeenCalled();
-    unmount();
-  });
-
   it("loads, renders, navigates, and adjusts zoom", async () => {
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 2 });
     const page = makePage();
@@ -1300,5 +1291,249 @@ describe("PdfReader", () => {
       "true",
     );
     expect(backend.saveBindingDirection).not.toHaveBeenCalled();
+  });
+});
+
+async function renderLoaded(pdfDocument = makeDocument(), book = makeBook()) {
+  resolveDocument(pdfDocument);
+  const view = render(<PdfReader book={book} onPageChange={vi.fn()} />);
+  act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 500, height: 300 } }]));
+  await waitFor(() =>
+    expect(view.container.querySelector(".pdf-page[data-page='1']")).toBeTruthy(),
+  );
+  const stage = view.container.querySelector<HTMLElement>(".pdf-stage")!;
+  return { ...view, stage, pdfDocument };
+}
+
+const savedHighlight = {
+  id: 7,
+  color: "green",
+  text: "marked",
+  location: { kind: "pdf", page: 1, rects: [{ x: 0, y: 0, width: 0.5, height: 0.5 }] },
+  createdAt: "2026-11-25T00:00:00Z",
+};
+
+function placePage(container: HTMLElement) {
+  const page = container.querySelector<HTMLElement>(".pdf-page[data-page='1']")!;
+  page.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+  return page;
+}
+
+function highlightActions() {
+  return screen.queryByRole("toolbar", { name: "ハイライト" });
+}
+
+function selectionOf(range: Range | null, text = "selected") {
+  return {
+    isCollapsed: range === null,
+    rangeCount: range === null ? 0 : 1,
+    getRangeAt: () => range,
+    toString: () => text,
+    removeAllRanges: vi.fn(),
+  } as unknown as Selection;
+}
+
+describe("PdfReader edge cases", () => {
+  it("turns pages the other way for right-to-left books", async () => {
+    const { pdfDocument } = await renderLoaded(makeDocument(), {
+      ...makeBook(),
+      bindingDirection: "rtl",
+    });
+
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(2));
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(1));
+    fireEvent.keyDown(window, { key: "a" });
+    expect(pdfDocument.getPage).toHaveBeenLastCalledWith(1);
+  });
+
+  it("opens a highlight on click and closes it with a click, Escape, or a scroll", async () => {
+    backend.listHighlights.mockResolvedValue([savedHighlight]);
+    const { container, stage } = await renderLoaded();
+    await waitFor(() => expect(container.querySelector(".highlight-mark")).toBeTruthy());
+    placePage(container);
+
+    fireEvent.click(stage, { clientX: 20, clientY: 20 });
+    expect(highlightActions()).toBeTruthy();
+    fireEvent.click(stage, { clientX: 20, clientY: 20 });
+    expect(highlightActions()).toBeNull();
+
+    fireEvent.click(stage, { clientX: 20, clientY: 20 });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(highlightActions()).toBeNull();
+
+    fireEvent.click(stage, { clientX: 20, clientY: 20 });
+    fireEvent.scroll(stage);
+    expect(highlightActions()).toBeNull();
+
+    fireEvent.click(stage, { clientX: 20, clientY: 500 });
+    expect(highlightActions()).toBeNull();
+  });
+
+  it("leaves a click that ends a text selection to the selection", async () => {
+    backend.listHighlights.mockResolvedValue([savedHighlight]);
+    const { container, stage } = await renderLoaded();
+    await waitFor(() => expect(container.querySelector(".highlight-mark")).toBeTruthy());
+    placePage(container);
+    vi.spyOn(window, "getSelection").mockReturnValue(
+      selectionOf(globalThis.document.createRange()),
+    );
+
+    fireEvent.click(stage, { clientX: 20, clientY: 20 });
+
+    expect(screen.queryByRole("toolbar", { name: "ハイライト" })).toBeNull();
+  });
+
+  it("offers no highlight colors for a selection outside the pages", async () => {
+    const { stage } = await renderLoaded();
+    fireEvent.mouseUp(stage);
+
+    const outside = globalThis.document.createElement("p");
+    outside.textContent = "outside";
+    globalThis.document.body.append(outside);
+    const range = globalThis.document.createRange();
+    range.selectNodeContents(outside);
+    vi.spyOn(window, "getSelection").mockReturnValue(selectionOf(range));
+    fireEvent.mouseUp(stage);
+
+    expect(screen.queryByRole("toolbar", { name: "選択した文章をハイライト" })).toBeNull();
+    outside.remove();
+  });
+
+  it("keeps a selection and a highlight when saving or removing them fails", async () => {
+    backend.listHighlights.mockResolvedValue([savedHighlight]);
+    backend.addHighlight.mockRejectedValue(new Error("highlight not saved"));
+    backend.removeHighlight.mockRejectedValue(new Error("highlight not removed"));
+    const { container, stage } = await renderLoaded();
+    await waitFor(() => expect(container.querySelector(".highlight-mark")).toBeTruthy());
+    await waitFor(() => expect(loader.createPdfTextLayer).toHaveBeenCalled());
+    const page = placePage(container);
+    const span = globalThis.document.createElement("span");
+    span.textContent = "Alpha Beta";
+    page.querySelector(".text-layer")!.append(span);
+    Object.defineProperty(Range.prototype, "getClientRects", {
+      configurable: true,
+      value: () => [new DOMRect(20, 10, 100, 10)],
+    });
+    Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+      configurable: true,
+      value: () => new DOMRect(20, 10, 100, 10),
+    });
+    try {
+      window.getSelection()!.selectAllChildren(span);
+      fireEvent.mouseUp(stage);
+      fireEvent.click(await screen.findByRole("button", { name: "黄色でハイライト" }));
+      expect(await screen.findByText("highlight not saved")).toBeTruthy();
+      expect(screen.getByRole("toolbar", { name: "選択した文章をハイライト" })).toBeTruthy();
+
+      window.getSelection()!.removeAllRanges();
+      fireEvent.click(stage, { clientX: 20, clientY: 20 });
+      fireEvent.click(await screen.findByRole("button", { name: "ハイライトを削除" }));
+      expect(await screen.findByText("highlight not removed")).toBeTruthy();
+      expect(screen.getByRole("toolbar", { name: "ハイライト" })).toBeTruthy();
+    } finally {
+      Reflect.deleteProperty(Range.prototype, "getClientRects");
+      Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
+    }
+  });
+
+  it("warns when the binding cannot be saved", async () => {
+    backend.saveBindingDirection.mockRejectedValue(new Error("not saved"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await renderLoaded();
+
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+    fireEvent.click(screen.getByRole("button", { name: "右綴じ" }));
+
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith("Saving the binding direction failed", expect.any(Error)),
+    );
+  });
+
+  it("removes a bookmark from the bookmark panel", async () => {
+    backend.listBookmarks.mockResolvedValue([
+      { location: { kind: "pdf", page: 2 }, createdAt: "2026-06-23T00:00:00Z" },
+    ]);
+    const { container } = await renderLoaded();
+
+    fireEvent.click(screen.getByRole("button", { name: "ブックマークを開く" }));
+    await screen.findByText("2ページ");
+    const sheet = container.querySelector<HTMLElement>(".reader-bookmark-list")!;
+    fireEvent.click(
+      sheet.querySelector<HTMLElement>("[aria-label='2ページのブックマークを削除']")!,
+    );
+
+    await waitFor(() =>
+      expect(backend.removeBookmark).toHaveBeenCalledWith("book-1", { kind: "pdf", page: 2 }),
+    );
+  });
+
+  it.each([
+    ["bookmarks", "listBookmarks"],
+    ["highlights", "listHighlights"],
+  ] as const)("shows why the %s could not be loaded", async (_, call) => {
+    backend[call].mockRejectedValue(new Error(`${call} failed`));
+    await renderLoaded();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(`${call} failed`);
+  });
+
+  it("says the table of contents is loading", async () => {
+    loader.loadPdfOutline.mockReturnValue(new Promise(() => {}));
+    await renderLoaded();
+
+    fireEvent.click(screen.getByRole("button", { name: "目次を開く" }));
+
+    expect(screen.getByText("目次を読み込んでいます…")).toBeTruthy();
+  });
+
+  it("ignores an outline that arrives after the reader closed", async () => {
+    let answer!: (outline: unknown[]) => void;
+    loader.loadPdfOutline.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { unmount } = await renderLoaded();
+    unmount();
+
+    await act(async () => answer([{ title: "Late", pageNumber: 1, children: [] }]));
+    expect(loader.loadPdfOutline).toHaveBeenCalled();
+  });
+
+  it("keeps editing the page number while digits are typed", async () => {
+    await renderLoaded();
+
+    fireEvent.click(screen.getByRole("button", { name: "ページ番号を指定" }));
+    const input = screen.getByRole("textbox", { name: "ページ番号" });
+    fireEvent.keyDown(input, { key: "2" });
+
+    expect(screen.getByRole("textbox", { name: "ページ番号" })).toBeTruthy();
+    expect(input.parentElement?.textContent).toContain("/ 2");
+  });
+
+  it("puts the bookmark of a one-page document at the start of the slider", async () => {
+    backend.listBookmarks.mockResolvedValue([
+      { location: { kind: "pdf", page: 1 }, createdAt: "2026-06-23T00:00:00Z" },
+    ]);
+    const pdfDocument = makeDocument();
+    pdfDocument.numPages = 1;
+    await renderLoaded(pdfDocument);
+
+    const marker = await screen.findByRole("button", { name: "ブックマーク付きの1ページへ移動" });
+    expect(marker.style.getPropertyValue("--bookmark-position")).toBe("0%");
+  });
+
+  it("previews the page under the pointer on the slider", async () => {
+    const { container } = await renderLoaded();
+    const slider = screen.getByRole("slider", { name: "ページスライダー" });
+    vi.spyOn(slider.parentElement!, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 218, 30),
+    );
+
+    fireEvent.pointerMove(slider, { clientX: 209 });
+
+    expect(container.querySelector(".reader-slider-hover-label")?.textContent).toBe("2 / 2");
   });
 });

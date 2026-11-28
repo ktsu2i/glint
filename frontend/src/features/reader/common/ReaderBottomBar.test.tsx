@@ -55,6 +55,17 @@ describe("ReaderBottomBar slider hover", () => {
     expect(onSeek).not.toHaveBeenCalled();
   });
 
+  it("shifts the hover card back inside the window", () => {
+    const slider = renderBar(vi.fn());
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(window.innerWidth - 50, 0, 100, 30),
+    );
+
+    fireEvent.pointerMove(slider, { clientX: 209 });
+    const card = screen.getByText("page 6");
+    expect(card.style.getPropertyValue("--hover-shift")).toBe("-58px");
+  });
+
   it("hides the hover card when the pointer leaves", () => {
     const slider = renderBar(vi.fn());
 
