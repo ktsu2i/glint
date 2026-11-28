@@ -51,7 +51,7 @@ Run the same checks as CI for whatever you changed.
 - Exported methods of a Go service: regenerate bindings, then run the frontend checks
 - Frontend: `pnpm check`, `pnpm test`, `pnpm run build`
 - User flows across the UI, the Wails boundary, and SQLite: `pnpm test:e2e`
-- `.github/workflows`: `actionlint`, `jactionlint`, `ghalint run`, `zizmor .` (versions pinned in `aqua.yaml`)
+- `.github/workflows`: `actionlint`, `jactionlint`, `ghalint run`, `zizmor .` (versions pinned in `aqua.yaml`). Pin `uses:` to a full-length commit SHA with the version in a comment (`actions/checkout@<sha> # v6.0.2`), and also lock it in the workflow lockfile `.github/workflows/actions.lock`. After adding a workflow or changing any `uses:`, run `gh actions-lock --no-narrow` (the `github/gh-actions-lock` gh extension) to update the lockfile; without `--no-narrow` it rewrites SHA pins to tags. Then run `gh actions-lock --verify`, which CI also runs. The `sha-as-ref` warnings are expected. Never edit `actions.lock` by hand.
 - Dialogs in `internal/app`: also `go test -tags verify ./internal/app/...` (the `verify` build answers dialogs from files)
 - UI or persisted behavior: drive the running app with the `verify` skill (`.claude/skills/verify/SKILL.md`) and report the evidence: screenshots, SQL rows, and state after `restart-app`
 
