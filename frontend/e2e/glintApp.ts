@@ -50,8 +50,20 @@ export class GlintApp {
     return app;
   }
 
+  /**
+   * Where os.UserConfigDir points the app: Application Support on macOS, and
+   * XDG_CONFIG_HOME elsewhere, which the app is given explicitly because CI
+   * runners set it to the real home.
+   */
+  get #configDir(): string {
+    const home = join(this.#root, "home");
+    return process.platform === "darwin"
+      ? join(home, "Library", "Application Support")
+      : join(home, ".config");
+  }
+
   get databasePath(): string {
-    return join(this.#root, "home", "Library", "Application Support", "Glint", "library.sqlite3");
+    return join(this.#configDir, "Glint", "library.sqlite3");
   }
 
   /** Answers the next native file dialog with a path. */
@@ -107,6 +119,7 @@ export class GlintApp {
       env: {
         ...process.env,
         HOME: join(this.#root, "home"),
+        XDG_CONFIG_HOME: this.#configDir,
         WAILS_SERVER_PORT: String(this.#port),
         GLINT_VERIFY_DIALOGS: join(this.#root, "dialogs"),
       },
