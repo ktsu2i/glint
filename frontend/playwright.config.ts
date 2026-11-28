@@ -12,7 +12,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: process.env["CI"] !== undefined,
   retries: 0,
-  reporter: [["list"], ["html", { open: "never" }]],
+  // On GitHub Actions, failures are also annotated on the pull request.
+  reporter: [
+    ...(process.env["GITHUB_ACTIONS"] === "true" ? [["github"] as const] : []),
+    ["list"],
+    ["html", { open: "never" }],
+  ],
   use: {
     ...devices["Desktop Safari"],
     viewport: { width: 1440, height: 900 },

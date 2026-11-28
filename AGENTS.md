@@ -40,7 +40,7 @@ go tool verify help   # drive a server-mode build for verification (see the veri
 
 - `frontend/bindings` is generated and not committed. In a fresh checkout, generate bindings before running frontend tests or checks.
 - Migrations use goose. The app applies them on startup; the CLI is only for creating files and checking a local database, e.g. `goose -dir migrations sqlite3 ~/Library/Application\ Support/Glint.dev/library.sqlite3 status` (or `down` to roll back the last one while iterating).
-- CI (Linux, `CGO_ENABLED=0`) runs Go tests, lint, and bindings generation with `-tags server`. The tag is not needed locally on macOS.
+- CI (Linux, `CGO_ENABLED=0`) runs Go tests, lint, and bindings generation with `-tags server`. The tag is not needed locally on macOS. The e2e job builds a `-tags 'server verify'` binary in the workflow and runs `pnpm test:e2e` against it with `GLINT_E2E_BINARY`.
 
 ### Before you finish
 
