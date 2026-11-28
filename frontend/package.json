@@ -21,7 +21,9 @@
     "pretest": "node scripts/require-pnpm.mjs",
     "test": "vitest run",
     "pretest:coverage": "node scripts/require-pnpm.mjs",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "pretest:e2e": "node scripts/require-pnpm.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -35,6 +37,7 @@
     "react-i18next": "18.0.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
     "@types/react": "19.3.0",
