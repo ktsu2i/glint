@@ -8,6 +8,11 @@ on:
 
 permissions: {}
 
+# shell を明示して、pipe の途中の失敗でも step を落とす (bash -eo pipefail)。
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -15,7 +20,7 @@ concurrency:
 jobs:
   lint:
     name: actionlint / jactionlint / ghalint / zizmor
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -50,7 +55,7 @@ jobs:
   # uses: は SHA で固定したままにするので、それを知らせる sha-as-ref の warning では落とさない。
   actions-lock:
     name: Verify actions.lock
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read

@@ -1,0 +1,2 @@
+# 細かい style や policy の rule まで含めて workflow を検査する。
+profile: pedantic
