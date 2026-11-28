@@ -9,6 +9,18 @@ import (
 	"context"
 )
 
+const clearPageLayouts = `-- name: ClearPageLayouts :exec
+UPDATE book_reading_states
+   SET page_layout = '',
+       updated_at = ?1
+ WHERE page_layout <> ''
+`
+
+func (q *Queries) ClearPageLayouts(ctx context.Context, updatedAt string) error {
+	_, err := q.db.ExecContext(ctx, clearPageLayouts, updatedAt)
+	return err
+}
+
 const deleteBook = `-- name: DeleteBook :execrows
 DELETE FROM books WHERE id = ?1
 `

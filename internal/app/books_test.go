@@ -399,6 +399,14 @@ func TestOpenBookRestoresPageLayout(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "spread", opened.PageLayout)
 
+	settingsService := NewSettingsService(h.settings, nil)
+	require.NoError(t, settingsService.ServiceStartup(t.Context(), application.ServiceOptions{}))
+	_, err = settingsService.SavePDFSettings(PDFSettings{DefaultLayout: "single"})
+	require.NoError(t, err)
+	opened, err = h.service.OpenBook(book.ID)
+	require.NoError(t, err)
+	assert.Empty(t, opened.PageLayout, "changing the default overrides the layout saved for the book")
+
 	assert.EqualError(t, h.service.SavePageLayout(book.ID, "scroll"), "The page layout must be single page or spread.")
 	h.useJapanese()
 	assert.EqualError(t, h.service.SavePageLayout(book.ID, "scroll"), "ページレイアウトは片開きか両開きを指定してください。")

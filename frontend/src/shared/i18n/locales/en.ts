@@ -86,9 +86,9 @@ export const en = {
   "settings.japaneseDescription": "Use Glint in Japanese",
   "settings.languageSaving": "Saving language…",
   "settings.reading": "Reading",
-  "settings.pdfLayoutOptions": "Default PDF layout",
+  "settings.pdfLayoutOptions": "Default PDF page layout",
   "settings.pdfLayoutDescription":
-    "The layout a PDF opens in. Books you switched in the reader keep their own layout.",
+    "The page layout PDFs open in by default. Changing it also applies to books you switched in the reader, so every PDF uses this layout.",
   "settings.pdfLayoutSingle": "Single page",
   "settings.pdfLayoutSingleDescription": "Show one page at a time",
   "settings.pdfLayoutSpread": "Spread",

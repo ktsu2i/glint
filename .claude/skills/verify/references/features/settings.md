@@ -7,7 +7,7 @@ The settings window: the display theme (Light, Dark, System), the interface lang
 - theme: "Light", "Dark", or "System" under "Display theme"; stored as `appearance.theme`. The library and reader chrome follow it, and EPUB text is recolored; PDF pages keep their own colors
 - system-theme: "System" follows the OS appearance (`prefers-color-scheme`) and switches live when it changes
 - language: "English" or "Japanese" under "Interface language"; stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
-- pdf-layout: "Single page" or "Spread" under "Default PDF layout" in the "Reading" tab; stored as `reader.pdfDefaultLayout` (unset means single page). A PDF opens in it unless that book was switched in the reader (see [PDF reader](pdf-reader.md))
+- pdf-layout: "Single page" or "Spread" under "Default PDF page layout" in the "Reading" tab; stored as `reader.pdfDefaultLayout` (unset means single page). A PDF opens in it unless that book was switched in the reader (see [PDF reader](pdf-reader.md)). Saving it clears `book_reading_states.page_layout` for every book, so all PDFs follow the new default
 - tabs: "Appearance", "Language", and "Reading" in the "Settings sections" tab list
 - persistence: all settings survive restarts and apply to every window
 
@@ -46,6 +46,7 @@ go tool verify snapshot                  # heading "言語", tabs "表示" and "
 go tool verify click tab "Reading"
 go tool verify click button "/^Spread/"
 go tool verify sql "select value from app_settings where key = 'reader.pdfDefaultLayout'"   # spread
+go tool verify sql "select page_layout from book_reading_states"    # '' for every book
 # then open "/", reload, import a PDF, and check two .pdf-canvas with page_layout ''
 
 # the main window follows after a reload (it is a separate window in the app)

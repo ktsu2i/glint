@@ -24,6 +24,7 @@ func TestPDFSettingsPersistDefaultLayout(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, PDFLayoutSpread, saved.DefaultLayout)
 	assert.Equal(t, "spread", store.values[pdfDefaultLayoutSettingKey])
+	assert.Equal(t, 1, store.pageLayoutResets, "saving the default resets the layout of every book")
 	loaded, err := manager.GetPDF(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, PDFLayoutSpread, loaded.DefaultLayout)
@@ -35,6 +36,7 @@ func TestPDFSettingsRejectUnknownLayout(t *testing.T) {
 	_, err := manager.SavePDF(t.Context(), PDFSettings{DefaultLayout: "scroll"})
 	assert.ErrorIs(t, err, ErrInvalidPDFLayout)
 	assert.Empty(t, store.values)
+	assert.Zero(t, store.pageLayoutResets)
 
 	store.values[pdfDefaultLayoutSettingKey] = "scroll"
 	_, err = manager.GetPDF(t.Context())

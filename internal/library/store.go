@@ -457,6 +457,30 @@ func (store *Store) SaveSetting(ctx context.Context, key, value string) error {
 	return nil
 }
 
+// SaveSettingResettingPageLayouts saves a setting and, in the same transaction,
+// clears the layout every book was switched to, so all books follow the new
+// default layout.
+func (store *Store) SaveSettingResettingPageLayouts(ctx context.Context, key, value string) error {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return errors.New("setting key is required")
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	return store.inTx(ctx, func(queries *librarydb.Queries) error {
+		if err := queries.UpsertAppSetting(ctx, librarydb.UpsertAppSettingParams{
+			Key:       key,
+			Value:     value,
+			UpdatedAt: now,
+		}); err != nil {
+			return fmt.Errorf("save app setting: %w", err)
+		}
+		if err := queries.ClearPageLayouts(ctx, now); err != nil {
+			return fmt.Errorf("reset page layouts: %w", err)
+		}
+		return nil
+	})
+}
+
 var ErrBookNotFound = errors.New("book not found")
 
 func requireChanged(affected int64, err error, operation string) error {

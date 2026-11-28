@@ -79,6 +79,12 @@ ON CONFLICT (book_id) DO UPDATE SET
     page_layout = excluded.page_layout,
     updated_at = excluded.updated_at;
 
+-- name: ClearPageLayouts :exec
+UPDATE book_reading_states
+   SET page_layout = '',
+       updated_at = @updated_at
+ WHERE page_layout <> '';
+
 -- name: SetBookCover :execrows
 UPDATE books
    SET cover_thumbnail_path = @cover_thumbnail_path,

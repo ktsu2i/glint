@@ -89,9 +89,9 @@ export const ja: Record<TranslationKey, string> = {
   "settings.japaneseDescription": "Glintを日本語で表示",
   "settings.languageSaving": "言語を保存しています…",
   "settings.reading": "読書",
-  "settings.pdfLayoutOptions": "PDFのページレイアウト",
+  "settings.pdfLayoutOptions": "PDFのデフォルトのページレイアウト",
   "settings.pdfLayoutDescription":
-    "PDFを開いたときのレイアウトです。リーダーで切り替えた本は、その本のレイアウトで開きます。",
+    "PDFを開いたときに使うページレイアウトのデフォルト値です。変更すると、リーダーで本ごとに切り替えたレイアウトもすべてこの値に揃います。",
   "settings.pdfLayoutSingle": "片開き",
   "settings.pdfLayoutSingleDescription": "1ページずつ表示",
   "settings.pdfLayoutSpread": "両開き",

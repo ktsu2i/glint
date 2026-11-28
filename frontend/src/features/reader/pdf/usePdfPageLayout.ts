@@ -9,7 +9,8 @@ function ownLayoutOf(book: BookFile | null): PageLayout | null {
 }
 
 // A PDF opens in the layout it was last switched to. Until the reader switches
-// it, the book follows the default layout from the settings.
+// it, or after the default changes in the settings, the book follows the
+// default layout.
 export function usePdfPageLayout(book: BookFile | null) {
   const bookId = book?.id;
   const [ownLayout, setOwnLayout] = useState(() => ownLayoutOf(book));

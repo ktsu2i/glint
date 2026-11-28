@@ -39,3 +39,36 @@ test("opens a PDF in the default layout chosen in the settings", async ({ glint,
     glint.sql("select coalesce(max(page_layout), '') as page_layout from book_reading_states"),
   ).toEqual([{ page_layout: "" }]);
 });
+
+test("changing the default in the settings overrides the layout of each book", async ({
+  glint,
+  page,
+}) => {
+  await importBook(glint, page, fixture("generated-reader.pdf"));
+  await expect(pdfText(page, 1)).toBeVisible();
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByRole("button", { name: "Spread", exact: true }).click();
+  await expect
+    .poll(() => glint.sql("select page_layout from book_reading_states"))
+    .toEqual([{ page_layout: "spread" }]);
+
+  const home = page.url();
+  await page.goto(new URL("#settings", home).href);
+  await page.reload();
+  await page.getByRole("tab", { name: "Reading", exact: true }).click();
+  await page.getByRole("button", { name: /^Spread/ }).click();
+  await expect(page.getByRole("button", { name: /^Spread/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: /^Single page/ }).click();
+  await expect
+    .poll(() => glint.sql("select page_layout from book_reading_states"))
+    .toEqual([{ page_layout: "" }]);
+
+  await page.goto(home);
+  await page.reload();
+  await page.getByRole("button", { name: /^Continue / }).click();
+  await expect(pdfText(page, 1)).toBeVisible();
+  await expect(page.locator(".pdf-canvas")).toHaveCount(1);
+});

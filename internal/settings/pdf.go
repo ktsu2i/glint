@@ -19,7 +19,7 @@ const (
 )
 
 // PDFSettings holds the layout a PDF opens in until the reader switches that
-// book to another one.
+// book to another one. Saving it brings every book back to the default.
 type PDFSettings struct {
 	DefaultLayout PDFLayout
 }
@@ -47,7 +47,7 @@ func (manager *Manager) SavePDF(ctx context.Context, request PDFSettings) (PDFSe
 	if !request.DefaultLayout.Valid() {
 		return PDFSettings{}, ErrInvalidPDFLayout
 	}
-	if err := manager.store.SaveSetting(ctx, pdfDefaultLayoutSettingKey, string(request.DefaultLayout)); err != nil {
+	if err := manager.store.SaveSettingResettingPageLayouts(ctx, pdfDefaultLayoutSettingKey, string(request.DefaultLayout)); err != nil {
 		return PDFSettings{}, err
 	}
 	return request, nil
