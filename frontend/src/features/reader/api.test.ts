@@ -6,6 +6,7 @@ const bindings = vi.hoisted(() => ({
   changeHighlightColor: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
+  openLink: vi.fn(),
   removeBookmark: vi.fn(),
   removeHighlight: vi.fn(),
   saveReadingPosition: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/booksservice", (
   ChangeHighlightColor: bindings.changeHighlightColor,
   ListBookmarks: bindings.listBookmarks,
   ListHighlights: bindings.listHighlights,
+  OpenLink: bindings.openLink,
   RemoveBookmark: bindings.removeBookmark,
   RemoveHighlight: bindings.removeHighlight,
   SaveReadingPosition: bindings.saveReadingPosition,
@@ -47,6 +49,7 @@ import {
   getReaderSettings,
   listBookmarks,
   listHighlights,
+  openLink,
   removeBookmark,
   removeHighlight,
   saveBindingDirection,
@@ -237,5 +240,11 @@ describe("reader api", () => {
 
     expect(bindings.savePageLayout).toHaveBeenCalledWith("book-1", "spread");
     expect(bindings.setWindowControlsVisible).toHaveBeenCalledWith(true);
+  });
+
+  it("opens a link from a book", async () => {
+    await openLink("https://example.com");
+
+    expect(bindings.openLink).toHaveBeenCalledWith("https://example.com");
   });
 });

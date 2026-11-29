@@ -1075,6 +1075,30 @@ button.page-count:disabled {
   mix-blend-mode: multiply;
 }
 
+.pdf-link-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pdf-link {
+  position: absolute;
+  border-radius: 2px;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-user-drag: none;
+}
+
+.pdf-link:hover {
+  background: rgb(0 122 255 / 12%);
+}
+
+.pdf-link:focus-visible {
+  outline: 2px solid rgb(0 122 255 / 60%);
+  outline-offset: 1px;
+}
+
 .highlight-mark {
   position: absolute;
   border-radius: 2px;

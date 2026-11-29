@@ -36,6 +36,10 @@ declare module "foliate-js/view.js" {
     href: string;
   };
 
+  export type FoliateExternalLinkDetail = {
+    a: Element;
+  };
+
   export type FoliateSearchResult =
     | "done"
     | { progress: number }
@@ -66,7 +70,7 @@ declare module "foliate-js/view.js" {
     relocate: FoliateRelocateDetail;
     load: FoliateLoadDetail;
     link: FoliateLinkDetail;
-    "external-link": FoliateLinkDetail;
+    "external-link": FoliateExternalLinkDetail;
     "create-overlay": { index: number };
     "draw-annotation": FoliateDrawAnnotationDetail;
     "show-annotation": FoliateShowAnnotationDetail;

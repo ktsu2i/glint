@@ -45,7 +45,8 @@ function chapter({ title, topic, active }) {
     ? `
     <script>document.documentElement.setAttribute("data-epub-script-ran", "yes");</script>
     <p id="active-handler" onclick="document.documentElement.setAttribute('data-epub-handler-ran', 'yes')">This paragraph carries an inline event handler.</p>
-    <p><a id="active-link" href="javascript:document.documentElement.setAttribute('data-epub-link-ran','yes')">This link points to a javascript: URL.</a></p>`
+    <p><a id="active-link" href="javascript:document.documentElement.setAttribute('data-epub-link-ran','yes')">This link points to a javascript: URL.</a></p>
+    <p><a id="web-link" href="https://example.com/glint">This link points to a web page.</a></p>`
     : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>

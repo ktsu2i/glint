@@ -7,7 +7,7 @@ A behavior-level inventory of Glint. Agents use it to decide what to drive and w
 - `doctor` reports `doctor: ok`.
 - Start from the empty library right after `start`. Do not carry data over from an earlier run (`stop` deletes it).
 - The UI language is English (the driver opens the page with `en-US`). To check Japanese, switch the setting first.
-- Use the generated books in `frontend/testdata`: `generated-reader.pdf` (3 pages, each with a heading, two lines of body text, and one line of code) and `generated-reader.epub` (3 chapters spanning several pages, with active content in chapter 2), and `generated-reader-drm.epub` (the same book marked as encrypted, which import must refuse). Never use copyrighted or personal books.
+- Use the generated books in `frontend/testdata`: `generated-reader.pdf` (3 pages, each with a heading, two lines of body text, and one line of code; page 1 has a web link) and `generated-reader.epub` (3 chapters spanning several pages, with active content and a web link in chapter 2), and `generated-reader-drm.epub` (the same book marked as encrypted, which import must refuse). Never use copyrighted or personal books.
 
 ## Coverage and gap reporting
 

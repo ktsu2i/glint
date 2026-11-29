@@ -2,7 +2,7 @@
 
 The reader that renders EPUBs with foliate-js: paginated sections, the table of contents, page turns, text size and spreads, restoring the reading position, highlights and bookmarks located by CFI, and stripping active content from the book.
 
-Use `frontend/testdata/generated-reader.epub`. It has a cover, a nav document, and three chapters long enough to span several pages. Chapter 2 deliberately carries active content: a `<script>`, an `onclick` handler on `#active-handler`, and a `javascript:` link on `#active-link`. Each would set a `data-epub-*-ran` attribute on the root element if it ever ran.
+Use `frontend/testdata/generated-reader.epub`. It has a cover, a nav document, and three chapters long enough to span several pages. Chapter 2 deliberately carries active content: a `<script>`, an `onclick` handler on `#active-handler`, and a `javascript:` link on `#active-link`. Each would set a `data-epub-*-ran` attribute on the root element if it ever ran. It also has a web link on `#web-link` to `https://example.com/glint`.
 
 ## Sub-features
 
@@ -16,6 +16,7 @@ Use `frontend/testdata/generated-reader.epub`. It has a cover, a nav document, a
 - highlights: select text in the page, pick a color; stored with a CFI and empty rects (`[]`)
 - bookmarks: "Bookmark this page" / "Remove the bookmark from this page"; stored with the page-start CFI and `progress`
 - lists: bookmarks and highlights are listed per chapter ("Go to the bookmark in <chapter>", "Remove the highlight in <chapter>")
+- links: clicking a web or email link (`http`, `https`, `mailto`) opens it in the default browser; other external links do nothing. The verify build does not open a browser; it writes the link to `opened-url` in the dialogs directory (shown by `go tool verify info`)
 - active-content: scripts, `on*` attributes, and `javascript:` URLs in the book are stripped before rendering, and the production CSP blocks scripts as well
 
 ## How to get to it (user POV)

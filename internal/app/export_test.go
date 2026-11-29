@@ -78,3 +78,25 @@ func (w *SettingsWindow) OnClose(window *application.WebviewWindow) func(*applic
 func Text(ctx context.Context, english, japanese string) string {
 	return localizer{}.text(ctx, english, japanese)
 }
+
+type Browser interface {
+	OpenURL(ctx context.Context, url string) error
+}
+
+type importedBrowser struct{ Browser }
+
+func (b importedBrowser) openURL(ctx context.Context, url string) error { return b.OpenURL(ctx, url) }
+
+type exportedBrowser struct{ browser }
+
+func (b exportedBrowser) OpenURL(ctx context.Context, url string) error { return b.openURL(ctx, url) }
+
+func (s *BooksService) SetBrowser(b Browser) { s.browser = importedBrowser{b} }
+
+func NewWailsBrowser(open func(string) error) Browser {
+	return exportedBrowser{wailsBrowser{open: open}}
+}
+
+func NewDesktopBrowser(desktop *application.App) Browser {
+	return exportedBrowser{newWailsBrowser(desktop)}
+}
