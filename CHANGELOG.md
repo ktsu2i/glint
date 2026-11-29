@@ -1,5 +1,41 @@
 # Changelog
 
+## [v0.6.1](https://github.com/ktsu2i/glint/compare/v0.6.0...v0.6.1) - 2026-11-29
+
+### Other Changes
+- refactor: drop the legacy migration adoption by @ktsu2i in https://github.com/ktsu2i/glint/pull/79
+- chore: remove code comments and fix the lint suppressions they hid by @ktsu2i in https://github.com/ktsu2i/glint/pull/81
+- refactor: pass the primary screen to PlaceWindow explicitly by @ktsu2i in https://github.com/ktsu2i/glint/pull/82
+- refactor: remount PdfReader per book instead of resetting its state by @ktsu2i in https://github.com/ktsu2i/glint/pull/83
+- refactor: model bookmark and highlight locations as a union by @ktsu2i in https://github.com/ktsu2i/glint/pull/84
+- fix: use ブックマーク instead of しおり in Japanese UI by @ktsu2i in https://github.com/ktsu2i/glint/pull/86
+- feat: show page and preview when hovering the reader slider by @ktsu2i in https://github.com/ktsu2i/glint/pull/87
+- perf: lazy-load PDF.js worker and readers to shrink the entry chunk by @ktsu2i in https://github.com/ktsu2i/glint/pull/88
+- chore: enforce backend dependency direction with depguard by @ktsu2i in https://github.com/ktsu2i/glint/pull/90
+- test: add property-based tests with rapid and fast-check by @ktsu2i in https://github.com/ktsu2i/glint/pull/91
+- chore: add the verify skill and go tool verify to collect evidence by @ktsu2i in https://github.com/ktsu2i/glint/pull/92
+- fix: translate PDF import and load errors by @ktsu2i in https://github.com/ktsu2i/glint/pull/93
+- test: add Playwright end-to-end tests by @ktsu2i in https://github.com/ktsu2i/glint/pull/94
+- ci: lock workflow dependencies with actions.lock by @ktsu2i in https://github.com/ktsu2i/glint/pull/95
+- ci: run jactionlint with the pedantic profile and drop actionlint by @ktsu2i in https://github.com/ktsu2i/glint/pull/96
+- feat: remember the page layout per book by @ktsu2i in https://github.com/ktsu2i/glint/pull/97
+- chore: drop require-pnpm hooks in favor of devEngines by @ktsu2i in https://github.com/ktsu2i/glint/pull/98
+- ci: report coverage on pull requests with octocov by @ktsu2i in https://github.com/ktsu2i/glint/pull/99
+- test: cover the frontend fully and enforce 100% coverage by @ktsu2i in https://github.com/ktsu2i/glint/pull/100
+- ci: give octocov enough time to comment on pull requests by @ktsu2i in https://github.com/ktsu2i/glint/pull/101
+- test: reach full Go statement coverage by @ktsu2i in https://github.com/ktsu2i/glint/pull/102
+- refactor: keep test-only library helpers out of production code by @ktsu2i in https://github.com/ktsu2i/glint/pull/103
+- refactor: move Go tests to external test packages by @ktsu2i in https://github.com/ktsu2i/glint/pull/104
+- chore: write all comments in English by @ktsu2i in https://github.com/ktsu2i/glint/pull/105
+- chore: trim comments across the codebase by @ktsu2i in https://github.com/ktsu2i/glint/pull/106
+- fix: translate RemoveBook errors and format mismatch in bookError by @ktsu2i in https://github.com/ktsu2i/glint/pull/107
+- refactor: share the reader search shortcut through a common hook by @ktsu2i in https://github.com/ktsu2i/glint/pull/108
+- fix: register the PDF reader keydown listener once by @ktsu2i in https://github.com/ktsu2i/glint/pull/109
+- fix: load library search hit books in one query by @ktsu2i in https://github.com/ktsu2i/glint/pull/110
+- docs: remove the roadmap from AGENTS.md by @ktsu2i in https://github.com/ktsu2i/glint/pull/111
+- feat: add a setting to hide the reader toolbars when a book opens by @ktsu2i in https://github.com/ktsu2i/glint/pull/112
+- docs: run frontend tests with coverage before finishing by @ktsu2i in https://github.com/ktsu2i/glint/pull/113
+
 ## [v0.6.0](https://github.com/ktsu2i/glint/compare/v0.5.2...v0.6.0) - 2026-11-28
 
 ### New Features
