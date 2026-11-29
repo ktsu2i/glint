@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Go の test は Linux で回す。cgo を切り server tag を付けると、Wails は GUI なしで compile できる。
-  # macOS app の build は build.yaml で行う。
+  # Run the Go tests on Linux. With cgo disabled and the server tag, Wails compiles without a GUI.
+  # The macOS app is built in build.yaml.
   go-test:
     name: Go test
     runs-on: ubuntu-26.04
@@ -50,7 +50,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      # verify tag は glint-driver 用の fake dialogs を有効にする。差し替わるのは internal/app だけ。
+      # The verify tag enables the fake dialogs for glint-driver. Only internal/app is swapped.
       - name: Run tests with the verify build
         run: go test -tags 'server verify' ./internal/app/...
 
@@ -72,8 +72,8 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
 
-      # Linux では wails3 CLI が cgo で gtk4 / webkitgtk に link しようとするので cgo を切る。
-      # bindings は静的解析なので、server tag と合わせて macOS で生成したものと一致する。
+      # On Linux the wails3 CLI tries to link gtk4 / webkitgtk through cgo, so disable cgo.
+      # Bindings come from static analysis, so with the server tag they match the ones generated on macOS.
       - name: Generate frontend bindings
         env:
           CGO_ENABLED: "0"

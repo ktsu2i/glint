@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # aqua.yaml の版で lint 用の tool を入れる。aqua-checksums.json で検証する。
+      # Install the lint tools at the versions in aqua.yaml, verified with aqua-checksums.json.
       - name: Set up lint tools (aqua.yaml)
         uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
         with:
@@ -46,9 +46,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: zizmor --format=github .
 
-  # .github/workflows/actions.lock が workflow の uses: と一致し、lock した commit が
-  # upstream の ref から今も辿れるかを確認する。workflow を変えたら gh actions-lock --no-narrow で更新する。
-  # uses: は SHA で固定したままにするので、それを知らせる sha-as-ref の warning では落とさない。
+  # Check that .github/workflows/actions.lock matches the workflows' uses: and that the locked commits
+  # are still reachable from the upstream refs. After changing a workflow, update it with gh actions-lock --no-narrow.
+  # uses: stays pinned to SHAs, so do not fail on the sha-as-ref warnings that report it.
   actions-lock:
     name: Verify actions.lock
     runs-on: ubuntu-26.04

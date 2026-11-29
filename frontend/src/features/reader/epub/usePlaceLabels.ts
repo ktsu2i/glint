@@ -26,7 +26,7 @@ export function usePlaceLabels(
     const label = async () => {
       const found: Record<string, string> = {};
       for (const cfi of missing) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- 1件ずつ section を読み込むので順番に行う。
+        // oxlint-disable-next-line eslint/no-await-in-loop -- sections are loaded one at a time, so this runs in order.
         const item = await view.getTOCItemOf(cfi).catch(() => null);
         found[cfi] = (item?.label ?? "").trim();
       }

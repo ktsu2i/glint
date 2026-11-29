@@ -172,7 +172,7 @@ export function usePdfPageRender({
         container.style.setProperty("--total-scale-factor", String(target.viewport.scale));
         container.style.setProperty("--scale-round-x", "1px");
         container.style.setProperty("--scale-round-y", "1px");
-        // oxlint-disable-next-line eslint/no-await-in-loop -- text layer は page 順に 1 枚ずつ構築する。
+        // oxlint-disable-next-line eslint/no-await-in-loop -- text layers are built one page at a time, in page order.
         const textLayer = await createPdfTextLayer({
           textContentSource: textContent,
           container,
@@ -184,7 +184,7 @@ export function usePdfPageRender({
         }
         textLayers.push(textLayer);
         try {
-          // oxlint-disable-next-line eslint/no-await-in-loop -- text layer は page 順に 1 枚ずつ構築する。
+          // oxlint-disable-next-line eslint/no-await-in-loop -- text layers are built one page at a time, in page order.
           await textLayer.render();
         } catch (reason) {
           if (!active) {

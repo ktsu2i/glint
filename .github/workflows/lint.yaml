@@ -34,8 +34,8 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
 
-      # Linux では wails3 CLI が cgo で gtk4 / webkitgtk に link しようとするので cgo を切る。
-      # bindings は静的解析なので、server tag と合わせて macOS で生成したものと一致する。
+      # On Linux the wails3 CLI tries to link gtk4 / webkitgtk through cgo, so disable cgo.
+      # Bindings come from static analysis, so with the server tag they match the ones generated on macOS.
       - name: Generate frontend bindings
         env:
           CGO_ENABLED: "0"
@@ -64,7 +64,7 @@ jobs:
         working-directory: frontend
         run: pnpm knip
 
-  # Go test と同じく Linux で cgo を切り、server tag で Wails を GUI なしで compile する。
+  # As with the Go tests, disable cgo on Linux and compile Wails without a GUI using the server tag.
   go-lint:
     name: Go lint
     runs-on: ubuntu-26.04
@@ -99,6 +99,6 @@ jobs:
       - name: Format check
         run: golangci-lint fmt --diff ./...
 
-      # sqlc は go.mod の tool directive で固定している。生成コードが queries / migrations と一致するか確認する。
+      # sqlc is pinned by the tool directive in go.mod. Check that the generated code matches the queries / migrations.
       - name: Check sqlc generated code
         run: go tool sqlc diff

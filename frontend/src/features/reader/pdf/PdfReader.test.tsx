@@ -621,7 +621,7 @@ describe("PdfReader", () => {
     resolveDocument({
       numPages: 2,
       getPage: vi.fn(async () => {
-        // oxlint-disable-next-line eslint/no-throw-literal, typescript/only-throw-error -- Error 以外の reject 値の扱いを検証する。
+        // oxlint-disable-next-line eslint/no-throw-literal, typescript/only-throw-error -- verifies handling of a rejection value that is not an Error.
         throw "bad render";
       }),
     });

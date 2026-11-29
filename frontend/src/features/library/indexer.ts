@@ -51,7 +51,7 @@ export async function indexBookPages(
       if (signal.aborted) {
         throw new AbortError();
       }
-      // oxlint-disable-next-line eslint/no-await-in-loop -- page 順に逐次抽出し、batch 単位で保存する。
+      // oxlint-disable-next-line eslint/no-await-in-loop -- extract pages sequentially in order and save them in batches.
       const page = await extractPdfPage(document, number);
       batch.push({
         ordinal: number,
@@ -63,7 +63,7 @@ export async function indexBookPages(
         if (signal.aborted) {
           throw new AbortError();
         }
-        // oxlint-disable-next-line eslint/no-await-in-loop -- batch は順番に保存する必要がある。
+        // oxlint-disable-next-line eslint/no-await-in-loop -- batches must be saved in order.
         persistedCount = await saveBookSegments(book.id, batch, pageCount);
         onProgress?.(persistedCount, pageCount);
         batch = [];

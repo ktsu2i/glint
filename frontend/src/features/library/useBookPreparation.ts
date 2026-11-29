@@ -80,7 +80,7 @@ export function useBookIndexing(onIndexed: (bookId: string, result: IndexedResul
         return;
       }
       for (const target of targets) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- 裏で1冊ずつ順番に index する。
+        // oxlint-disable-next-line eslint/no-await-in-loop -- index books one at a time in the background.
         await ensureIndexed(target);
       }
     };

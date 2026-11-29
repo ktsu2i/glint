@@ -1,4 +1,4 @@
-# GitHub の自動リリースノート (tagpr の CHANGELOG と GitHub Release) の分類。
+# Categories for GitHub's generated release notes (tagpr's CHANGELOG and the GitHub Release).
 changelog:
   exclude:
     labels:

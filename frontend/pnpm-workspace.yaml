@@ -1,6 +1,6 @@
 strictDepBuilds: true
 
-# 依存 package の lifecycle script は、必要性を確認してから個別に許可する。
+# Allow lifecycle scripts of dependencies one by one, only after confirming they are needed.
 allowBuilds: {}
 
 trustPolicy: no-downgrade
