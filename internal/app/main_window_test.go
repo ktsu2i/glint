@@ -1,4 +1,4 @@
-package app
+package app_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"github.com/ktsu2i/glint/internal/app"
 	"github.com/ktsu2i/glint/internal/settings"
 )
 
@@ -34,7 +35,7 @@ func defaultMainWindowOptions() application.WebviewWindowOptions {
 }
 
 func TestMainWindowOptionsKeepDefaultsWithoutSavedState(t *testing.T) {
-	state := NewMainWindowState(&fakeMainWindowStore{})
+	state := app.NewMainWindowState(&fakeMainWindowStore{})
 
 	options := state.Options(t.Context(), defaultMainWindowOptions())
 
@@ -42,7 +43,7 @@ func TestMainWindowOptionsKeepDefaultsWithoutSavedState(t *testing.T) {
 }
 
 func TestMainWindowOptionsKeepDefaultsWhenSavedStateIsBroken(t *testing.T) {
-	state := NewMainWindowState(&fakeMainWindowStore{readErr: errors.New("invalid saved window state")})
+	state := app.NewMainWindowState(&fakeMainWindowStore{readErr: errors.New("invalid saved window state")})
 
 	options := state.Options(t.Context(), defaultMainWindowOptions())
 
@@ -54,7 +55,7 @@ func TestMainWindowOptionsOpenWhereTheWindowWas(t *testing.T) {
 		state: settings.WindowState{Bounds: settings.WindowBounds{X: -1800, Y: 60, Width: 1600, Height: 600}},
 		ok:    true,
 	}
-	state := NewMainWindowState(store)
+	state := app.NewMainWindowState(store)
 
 	options := state.Options(t.Context(), defaultMainWindowOptions())
 
@@ -68,7 +69,7 @@ func TestMainWindowOptionsOpenWhereTheWindowWas(t *testing.T) {
 func TestMainWindowSaveWithoutWindowKeepsTheLoadedState(t *testing.T) {
 	saved := settings.WindowState{Bounds: settings.WindowBounds{X: 10, Y: 20, Width: 1200, Height: 800}, Fullscreen: true}
 	store := &fakeMainWindowStore{state: saved, ok: true}
-	state := NewMainWindowState(store)
+	state := app.NewMainWindowState(store)
 	state.Options(t.Context(), defaultMainWindowOptions())
 
 	state.Save(t.Context())
@@ -78,7 +79,7 @@ func TestMainWindowSaveWithoutWindowKeepsTheLoadedState(t *testing.T) {
 
 func TestMainWindowSaveWithoutAnyStateSavesNothing(t *testing.T) {
 	store := &fakeMainWindowStore{}
-	state := NewMainWindowState(store)
+	state := app.NewMainWindowState(store)
 
 	state.Save(t.Context())
 
@@ -144,7 +145,7 @@ func TestMainWindowRestoresGeometryAndModeOnce(t *testing.T) {
 				},
 				ok: true,
 			}
-			state := NewMainWindowState(store)
+			state := app.NewMainWindowState(store)
 			state.Options(t.Context(), defaultMainWindowOptions())
 			w := &fakeTrackedWindow{handlers: make(map[events.WindowEventType]func(*application.WindowEvent))}
 			screen := &application.Screen{WorkArea: application.Rect{Width: 1600, Height: 1000}, IsPrimary: true}
@@ -173,12 +174,12 @@ func TestMainWindowRestoresGeometryAndModeOnce(t *testing.T) {
 
 func TestMainWindowKeepsWindowedBoundsWhenModeChanges(t *testing.T) {
 	store := &fakeMainWindowStore{saveErr: errors.New("save failed")}
-	state := NewMainWindowState(store)
+	state := app.NewMainWindowState(store)
 	w := &fakeTrackedWindow{handlers: make(map[events.WindowEventType]func(*application.WindowEvent))}
 	state.Track(w, func() []*application.Screen { return nil })
 	w.handlers[events.Common.WindowRuntimeReady](nil)
 	w.handlers[events.Common.WindowDidMove](nil)
-	assert.False(t, state.hasState)
+	assert.False(t, state.HasState())
 
 	w.bounds = application.Rect{X: 25, Y: 50, Width: 1100, Height: 800}
 	w.handlers[events.Common.WindowDidResize](nil)

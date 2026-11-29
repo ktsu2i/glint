@@ -1,4 +1,4 @@
-package books
+package books_test
 
 import (
 	"os"
@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/glint/internal/books"
 )
 
 func TestSaveCoverReportsFileErrors(t *testing.T) {
@@ -42,7 +44,7 @@ func TestEPUBCoverReportsInvalidEntries(t *testing.T) {
 	}{
 		{"missing entry", "", true, "not found"},
 		{"empty entry", "", false, "image is empty"},
-		{"oversized entry", strings.Repeat("x", maxEPUBCoverBytes+1), false, "image is too large"},
+		{"oversized entry", strings.Repeat("x", books.MaxEPUBCoverBytes+1), false, "image is too large"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			h := newHarness(t)
@@ -56,9 +58,9 @@ func TestEPUBCoverReportsInvalidEntries(t *testing.T) {
 			})
 			book := h.importBook(path).Book
 			assert.Equal(t, "failed", book.CoverThumbnailStatus)
-			pkg, err := loadEPUBPackage(path)
+			pkg, err := books.LoadEPUBPackage(path)
 			require.NoError(t, err)
-			assert.ErrorContains(t, h.service.extractEPUBCover(t.Context(), book, pkg), test.want)
+			assert.ErrorContains(t, h.service.ExtractEPUBCover(t.Context(), book, pkg), test.want)
 		})
 	}
 }
@@ -67,7 +69,7 @@ func TestEPUBCoverReportsFileErrors(t *testing.T) {
 	h := newHarness(t)
 	path := newSampleEPUB(t)
 	book := h.importBook(path).Book
-	pkg, err := loadEPUBPackage(path)
+	pkg, err := books.LoadEPUBPackage(path)
 	require.NoError(t, err)
 	ctx := t.Context()
 	target := book.CoverThumbnailPath
@@ -76,15 +78,15 @@ func TestEPUBCoverReportsFileErrors(t *testing.T) {
 	require.NoError(t, os.Remove(target))
 	require.NoError(t, os.Remove(dir))
 	require.NoError(t, os.WriteFile(dir, nil, 0o600))
-	assert.ErrorContains(t, h.service.extractEPUBCover(ctx, book, pkg), "create cover directory")
+	assert.ErrorContains(t, h.service.ExtractEPUBCover(ctx, book, pkg), "create cover directory")
 	require.NoError(t, os.Remove(dir))
 	require.NoError(t, os.MkdirAll(target+".tmp", 0o700))
-	assert.ErrorContains(t, h.service.extractEPUBCover(ctx, book, pkg), "write EPUB cover")
+	assert.ErrorContains(t, h.service.ExtractEPUBCover(ctx, book, pkg), "write EPUB cover")
 	require.NoError(t, os.Remove(target+".tmp"))
 	require.NoError(t, os.Mkdir(target, 0o700))
-	assert.ErrorContains(t, h.service.extractEPUBCover(ctx, book, pkg), "store EPUB cover")
+	assert.ErrorContains(t, h.service.ExtractEPUBCover(ctx, book, pkg), "store EPUB cover")
 	assert.NoFileExists(t, target+".tmp")
 
 	require.NoError(t, os.Remove(book.SourcePath))
-	assert.ErrorContains(t, h.service.extractEPUBCover(ctx, book, pkg), "open EPUB archive")
+	assert.ErrorContains(t, h.service.ExtractEPUBCover(ctx, book, pkg), "open EPUB archive")
 }

@@ -1,4 +1,4 @@
-package books
+package books_test
 
 import (
 	"os"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
 )
 
@@ -20,7 +21,7 @@ type harness struct {
 	root    string
 	dataDir string
 	store   *library.Store
-	service *Service
+	service *books.Service
 }
 
 func newHarness(t *testing.T) *harness {
@@ -31,7 +32,7 @@ func newHarness(t *testing.T) *harness {
 	store := library.New(filepath.Join(dataDir, "library.sqlite3"))
 	require.NoError(t, store.Connect())
 	t.Cleanup(func() { _ = store.Close() })
-	return &harness{t: t, root: root, dataDir: dataDir, store: store, service: New(store, dataDir)}
+	return &harness{t: t, root: root, dataDir: dataDir, store: store, service: books.New(store, dataDir)}
 }
 
 func pdfSegment(pageNumber int, text string) library.BookSegment {
@@ -44,7 +45,7 @@ func (h *harness) writePDF(name, body string) string {
 	return path
 }
 
-func (h *harness) importBook(path string) OpenedBook {
+func (h *harness) importBook(path string) books.OpenedBook {
 	h.t.Helper()
 	opened, err := h.service.Import(h.t.Context(), path)
 	require.NoError(h.t, err)
@@ -64,7 +65,7 @@ func TestImportPDFRecordsBook(t *testing.T) {
 	opened := h.importBook(path)
 	assert.Equal(t, "sample.pdf", opened.Book.FileName)
 	assert.Equal(t, "sample", opened.Book.Display())
-	assert.Equal(t, BookFormatPDF, opened.Book.Format)
+	assert.Equal(t, books.BookFormatPDF, opened.Book.Format)
 	assert.Equal(t, filepath.Join(h.dataDir, "books", opened.Book.ID, "sample.pdf"), opened.Book.SourcePath)
 	assert.FileExists(t, opened.Book.SourcePath)
 }
@@ -102,9 +103,9 @@ func TestImportingTheSameFileAgainKeepsOneEntryAndCopy(t *testing.T) {
 func TestListMovesBooksAddedBeforeCopyingIntoTheLibrary(t *testing.T) {
 	h := newHarness(t)
 	path := h.writePDF("Legacy.pdf", "%PDF-1.7\nlegacy")
-	inspection, _, err := inspectBook(path)
+	inspection, _, err := books.InspectBook(path)
 	require.NoError(t, err)
-	legacy, err := h.store.Import(t.Context(), "legacy", path, inspection.FileHash, BookFormatPDF, inspection.SizeBytes, time.Now())
+	legacy, err := h.store.Import(t.Context(), "legacy", path, inspection.FileHash, books.BookFormatPDF, inspection.SizeBytes, time.Now())
 	require.NoError(t, err)
 	require.NoError(t, h.store.SaveReadingPosition(t.Context(), legacy.ID, 4, 9, "", time.Now()))
 
@@ -125,13 +126,13 @@ func TestListMovesBooksAddedBeforeCopyingIntoTheLibrary(t *testing.T) {
 func TestImportPDFRejectsInvalidHeader(t *testing.T) {
 	h := newHarness(t)
 	_, err := h.service.Import(t.Context(), h.writePDF("invalid.pdf", "not a pdf"))
-	assert.ErrorIs(t, err, ErrInvalidPDF)
+	assert.ErrorIs(t, err, books.ErrInvalidPDF)
 }
 
 func TestImportRejectsUnsupportedFormat(t *testing.T) {
 	h := newHarness(t)
 	_, err := h.service.Import(t.Context(), h.writePDF("notes.txt", "plain text"))
-	assert.ErrorIs(t, err, ErrUnsupportedBookFormat)
+	assert.ErrorIs(t, err, books.ErrUnsupportedBookFormat)
 }
 
 func TestLibraryPersistsBooksCoverAndReadingPosition(t *testing.T) {
@@ -143,7 +144,7 @@ func TestLibraryPersistsBooksCoverAndReadingPosition(t *testing.T) {
 
 	store := library.New(filepath.Join(dataDir, "library.sqlite3"))
 	require.NoError(t, store.Connect())
-	service := New(store, dataDir)
+	service := books.New(store, dataDir)
 
 	opened, err := service.Import(t.Context(), path)
 	require.NoError(t, err)
@@ -156,7 +157,7 @@ func TestLibraryPersistsBooksCoverAndReadingPosition(t *testing.T) {
 	store = library.New(filepath.Join(dataDir, "library.sqlite3"))
 	require.NoError(t, store.Connect())
 	t.Cleanup(func() { _ = store.Close() })
-	service = New(store, dataDir)
+	service = books.New(store, dataDir)
 
 	entries, err := service.List(t.Context())
 	require.NoError(t, err)
@@ -205,7 +206,7 @@ func TestOpenReportsMissingSource(t *testing.T) {
 	require.Len(t, entries, 1)
 	assert.False(t, entries[0].Available)
 	_, err = h.service.Open(t.Context(), opened.Book.ID)
-	assert.ErrorIs(t, err, ErrSourceMissing)
+	assert.ErrorIs(t, err, books.ErrSourceMissing)
 }
 
 func TestRemoveDeletesRecordCoverAndCopyButKeepsSourcePDF(t *testing.T) {
@@ -251,8 +252,8 @@ func TestRenameUpdatesDisplayedTitleWithoutTouchingFileName(t *testing.T) {
 func TestSaveCoverRejectsInvalidContent(t *testing.T) {
 	h := newHarness(t)
 	opened := h.importBook(h.writePDF("Cover.pdf", "%PDF-1.7\nfixture"))
-	assert.ErrorIs(t, h.service.SaveCover(t.Context(), opened.Book.ID, []byte("not a png")), ErrInvalidCover)
-	assert.ErrorIs(t, h.service.SaveCover(t.Context(), opened.Book.ID, make([]byte, MaxCoverBytes+1)), ErrInvalidCover)
+	assert.ErrorIs(t, h.service.SaveCover(t.Context(), opened.Book.ID, []byte("not a png")), books.ErrInvalidCover)
+	assert.ErrorIs(t, h.service.SaveCover(t.Context(), opened.Book.ID, make([]byte, books.MaxCoverBytes+1)), books.ErrInvalidCover)
 	assert.Error(t, h.service.SaveCover(t.Context(), "missing", pngCover))
 }
 
@@ -334,7 +335,7 @@ func TestSearchesLibraryAcrossBooks(t *testing.T) {
 func TestImportsEPUBAndIndexesSpine(t *testing.T) {
 	h := newHarness(t)
 	opened := h.importBook(newSampleEPUB(t))
-	assert.Equal(t, BookFormatEPUB, opened.Book.Format)
+	assert.Equal(t, books.BookFormatEPUB, opened.Book.Format)
 	assert.Len(t, opened.Spine, 3)
 	assert.Equal(t, 3, opened.IndexedSegments)
 
@@ -347,7 +348,7 @@ func TestImportsEPUBAndIndexesSpine(t *testing.T) {
 	entries, err := h.service.List(t.Context())
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
-	assert.Equal(t, BookFormatEPUB, entries[0].Format)
+	assert.Equal(t, books.BookFormatEPUB, entries[0].Format)
 	assert.Equal(t, "ready", entries[0].CoverThumbnailStatus)
 
 	covers, err := filepath.Glob(filepath.Join(h.dataDir, "covers", opened.Book.ID+"-*.png"))
@@ -362,7 +363,7 @@ func TestImportRejectsDRMProtectedEPUB(t *testing.T) {
 	})
 
 	_, err := h.service.Import(t.Context(), path)
-	assert.ErrorIs(t, err, ErrEPUBDRMProtected)
+	assert.ErrorIs(t, err, books.ErrEPUBDRMProtected)
 }
 
 func TestPersistsPageBookmarks(t *testing.T) {
@@ -495,7 +496,7 @@ func TestRelinkRejectsFormatMismatch(t *testing.T) {
 	opened := h.importBook(h.writePDF("Relink.pdf", "%PDF-1.7\nfixture"))
 
 	_, err := h.service.Relink(t.Context(), opened.Book.ID, newSampleEPUB(t))
-	assert.ErrorIs(t, err, ErrFormatMismatch)
+	assert.ErrorIs(t, err, books.ErrFormatMismatch)
 
 	moved := h.writePDF("Moved Relink.pdf", "%PDF-1.7\nfixture")
 	relinked, err := h.service.Relink(t.Context(), opened.Book.ID, moved)

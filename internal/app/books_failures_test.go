@@ -1,4 +1,4 @@
-package app
+package app_test
 
 import (
 	"os"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ktsu2i/glint/internal/app"
 	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
 )
@@ -20,7 +21,7 @@ func TestBookMethodsReportMissingRecords(t *testing.T) {
 	removed, err := s.RemoveBook("missing")
 	assert.False(t, removed)
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
-	_, err = s.AddBookmark("missing", BookmarkInput{})
+	_, err = s.AddBookmark("missing", app.BookmarkInput{})
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
 	_, err = s.ListBookmarks("missing")
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
@@ -41,19 +42,19 @@ func TestBookHandlersTranslateInvalidLocationsAndIndexData(t *testing.T) {
 	h := newHarness(t)
 	book := h.importPDF("Guide.pdf")
 	s := h.service
-	location := BookmarkLocation{PDF: &PDFBookmarkLocation{Page: 1}}
-	saved, err := s.AddBookmark(book.ID, BookmarkInput{Location: location, PageCount: 2})
+	location := app.BookmarkLocation{PDF: &app.PDFBookmarkLocation{Page: 1}}
+	saved, err := s.AddBookmark(book.ID, app.BookmarkInput{Location: location, PageCount: 2})
 	require.NoError(t, err)
 	assert.Equal(t, location, saved.Location)
-	assert.Equal(t, BookmarkLocation{}, toBookmarkLocation(nil))
-	assert.Equal(t, HighlightLocation{}, toHighlightLocation(nil))
+	assert.Equal(t, app.BookmarkLocation{}, app.ToBookmarkLocation(nil))
+	assert.Equal(t, app.HighlightLocation{}, app.ToHighlightLocation(nil))
 
-	assert.EqualError(t, s.RemoveBookmark(book.ID, BookmarkLocation{}), "The bookmark is invalid.")
+	assert.EqualError(t, s.RemoveBookmark(book.ID, app.BookmarkLocation{}), "The bookmark is invalid.")
 	_, err = s.SaveBookSegments(book.ID, nil, 2)
 	assert.EqualError(t, err, "The book index data is invalid.")
 	assert.ErrorContains(t, s.SaveBookCover(book.ID, "data:image/png;base64,"+strings.Repeat("A", 4*books.MaxCoverBytes/3+4)), "too large")
 
-	s.ctx = nil
+	s.ClearContext()
 	require.NoError(t, s.MarkBookCoverFailed(book.ID))
 	listed, err := s.ListBooks()
 	require.NoError(t, err)
@@ -104,7 +105,7 @@ func TestCoverContentTypes(t *testing.T) {
 		"cover.svg":  "image/svg+xml",
 		"cover.png":  "image/png",
 	} {
-		assert.Equal(t, want, coverContentType(name))
+		assert.Equal(t, want, app.CoverContentType(name))
 	}
 }
 
@@ -120,7 +121,7 @@ func TestRenameReturnsUpdatedBookSummary(t *testing.T) {
 
 func TestBookErrorsTranslateDRMProtection(t *testing.T) {
 	h := newHarness(t)
-	assert.EqualError(t, h.service.bookError(books.ErrEPUBDRMProtected), "This EPUB is DRM-protected and cannot be opened.")
+	assert.EqualError(t, h.service.BookError(books.ErrEPUBDRMProtected), "This EPUB is DRM-protected and cannot be opened.")
 	h.useJapanese()
-	assert.EqualError(t, h.service.bookError(books.ErrEPUBDRMProtected), "このEPUBはDRM保護されているため開けません。")
+	assert.EqualError(t, h.service.BookError(books.ErrEPUBDRMProtected), "このEPUBはDRM保護されているため開けません。")
 }

@@ -1,4 +1,4 @@
-package sqlite
+package sqlite_test
 
 import (
 	"database/sql"
@@ -9,6 +9,8 @@ import (
 	_ "github.com/glebarez/go-sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/glint/internal/sqlite"
 )
 
 var testMigrations = fstest.MapFS{
@@ -26,13 +28,13 @@ ALTER TABLE notes ADD COLUMN title TEXT NOT NULL DEFAULT '';
 func TestMigrateReportsInvalidMigrations(t *testing.T) {
 	db := openTestDB(t)
 
-	err := Migrate(t.Context(), db, fstest.MapFS{})
+	err := sqlite.Migrate(t.Context(), db, fstest.MapFS{})
 	assert.ErrorContains(t, err, "load migrations:")
 
 	broken := fstest.MapFS{
 		"00001_broken.sql": {Data: []byte("-- +goose Up\nSELECT * FROM missing_table;\n")},
 	}
-	err = Migrate(t.Context(), db, broken)
+	err = sqlite.Migrate(t.Context(), db, broken)
 	assert.ErrorContains(t, err, "apply migrations:")
 	assert.Equal(t, int64(0), appliedVersion(t, db))
 }
@@ -60,9 +62,9 @@ func appliedVersion(t *testing.T, db *sql.DB) int64 {
 
 func TestMigrateAppliesPendingMigrationsOnce(t *testing.T) {
 	db := openTestDB(t)
-	require.NoError(t, Migrate(t.Context(), db, testMigrations))
+	require.NoError(t, sqlite.Migrate(t.Context(), db, testMigrations))
 	exec(t, db, "INSERT INTO notes (body, title) VALUES ('kept', 't')")
-	require.NoError(t, Migrate(t.Context(), db, testMigrations))
+	require.NoError(t, sqlite.Migrate(t.Context(), db, testMigrations))
 
 	assert.Equal(t, int64(2), appliedVersion(t, db))
 	var body string

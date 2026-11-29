@@ -1,4 +1,4 @@
-package app
+package app_test
 
 import (
 	"archive/zip"
@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"github.com/ktsu2i/glint/internal/app"
 	"github.com/ktsu2i/glint/internal/assetserver"
 	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
@@ -31,16 +32,16 @@ type fakeDialogs struct {
 	confirmed     bool
 	confirmErr    error
 	beforeConfirm func()
-	asked         []confirmation
+	asked         []app.Confirmation
 	titles        []string
 }
 
-func (f *fakeDialogs) chooseBookFile(_ context.Context, title string) (string, error) {
+func (f *fakeDialogs) ChooseBookFile(_ context.Context, title string) (string, error) {
 	f.titles = append(f.titles, title)
 	return f.path, nil
 }
 
-func (f *fakeDialogs) confirm(_ context.Context, request confirmation) (bool, error) {
+func (f *fakeDialogs) Confirm(_ context.Context, request app.Confirmation) (bool, error) {
 	f.asked = append(f.asked, request)
 	if f.beforeConfirm != nil {
 		f.beforeConfirm()
@@ -55,7 +56,7 @@ type harness struct {
 	store    *library.Store
 	settings *settings.Manager
 	dialogs  *fakeDialogs
-	service  *BooksService
+	service  *app.BooksService
 }
 
 func newHarness(t *testing.T) *harness {
@@ -68,9 +69,9 @@ func newHarness(t *testing.T) *harness {
 	t.Cleanup(func() { _ = store.Close() })
 	assets := assetserver.New()
 	manager := settings.NewManager(store)
-	service := NewBooksService(books.New(store, dataDir), assets, manager, nil)
+	service := app.NewBooksService(books.New(store, dataDir), assets, manager, nil)
 	dialogs := &fakeDialogs{}
-	service.dialogs = dialogs
+	service.SetDialogs(dialogs)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 	return &harness{t: t, root: root, assets: assets, store: store, settings: manager, dialogs: dialogs, service: service}
 }
@@ -81,7 +82,7 @@ func (h *harness) writePDF(name, body string) string {
 	return path
 }
 
-func (h *harness) importPDF(name string) BookFile {
+func (h *harness) importPDF(name string) app.BookFile {
 	h.t.Helper()
 	h.dialogs.path = h.writePDF(name, "%PDF-1.7\nfixture")
 	book, err := h.service.OpenBookFile()
@@ -128,13 +129,13 @@ func TestOpenBookFileDoesNothingWhenDialogIsCancelled(t *testing.T) {
 }
 
 func TestDialogMethodsRequireStartup(t *testing.T) {
-	service := NewBooksService(nil, nil, nil, nil)
+	service := app.NewBooksService(nil, nil, nil, nil)
 	_, err := service.OpenBookFile()
-	assert.ErrorIs(t, err, errNotReady)
+	assert.ErrorIs(t, err, app.ErrNotReady)
 	_, err = service.RelinkBook("id")
-	assert.ErrorIs(t, err, errNotReady)
+	assert.ErrorIs(t, err, app.ErrNotReady)
 	_, err = service.RemoveBook("id")
-	assert.ErrorIs(t, err, errNotReady)
+	assert.ErrorIs(t, err, app.ErrNotReady)
 }
 
 func TestListBooksServesCoverAndKeepsReadingPosition(t *testing.T) {
@@ -192,8 +193,8 @@ func TestRemoveBookAsksForConfirmationInSavedLanguage(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, removed, "cancelling the dialog keeps the book")
 	require.Len(t, h.dialogs.asked, 1)
-	assert.Equal(t, "削除", h.dialogs.asked[0].accept)
-	assert.Contains(t, h.dialogs.asked[0].message, "「Removable」")
+	assert.Equal(t, "削除", h.dialogs.asked[0].Accept)
+	assert.Contains(t, h.dialogs.asked[0].Message, "「Removable」")
 
 	h.dialogs.confirmed = true
 	removed, err = h.service.RemoveBook(book.ID)
@@ -232,14 +233,14 @@ func TestBookErrorsAreLocalized(t *testing.T) {
 
 	_, err := h.service.RenameBook(book.ID, "   ")
 	assert.EqualError(t, err, "Book names must be between 1 and 200 characters.")
-	_, err = h.service.AddBookmark(book.ID, BookmarkInput{
-		Location: BookmarkLocation{PDF: &PDFBookmarkLocation{Page: 13}}, PageCount: 12,
+	_, err = h.service.AddBookmark(book.ID, app.BookmarkInput{
+		Location: app.BookmarkLocation{PDF: &app.PDFBookmarkLocation{Page: 13}}, PageCount: 12,
 	})
 	assert.EqualError(t, err, "The bookmark is outside this book.")
 	_, err = h.service.SearchBook(book.ID, "   ")
 	assert.EqualError(t, err, "Search terms must be between 1 and 200 characters.")
-	_, err = h.service.AddHighlight(book.ID, HighlightInput{
-		Location: HighlightLocation{PDF: &PDFHighlightLocation{Page: 1}}, PageCount: 2, Color: "yellow", Text: "text",
+	_, err = h.service.AddHighlight(book.ID, app.HighlightInput{
+		Location: app.HighlightLocation{PDF: &app.PDFHighlightLocation{Page: 1}}, PageCount: 2, Color: "yellow", Text: "text",
 	})
 	assert.EqualError(t, err, "The highlight could not be saved. Select up to 10,000 characters.")
 
@@ -258,7 +259,7 @@ func TestSearchAndIndexReturnDTOs(t *testing.T) {
 	h := newHarness(t)
 	book := h.importPDF("Searchable.pdf")
 
-	count, err := h.service.SaveBookSegments(book.ID, []BookSegmentInput{
+	count, err := h.service.SaveBookSegments(book.ID, []app.BookSegmentInput{
 		{Ordinal: 1, Location: "page:1", Text: "Evidence from the first page."},
 		{Ordinal: 2, Location: "page:2", Text: "A retrieval pipeline returns evidence."},
 	}, 3)
@@ -287,10 +288,10 @@ func TestSearchAndIndexReturnDTOs(t *testing.T) {
 func TestHighlightsRoundTripAsDTOs(t *testing.T) {
 	h := newHarness(t)
 	book := h.importPDF("Highlights.pdf")
-	rects := []HighlightRect{{X: 0.12, Y: 0.3, Width: 0.5, Height: 0.025}}
+	rects := []app.HighlightRect{{X: 0.12, Y: 0.3, Width: 0.5, Height: 0.025}}
 
-	location := HighlightLocation{PDF: &PDFHighlightLocation{Page: 2, Rects: rects}}
-	saved, err := h.service.AddHighlight(book.ID, HighlightInput{
+	location := app.HighlightLocation{PDF: &app.PDFHighlightLocation{Page: 2, Rects: rects}}
+	saved, err := h.service.AddHighlight(book.ID, app.HighlightInput{
 		Location: location, PageCount: 5, Color: "pink", Text: "an idea worth keeping",
 	})
 	require.NoError(t, err)
@@ -299,7 +300,7 @@ func TestHighlightsRoundTripAsDTOs(t *testing.T) {
 
 	listed, err := h.service.ListHighlights(book.ID)
 	require.NoError(t, err)
-	assert.Equal(t, []BookHighlight{saved}, listed)
+	assert.Equal(t, []app.BookHighlight{saved}, listed)
 
 	changed, err := h.service.ChangeHighlightColor(book.ID, saved.ID, "green")
 	require.NoError(t, err)
@@ -314,8 +315,8 @@ func TestHighlightsRoundTripAsDTOs(t *testing.T) {
 	assert.Empty(t, listed)
 
 	h.useJapanese()
-	_, err = h.service.AddHighlight(book.ID, HighlightInput{
-		Location: HighlightLocation{PDF: &PDFHighlightLocation{Page: 1}}, PageCount: 5, Color: "pink", Text: "x",
+	_, err = h.service.AddHighlight(book.ID, app.HighlightInput{
+		Location: app.HighlightLocation{PDF: &app.PDFHighlightLocation{Page: 1}}, PageCount: 5, Color: "pink", Text: "x",
 	})
 	assert.EqualError(t, err, "ハイライトを保存できませんでした。10,000文字以内で選択してください。")
 }
@@ -327,8 +328,8 @@ func TestEPUBHighlightsRoundTripAsDTOs(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "epub", book.Format)
 
-	location := HighlightLocation{EPUB: &EPUBHighlightLocation{Section: 1, CFI: "epubcfi(/6/2!/4/10,/1:0,/1:9)"}}
-	saved, err := h.service.AddHighlight(book.ID, HighlightInput{
+	location := app.HighlightLocation{EPUB: &app.EPUBHighlightLocation{Section: 1, CFI: "epubcfi(/6/2!/4/10,/1:0,/1:9)"}}
+	saved, err := h.service.AddHighlight(book.ID, app.HighlightInput{
 		Location: location, PageCount: 1, Color: "yellow", Text: "Paragraph",
 	})
 	require.NoError(t, err)
@@ -336,10 +337,10 @@ func TestEPUBHighlightsRoundTripAsDTOs(t *testing.T) {
 
 	listed, err := h.service.ListHighlights(book.ID)
 	require.NoError(t, err)
-	assert.Equal(t, []BookHighlight{saved}, listed)
+	assert.Equal(t, []app.BookHighlight{saved}, listed)
 
-	location.PDF = &PDFHighlightLocation{Page: 1, Rects: []HighlightRect{{X: 0.1, Y: 0.1, Width: 0.2, Height: 0.02}}}
-	_, err = h.service.AddHighlight(book.ID, HighlightInput{
+	location.PDF = &app.PDFHighlightLocation{Page: 1, Rects: []app.HighlightRect{{X: 0.1, Y: 0.1, Width: 0.2, Height: 0.02}}}
+	_, err = h.service.AddHighlight(book.ID, app.HighlightInput{
 		Location: location, PageCount: 1, Color: "yellow", Text: "Paragraph",
 	})
 	require.Error(t, err, "a location names exactly one format")
@@ -351,16 +352,16 @@ func TestBookmarksRoundTripAsDTOs(t *testing.T) {
 	book, err := h.service.OpenBookFile()
 	require.NoError(t, err)
 
-	location := BookmarkLocation{EPUB: &EPUBBookmarkLocation{Section: 1, CFI: "epubcfi(/6/2!/4/10/1:0)", Progress: 0.4}}
-	saved, err := h.service.AddBookmark(book.ID, BookmarkInput{Location: location, PageCount: 1})
+	location := app.BookmarkLocation{EPUB: &app.EPUBBookmarkLocation{Section: 1, CFI: "epubcfi(/6/2!/4/10/1:0)", Progress: 0.4}}
+	saved, err := h.service.AddBookmark(book.ID, app.BookmarkInput{Location: location, PageCount: 1})
 	require.NoError(t, err)
 	assert.Equal(t, location, saved.Location)
 
 	listed, err := h.service.ListBookmarks(book.ID)
 	require.NoError(t, err)
-	assert.Equal(t, []BookBookmark{saved}, listed)
+	assert.Equal(t, []app.BookBookmark{saved}, listed)
 
-	_, err = h.service.AddBookmark(book.ID, BookmarkInput{PageCount: 1})
+	_, err = h.service.AddBookmark(book.ID, app.BookmarkInput{PageCount: 1})
 	assert.EqualError(t, err, "The bookmark is outside this book.", "a bookmark needs a location")
 
 	require.NoError(t, h.service.RemoveBookmark(book.ID, location))
@@ -404,9 +405,9 @@ func TestOpenBookRestoresPageLayout(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "spread", opened.PageLayout)
 
-	settingsService := NewSettingsService(h.settings, nil)
+	settingsService := app.NewSettingsService(h.settings, nil)
 	require.NoError(t, settingsService.ServiceStartup(t.Context(), application.ServiceOptions{}))
-	_, err = settingsService.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "single"})
+	_, err = settingsService.SavePageLayoutSettings(app.PageLayoutSettings{DefaultLayout: "single"})
 	require.NoError(t, err)
 	opened, err = h.service.OpenBook(book.ID)
 	require.NoError(t, err)

@@ -1,4 +1,4 @@
-package main
+package main_test
 
 import (
 	"errors"
@@ -10,6 +10,8 @@ import (
 	"github.com/mxschmitt/playwright-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	verify "github.com/ktsu2i/glint/cmd/verify"
 )
 
 type browserActions struct {
@@ -188,7 +190,7 @@ func TestBrowserCommands(t *testing.T) {
 	} {
 		t.Run(test.command, func(t *testing.T) {
 			h, actions := actionHost()
-			output, err := h.run(t.Context(), test.command, test.args)
+			output, err := h.Run(t.Context(), test.command, test.args)
 			require.NoError(t, err)
 			assert.Equal(t, test.output, output)
 			assert.Equal(t, test.calls, actions.calls)
@@ -196,17 +198,17 @@ func TestBrowserCommands(t *testing.T) {
 	}
 
 	h, _ := actionHost()
-	h.console.add("[warning] first")
-	h.console.add("[pageerror] second")
-	output, err := h.run(t.Context(), "console", nil)
+	h.AddConsole("[warning] first")
+	h.AddConsole("[pageerror] second")
+	output, err := h.Run(t.Context(), "console", nil)
 	require.NoError(t, err)
 	assert.Equal(t, "[warning] first\n[pageerror] second", output)
-	output, err = h.run(t.Context(), "console", nil)
+	output, err = h.Run(t.Context(), "console", nil)
 	require.NoError(t, err)
 	assert.Equal(t, "(no console messages)", output)
 }
 
-func actionHost() (*host, *browserActions) {
+func actionHost() (*verify.Host, *browserActions) {
 	actions := &browserActions{
 		url: "http://localhost/start", value: "selected",
 		rect: &playwright.Rect{X: 10, Y: 20, Width: 40, Height: 20},
@@ -214,7 +216,7 @@ func actionHost() (*host, *browserActions) {
 	main := &testFrame{a: actions, url: actions.url}
 	actions.main = main
 	actions.frames = []playwright.Frame{main, &testFrame{a: actions, url: "blob:http://localhost/chapter"}}
-	return &host{page: testPage{a: actions}, appURL: "http://localhost"}, actions
+	return verify.NewHost(verify.Paths{}, 0, "http://localhost", testPage{a: actions}), actions
 }
 
 func TestBrowserCommandsReportActionFailures(t *testing.T) {
@@ -237,7 +239,7 @@ func TestBrowserCommandsReportActionFailures(t *testing.T) {
 		t.Run(test.command+"/"+test.fail, func(t *testing.T) {
 			h, actions := actionHost()
 			actions.fail = test.fail
-			_, err := h.run(t.Context(), test.command, test.args)
+			_, err := h.Run(t.Context(), test.command, test.args)
 			assert.ErrorIs(t, err, errBrowserAction)
 		})
 	}
@@ -256,20 +258,20 @@ func TestBrowserCommandsValidateInputs(t *testing.T) {
 		{"color-scheme", nil, "usage: color-scheme"},
 		{"wrong", nil, "unknown command"},
 	} {
-		_, err := h.run(t.Context(), test.command, test.args)
+		_, err := h.Run(t.Context(), test.command, test.args)
 		assert.ErrorContains(t, err, test.want)
 	}
 
 	actions.rect = nil
-	_, err := h.run(t.Context(), "mouse-click", []string{"p"})
+	_, err := h.Run(t.Context(), "mouse-click", []string{"p"})
 	assert.ErrorContains(t, err, "has no box")
 	actions.value = make(chan int)
-	_, err = h.run(t.Context(), "eval", []string{"something"})
+	_, err = h.Run(t.Context(), "eval", []string{"something"})
 	assert.ErrorContains(t, err, "unsupported type")
 
 	synctest.Test(t, func(t *testing.T) {
 		actions.frames = []playwright.Frame{actions.main, &testFrame{a: actions, url: "about:blank"}}
-		_, err := h.run(t.Context(), "click-css", []string{"--in-book", "p"})
+		_, err := h.Run(t.Context(), "click-css", []string{"--in-book", "p"})
 		assert.ErrorContains(t, err, "no EPUB section is open")
 		assert.ErrorContains(t, err, "about:blank")
 	})

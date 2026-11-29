@@ -79,12 +79,33 @@ linters:
               desc: go tool verify drives the app from outside and must not import its packages
             - pkg: github.com/wailsapp/wails
               desc: go tool verify drives the app from outside and must not import Wails
-        leaf-packages:
+        leaf-assetserver:
           list-mode: lax
           files:
             - "**/internal/assetserver/**"
+          allow:
+            # External tests (package assetserver_test) import the package itself.
+            - github.com/ktsu2i/glint/internal/assetserver
+          deny:
+            - pkg: github.com/ktsu2i/glint/internal
+              desc: platform adapters and infrastructure must not import other internal packages
+        leaf-sqlite:
+          list-mode: lax
+          files:
             - "**/internal/sqlite/**"
+          allow:
+            # External tests (package sqlite_test) import the package itself.
+            - github.com/ktsu2i/glint/internal/sqlite
+          deny:
+            - pkg: github.com/ktsu2i/glint/internal
+              desc: platform adapters and infrastructure must not import other internal packages
+        leaf-update:
+          list-mode: lax
+          files:
             - "**/internal/update/**"
+          allow:
+            # External tests (package update_test) import the package itself.
+            - github.com/ktsu2i/glint/internal/update
           deny:
             - pkg: github.com/ktsu2i/glint/internal
               desc: platform adapters and infrastructure must not import other internal packages

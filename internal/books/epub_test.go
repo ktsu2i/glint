@@ -1,4 +1,4 @@
-package books
+package books_test
 
 import (
 	"archive/zip"
@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/glint/internal/books"
 )
 
 const sampleOPF = `<?xml version="1.0" encoding="UTF-8"?>
@@ -85,12 +87,12 @@ func pngFixture() []byte {
 
 func TestInspectEPUBParsesMetadataAndSpine(t *testing.T) {
 	path := newSampleEPUB(t)
-	inspection, pkg, err := inspectEPUB(path)
+	inspection, pkg, err := books.InspectEPUB(path)
 	require.NoError(t, err)
 	require.NotNil(t, inspection.Metadata)
 	require.NotNil(t, pkg)
 
-	assert.Equal(t, BookFormatEPUB, inspection.Format)
+	assert.Equal(t, books.BookFormatEPUB, inspection.Format)
 	assert.NotEmpty(t, inspection.FileHash)
 	assert.Positive(t, inspection.SizeBytes)
 	assert.False(t, inspection.Metadata.HasEncryption)
@@ -106,7 +108,7 @@ func TestInspectEPUBDetectsEncryption(t *testing.T) {
 	path := newSampleEPUB(t, func(files map[string]string) {
 		files["META-INF/encryption.xml"] = "<encryption xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"></encryption>"
 	})
-	inspection, _, err := inspectEPUB(path)
+	inspection, _, err := books.InspectEPUB(path)
 	require.NoError(t, err)
 	require.NotNil(t, inspection.Metadata)
 	assert.True(t, inspection.Metadata.HasEncryption)
@@ -116,27 +118,27 @@ func TestInspectBookRejectsDRMProtectedEPUB(t *testing.T) {
 	path := newSampleEPUB(t, func(files map[string]string) {
 		files["META-INF/encryption.xml"] = "<encryption xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"></encryption>"
 	})
-	_, _, err := inspectBook(path)
-	assert.ErrorIs(t, err, ErrEPUBDRMProtected)
+	_, _, err := books.InspectBook(path)
+	assert.ErrorIs(t, err, books.ErrEPUBDRMProtected)
 }
 
 func TestInspectBookRejectsUnknownExtensions(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "notes.txt")
 	require.NoError(t, os.WriteFile(path, []byte("hello"), 0o600))
-	_, _, err := inspectBook(path)
-	assert.ErrorIs(t, err, ErrUnsupportedBookFormat)
+	_, _, err := books.InspectBook(path)
+	assert.ErrorIs(t, err, books.ErrUnsupportedBookFormat)
 }
 
 func TestExtractSpineItemTextStripsScriptsAndKeepsHeadings(t *testing.T) {
 	path := newSampleEPUB(t)
-	_, pkg, err := inspectEPUB(path)
+	_, pkg, err := books.InspectEPUB(path)
 	require.NoError(t, err)
 
 	reader, err := zip.OpenReader(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close() })
-	content, err := pkg.extractSpineItemText(&reader.Reader, pkg.Spine[0])
+	content, err := pkg.ExtractSpineItemText(&reader.Reader, pkg.Spine[0])
 	require.NoError(t, err)
 	assert.Contains(t, content.Text, "Chapter One")
 	assert.Contains(t, content.Text, "Hello evidence")
@@ -164,7 +166,7 @@ func TestXHTMLHeadingUsesFirstNonEmptySectionHeading(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			content, err := xhtmlToPlainText(strings.NewReader("<html><body>" + tc.body + "</body></html>"))
+			content, err := books.XhtmlToPlainText(strings.NewReader("<html><body>" + tc.body + "</body></html>"))
 			require.NoError(t, err)
 			assert.Equal(t, tc.heading, content.Heading)
 		})
@@ -172,28 +174,28 @@ func TestXHTMLHeadingUsesFirstNonEmptySectionHeading(t *testing.T) {
 }
 
 func TestExtractSpineItemTextTruncatesOversizedSection(t *testing.T) {
-	large := strings.Repeat("a", maxBookPageTextBytes+1024)
+	large := strings.Repeat("a", books.MaxBookPageTextBytes+1024)
 	path := newSampleEPUB(t, func(files map[string]string) {
 		files["OEBPS/text/chapter1.xhtml"] = "<html><body><p>" + large + "</p></body></html>"
 	})
-	_, pkg, err := inspectEPUB(path)
+	_, pkg, err := books.InspectEPUB(path)
 	require.NoError(t, err)
 	reader, err := zip.OpenReader(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close() })
-	content, err := pkg.extractSpineItemText(&reader.Reader, pkg.Spine[0])
+	content, err := pkg.ExtractSpineItemText(&reader.Reader, pkg.Spine[0])
 	require.NoError(t, err)
-	assert.LessOrEqual(t, len(content.Text), maxBookPageTextBytes)
+	assert.LessOrEqual(t, len(content.Text), books.MaxBookPageTextBytes)
 }
 
 func TestExtractCoverReturnsImageBytes(t *testing.T) {
 	path := newSampleEPUB(t)
-	_, pkg, err := inspectEPUB(path)
+	_, pkg, err := books.InspectEPUB(path)
 	require.NoError(t, err)
 	reader, err := zip.OpenReader(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close() })
-	data, mediaType, err := pkg.extractCover(&reader.Reader)
+	data, mediaType, err := pkg.ExtractCover(&reader.Reader)
 	require.NoError(t, err)
 	assert.Equal(t, "image/png", mediaType)
 	assert.True(t, bytes.HasPrefix(data, []byte("\x89PNG")))

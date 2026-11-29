@@ -1,4 +1,4 @@
-package books
+package books_test
 
 import (
 	"database/sql"
@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
 )
 
@@ -42,7 +43,7 @@ func TestBookServiceReportsMissingBooksAndDatabaseFailures(t *testing.T) {
 	_, err = s.Relink(ctx, "missing", path)
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
 	_, err = s.Relink(ctx, "missing", "invalid.txt")
-	assert.ErrorIs(t, err, ErrUnsupportedBookFormat)
+	assert.ErrorIs(t, err, books.ErrUnsupportedBookFormat)
 	_, err = s.AddBookmark(ctx, "missing", library.NewBookmark{})
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
 	_, err = s.AddHighlight(ctx, "missing", library.NewHighlight{})
@@ -70,7 +71,7 @@ func TestImportRemovesCopiesAfterFailedDatabaseWrite(t *testing.T) {
 
 	_, err := h.service.Import(ctx, path)
 	assert.ErrorContains(t, err, "import_failure")
-	files, err := os.ReadDir(h.service.booksDirectory())
+	files, err := os.ReadDir(h.service.BooksDirectory())
 	require.NoError(t, err)
 	assert.Empty(t, files)
 	h.execSQL("DROP TRIGGER import_failure")
@@ -79,14 +80,14 @@ func TestImportRemovesCopiesAfterFailedDatabaseWrite(t *testing.T) {
 	h.rejectWrite("import_failure", "INSERT", "books")
 	_, err = h.service.Import(ctx, h.writePDF("Renamed.pdf", content))
 	assert.ErrorContains(t, err, "import_failure")
-	assert.NoFileExists(t, filepath.Join(h.service.bookDirectory(original.ID), "Renamed.pdf"))
+	assert.NoFileExists(t, filepath.Join(h.service.BookDirectory(original.ID), "Renamed.pdf"))
 	_, err = h.service.Import(ctx, path)
 	assert.ErrorContains(t, err, "import_failure")
 	assert.FileExists(t, original.SourcePath)
 
 	h.execSQL("DROP TRIGGER import_failure")
-	require.NoError(t, os.RemoveAll(h.service.booksDirectory()))
-	require.NoError(t, os.WriteFile(h.service.booksDirectory(), nil, 0o600))
+	require.NoError(t, os.RemoveAll(h.service.BooksDirectory()))
+	require.NoError(t, os.WriteFile(h.service.BooksDirectory(), nil, 0o600))
 	_, err = h.service.Import(ctx, path)
 	assert.ErrorContains(t, err, "create book directory")
 	_, err = h.service.Relink(ctx, original.ID, path)
@@ -163,20 +164,20 @@ func TestOpenHandlesMissingCoverAndInvalidReplacement(t *testing.T) {
 
 	require.NoError(t, os.WriteFile(book.SourcePath, []byte("invalid PDF"), 0o600))
 	_, err = h.service.Open(ctx, book.ID)
-	assert.ErrorIs(t, err, ErrInvalidPDF)
+	assert.ErrorIs(t, err, books.ErrInvalidPDF)
 
-	_, _, err = h.service.refreshSource(ctx, library.Book{SourcePath: filepath.Join(h.root, "missing.pdf")})
+	_, _, err = h.service.RefreshSource(ctx, library.Book{SourcePath: filepath.Join(h.root, "missing.pdf")})
 	assert.ErrorIs(t, err, os.ErrNotExist)
 
 	epub := newSampleEPUB(t)
-	_, _, err = h.service.refreshSource(ctx, library.Book{SourcePath: epub, Format: BookFormatPDF})
-	assert.ErrorIs(t, err, ErrFormatMismatch)
+	_, _, err = h.service.RefreshSource(ctx, library.Book{SourcePath: epub, Format: books.BookFormatPDF})
+	assert.ErrorIs(t, err, books.ErrFormatMismatch)
 
 	broken := newSampleEPUB(t, func(files map[string]string) { delete(files, "META-INF/container.xml") })
 	info, err := os.Stat(broken)
 	require.NoError(t, err)
-	_, _, err = h.service.refreshSource(ctx, library.Book{
-		SourcePath: broken, Format: BookFormatEPUB, SizeBytes: info.Size(),
+	_, _, err = h.service.RefreshSource(ctx, library.Book{
+		SourcePath: broken, Format: books.BookFormatEPUB, SizeBytes: info.Size(),
 		SourceModTime: library.FormatSourceModTime(info.ModTime()),
 	})
 	assert.ErrorContains(t, err, "container.xml")
@@ -186,23 +187,23 @@ func TestLegacySourceAdoptionHandlesCopyAndDatabaseFailures(t *testing.T) {
 	h := newHarness(t)
 	ctx := t.Context()
 	path := h.writePDF("Legacy.pdf", "%PDF-1.7\nfixture")
-	book, err := h.store.Import(ctx, "legacy", path, "hash", BookFormatPDF, 10, time.Now())
+	book, err := h.store.Import(ctx, "legacy", path, "hash", books.BookFormatPDF, 10, time.Now())
 	require.NoError(t, err)
 
-	require.NoError(t, os.WriteFile(h.service.booksDirectory(), nil, 0o600))
+	require.NoError(t, os.WriteFile(h.service.BooksDirectory(), nil, 0o600))
 	entries, err := h.service.List(ctx)
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
 	assert.Equal(t, path, entries[0].SourcePath)
 	assert.True(t, entries[0].Available)
-	require.NoError(t, os.Remove(h.service.booksDirectory()))
+	require.NoError(t, os.Remove(h.service.BooksDirectory()))
 
 	h.rejectWrite("relink_failure", "UPDATE OF source_path", "books")
 	_, err = h.service.List(ctx)
 	assert.ErrorContains(t, err, "relink_failure")
 	_, err = h.service.Open(ctx, book.ID)
 	assert.ErrorContains(t, err, "relink_failure")
-	assert.NoFileExists(t, filepath.Join(h.service.bookDirectory(book.ID), book.FileName))
+	assert.NoFileExists(t, filepath.Join(h.service.BookDirectory(book.ID), book.FileName))
 }
 
 func TestEPUBIndexBatchesAndUnavailableSections(t *testing.T) {
@@ -213,25 +214,25 @@ func TestEPUBIndexBatchesAndUnavailableSections(t *testing.T) {
 		files["OEBPS/content.opf"] = strings.Replace(
 			files["OEBPS/content.opf"],
 			`<itemref idref="chap3"/>`,
-			strings.Repeat(`<itemref idref="chap3"/>`, epubIndexBatchSize),
+			strings.Repeat(`<itemref idref="chap3"/>`, books.EpubIndexBatchSize),
 			1,
 		)
 	})
 	book := h.importBook(path)
-	assert.Equal(t, epubIndexBatchSize+2, book.IndexedSegments)
-	assert.Equal(t, epubIndexBatchSize+3, book.NextSegment)
-	pkg, err := loadEPUBPackage(path)
+	assert.Equal(t, books.EpubIndexBatchSize+2, book.IndexedSegments)
+	assert.Equal(t, books.EpubIndexBatchSize+3, book.NextSegment)
+	pkg, err := books.LoadEPUBPackage(path)
 	require.NoError(t, err)
-	require.NoError(t, h.service.indexEPUBSpine(ctx, book.Book, &epubPackage{}))
+	require.NoError(t, h.service.IndexEPUBSpine(ctx, book.Book, &books.EpubPackage{}))
 
 	missing := book.Book
 	missing.SourcePath = filepath.Join(h.root, "missing.epub")
-	assert.ErrorContains(t, h.service.indexEPUBSpine(ctx, missing, pkg), "open EPUB archive")
-	assert.ErrorContains(t, h.service.extractEPUBCover(ctx, book.Book, &epubPackage{}), "no cover image")
+	assert.ErrorContains(t, h.service.IndexEPUBSpine(ctx, missing, pkg), "open EPUB archive")
+	assert.ErrorContains(t, h.service.ExtractEPUBCover(ctx, book.Book, &books.EpubPackage{}), "no cover image")
 
 	h.rejectWrite("index_failure", "INSERT", "book_segments")
-	assert.ErrorContains(t, h.service.indexEPUBSpine(ctx, book.Book, pkg), "index_failure")
-	assert.ErrorContains(t, h.service.indexEPUBSpine(ctx, book.Book, &epubPackage{
+	assert.ErrorContains(t, h.service.IndexEPUBSpine(ctx, book.Book, pkg), "index_failure")
+	assert.ErrorContains(t, h.service.IndexEPUBSpine(ctx, book.Book, &books.EpubPackage{
 		OPFDirectory: pkg.OPFDirectory, Spine: pkg.Spine[:1],
 	}), "index_failure")
 }

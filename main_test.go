@@ -1,4 +1,4 @@
-package main
+package main_test
 
 import (
 	"os"
@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	glint "github.com/ktsu2i/glint"
 	"github.com/ktsu2i/glint/internal/app"
 	"github.com/ktsu2i/glint/internal/library"
 	"github.com/ktsu2i/glint/internal/settings"
@@ -26,16 +27,16 @@ func testConfigDirectory(t *testing.T) string {
 
 func TestResolveDataDirectoryUsesApplicationName(t *testing.T) {
 	base := testConfigDirectory(t)
-	got, err := resolveDataDirectory()
+	got, err := glint.ResolveDataDirectory()
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(base, dataDirectoryName), got)
+	assert.Equal(t, filepath.Join(base, glint.DataDirectoryName), got)
 }
 
 func TestRunReportsUnavailableConfigurationDirectory(t *testing.T) {
 	t.Setenv("HOME", "")
 	t.Setenv("XDG_CONFIG_HOME", "")
 	var reported []any
-	runMain(func(args ...any) { reported = args })
+	glint.RunMain(func(args ...any) { reported = args })
 	require.Len(t, reported, 1)
 	err, ok := reported[0].(error)
 	require.True(t, ok)
@@ -45,8 +46,8 @@ func TestRunReportsUnavailableConfigurationDirectory(t *testing.T) {
 func TestRunReportsDatabaseFailure(t *testing.T) {
 	base := testConfigDirectory(t)
 	require.NoError(t, os.MkdirAll(base, 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(base, dataDirectoryName), nil, 0o600))
-	assert.ErrorContains(t, run(), "create library database directory")
+	require.NoError(t, os.WriteFile(filepath.Join(base, glint.DataDirectoryName), nil, 0o600))
+	assert.ErrorContains(t, glint.Run(), "create library database directory")
 }
 
 func TestShutdownSavesWindowStateAndClosesLibrary(t *testing.T) {
@@ -61,7 +62,7 @@ func TestShutdownSavesWindowStateAndClosesLibrary(t *testing.T) {
 	options := window.Options(ctx, application.WebviewWindowOptions{})
 	assert.Equal(t, expected.Bounds.Width, options.Width)
 
-	saveAndClose(window, store)()
+	glint.SaveAndClose(window, store)()
 	_, err := store.List(ctx)
 	assert.ErrorContains(t, err, "database is closed")
 
@@ -75,5 +76,5 @@ func TestShutdownSavesWindowStateAndClosesLibrary(t *testing.T) {
 }
 
 func TestApplicationStartedCallsUpdater(t *testing.T) {
-	assert.NotPanics(t, func() { startUpdater(nil) })
+	assert.NotPanics(t, func() { glint.StartUpdater(nil) })
 }

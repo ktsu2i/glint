@@ -1,4 +1,4 @@
-package books
+package books_test
 
 import (
 	"archive/zip"
@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/glint/internal/books"
 )
 
 type inspectionFile struct {
@@ -28,50 +30,50 @@ func (f inspectionFile) Stat() (os.FileInfo, error) {
 
 func TestInspectPDFReportsIOFailures(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "missing.pdf")
-	_, _, err := inspectPDF(missing)
+	_, _, err := books.InspectPDF(missing)
 	assert.ErrorIs(t, err, os.ErrNotExist)
 
-	_, _, err = inspectPDFFile(inspectionFile{Reader: strings.NewReader("%P")})
+	_, _, err = books.InspectPDFFile(inspectionFile{Reader: strings.NewReader("%P")})
 	assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
 
 	readErr := errors.New("file read failed")
-	_, _, err = inspectPDFFile(inspectionFile{Reader: io.MultiReader(strings.NewReader("%PDF-"), iotest.ErrReader(readErr))})
+	_, _, err = books.InspectPDFFile(inspectionFile{Reader: io.MultiReader(strings.NewReader("%PDF-"), iotest.ErrReader(readErr))})
 	assert.ErrorIs(t, err, readErr)
 	assert.ErrorContains(t, err, "hash selected PDF")
 
-	_, _, err = inspectPDFFile(inspectionFile{Reader: strings.NewReader("%PDF-"), err: os.ErrClosed})
+	_, _, err = books.InspectPDFFile(inspectionFile{Reader: strings.NewReader("%PDF-"), err: os.ErrClosed})
 	assert.ErrorIs(t, err, os.ErrClosed)
 	assert.ErrorContains(t, err, "inspect selected PDF")
-	assert.False(t, fileExists(""))
+	assert.False(t, books.FileExists(""))
 }
 
 func TestInspectEPUBReportsIOFailures(t *testing.T) {
 	dir := t.TempDir()
-	_, _, err := inspectEPUB(filepath.Join(dir, "missing.epub"))
+	_, _, err := books.InspectEPUB(filepath.Join(dir, "missing.epub"))
 	assert.ErrorIs(t, err, os.ErrNotExist)
-	_, _, err = inspectEPUB(dir)
+	_, _, err = books.InspectEPUB(dir)
 	assert.ErrorContains(t, err, "is a directory")
-	_, _, err = inspectEPUBFile(inspectionFile{err: os.ErrClosed})
+	_, _, err = books.InspectEPUBFile(inspectionFile{err: os.ErrClosed})
 	assert.ErrorIs(t, err, os.ErrClosed)
 
 	path := filepath.Join(dir, "invalid.epub")
 	require.NoError(t, os.WriteFile(path, []byte("invalid archive"), 0o600))
-	_, _, err = inspectBook(path)
+	_, _, err = books.InspectBook(path)
 	assert.ErrorIs(t, err, zip.ErrFormat)
-	_, err = loadEPUBPackage(path)
+	_, err = books.LoadEPUBPackage(path)
 	assert.ErrorIs(t, err, zip.ErrFormat)
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
 	readErr := errors.New("file read failed")
-	_, _, err = inspectEPUBFile(inspectionFile{Reader: iotest.ErrReader(readErr), info: info})
+	_, _, err = books.InspectEPUBFile(inspectionFile{Reader: iotest.ErrReader(readErr), info: info})
 	assert.ErrorIs(t, err, readErr)
 
 	file, err := os.OpenFile(path, os.O_WRONLY, 0)
 	require.NoError(t, err)
-	require.NoError(t, file.Truncate(maxEPUBFileBytes+1))
+	require.NoError(t, file.Truncate(books.MaxEPUBFileBytes+1))
 	require.NoError(t, file.Close())
-	_, _, err = inspectEPUB(path)
+	_, _, err = books.InspectEPUB(path)
 	assert.ErrorContains(t, err, "too large")
 
 }
@@ -92,9 +94,9 @@ func TestEPUBPackageReportsInvalidArchives(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			path := newSampleEPUB(t, test.edit)
-			_, _, err := inspectEPUB(path)
+			_, _, err := books.InspectEPUB(path)
 			assert.ErrorContains(t, err, test.error)
-			_, err = loadEPUBPackage(path)
+			_, err = books.LoadEPUBPackage(path)
 			assert.ErrorContains(t, err, test.error)
 		})
 	}
@@ -105,14 +107,14 @@ func TestInvalidEncryptedPackageIsStillRecognized(t *testing.T) {
 		delete(files, "OEBPS/content.opf")
 		files["META-INF/encryption.xml"] = "<encryption/>"
 	})
-	inspection, pkg, err := inspectEPUB(path)
+	inspection, pkg, err := books.InspectEPUB(path)
 	require.NoError(t, err)
 	assert.Nil(t, pkg)
 	require.NotNil(t, inspection.Metadata)
 	assert.True(t, inspection.Metadata.HasEncryption)
 
-	_, err = loadEPUBPackage(path)
-	assert.ErrorIs(t, err, ErrEPUBDRMProtected)
+	_, err = books.LoadEPUBPackage(path)
+	assert.ErrorIs(t, err, books.ErrEPUBDRMProtected)
 }
 
 func TestEPUBPackageHandlesOptionalAndMissingEntries(t *testing.T) {
@@ -127,7 +129,7 @@ func TestEPUBPackageHandlesOptionalAndMissingEntries(t *testing.T) {
 		files["images/cover.GIF"] = "GIF89a"
 		files["text/chapter1.xhtml"] = "<h1>" + strings.Repeat("見", 400) + "</h1><p>Second<br>line</p>"
 	})
-	_, pkg, err := inspectEPUB(path)
+	_, pkg, err := books.InspectEPUB(path)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Author One"}, pkg.Metadata.Authors)
 	require.Len(t, pkg.Spine, 2)
@@ -135,22 +137,22 @@ func TestEPUBPackageHandlesOptionalAndMissingEntries(t *testing.T) {
 	archive, err := zip.OpenReader(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = archive.Close() })
-	section, err := pkg.extractSpineItemText(&archive.Reader, pkg.Spine[0])
+	section, err := pkg.ExtractSpineItemText(&archive.Reader, pkg.Spine[0])
 	require.NoError(t, err)
 	assert.Equal(t, strings.Repeat("見", 341), section.Heading)
 	assert.Contains(t, section.Text, "Second\nline")
-	_, err = pkg.extractSpineItemText(&archive.Reader, pkg.Spine[1])
+	_, err = pkg.ExtractSpineItemText(&archive.Reader, pkg.Spine[1])
 	assert.ErrorContains(t, err, "not found")
 
-	data, media, err := pkg.extractCover(&archive.Reader)
+	data, media, err := pkg.ExtractCover(&archive.Reader)
 	require.NoError(t, err)
 	assert.Equal(t, "GIF89a", string(data))
 	assert.Equal(t, "image/gif", media)
 	pkg.CoverItemHref = "missing.gif"
-	_, _, err = pkg.extractCover(&archive.Reader)
+	_, _, err = pkg.ExtractCover(&archive.Reader)
 	assert.ErrorContains(t, err, "not found")
 	pkg.CoverItemHref = ""
-	data, media, err = pkg.extractCover(&archive.Reader)
+	data, media, err = pkg.ExtractCover(&archive.Reader)
 	require.NoError(t, err)
 	assert.Empty(t, data)
 	assert.Empty(t, media)
@@ -176,9 +178,9 @@ func TestUnreadableEPUBEntries(t *testing.T) {
 
 	reader, err := zip.NewReader(bytes.NewReader(data.Bytes()), int64(data.Len()))
 	require.NoError(t, err)
-	_, err = readZipFile(reader, "unknown", 1024)
+	_, err = books.ReadZipFile(reader, "unknown", 1024)
 	assert.ErrorIs(t, err, zip.ErrAlgorithm)
-	_, err = (&epubPackage{}).extractSpineItemText(reader, SpineItem{Href: "broken"})
+	_, err = (&books.EpubPackage{}).ExtractSpineItemText(reader, books.SpineItem{Href: "broken"})
 	assert.ErrorContains(t, err, "read EPUB spine item")
 }
 
@@ -197,14 +199,14 @@ func TestEPUBImageTypesAndTextHelpers(t *testing.T) {
 		{"images.ext/cover", "application/octet-stream", ".png"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			assert.Equal(t, test.mime, guessImageMediaType(test.name))
-			assert.Equal(t, test.ext, coverExtension(test.mime, test.name))
+			assert.Equal(t, test.mime, books.GuessImageMediaType(test.name))
+			assert.Equal(t, test.ext, books.CoverExtension(test.mime, test.name))
 		})
 	}
-	assert.Equal(t, "a\nb", normalizeWhitespace("a\r\nb"))
-	assert.Equal(t, "本", truncateUTF8("本", 3))
-	assert.Empty(t, firstNonEmpty([]string{"  "}))
-	href, media := resolveCoverItem(nil, "")
+	assert.Equal(t, "a\nb", books.NormalizeWhitespace("a\r\nb"))
+	assert.Equal(t, "本", books.TruncateUTF8("本", 3))
+	assert.Empty(t, books.FirstNonEmpty([]string{"  "}))
+	href, media := books.ResolveCoverItem(nil, "")
 	assert.Empty(t, href)
 	assert.Empty(t, media)
 }
