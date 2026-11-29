@@ -3,6 +3,7 @@ package library
 import (
 	"database/sql"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +19,7 @@ func pageSegment(pageNumber int, text string) BookSegment {
 	return BookSegment{
 		Ordinal:  pageNumber,
 		Kind:     SegmentKindPage,
-		Location: PageLocation(pageNumber),
+		Location: pageLocation(pageNumber),
 		Text:     text,
 	}
 }
@@ -35,7 +36,7 @@ func execSQL(t *testing.T, db *sql.DB, query string) {
 }
 
 func TestFTSIndexFollowsPageInsertsUpdatesAndDeletes(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -76,7 +77,7 @@ func TestFTSIndexFollowsPageInsertsUpdatesAndDeletes(t *testing.T) {
 }
 
 func TestSearchMatchesJapaneseShortTermsAndCaseInsensitively(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -115,7 +116,7 @@ func TestSearchMatchesJapaneseShortTermsAndCaseInsensitively(t *testing.T) {
 }
 
 func TestSearchTreatsFullWidthAndHalfWidthFormsAlike(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -160,7 +161,7 @@ func TestSearchTreatsFullWidthAndHalfWidthFormsAlike(t *testing.T) {
 }
 
 func TestSearchFoldsNonASCIICaseForShortTerms(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -214,7 +215,7 @@ func TestOpenNormalizesSegmentsSavedBeforeNFKC(t *testing.T) {
                ('book-1', 2, 'page', 'page:2', 'already API', 'now')`)
 	closeDB()
 
-	store, err := Open(path)
+	store, err := openStore(path)
 	require.NoError(t, err)
 	requireFTSInSync(t, store)
 	results, err := store.SearchBookSegments(t.Context(), "book-1", "api", 20)
@@ -226,7 +227,7 @@ func TestOpenNormalizesSegmentsSavedBeforeNFKC(t *testing.T) {
 	assert.Equal(t, segmentTextFormNFKC, form)
 	require.NoError(t, store.Close())
 
-	reopened, err := Open(path)
+	reopened, err := openStore(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = reopened.Close() })
 	requireFTSInSync(t, reopened)
@@ -241,7 +242,7 @@ func migrateOnly(t *testing.T, path string) (*sql.DB, func()) {
 }
 
 func TestSaveBookSegmentsRejectsInvalidSegments(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, time.Now())
@@ -271,7 +272,7 @@ func TestSaveBookSegmentsRejectsInvalidSegments(t *testing.T) {
 }
 
 func TestFirstMissingOrdinalFindsTheEarliestGap(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 
@@ -307,7 +308,7 @@ func TestFirstMissingOrdinalFindsTheEarliestGap(t *testing.T) {
 }
 
 func TestSearchTreatsNULAsATermSeparator(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -324,7 +325,7 @@ func TestSearchTreatsNULAsATermSeparator(t *testing.T) {
 }
 
 func TestSearchLimitsAndRanking(t *testing.T) {
-	store, err := Open(":memory:")
+	store, err := openStore(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	ctx := t.Context()
@@ -380,4 +381,8 @@ func TestSearchExcerptUsesRuneOffsets(t *testing.T) {
 	assert.Equal(t, "…"+strings.Repeat("後", 180), searchExcerpt(text, len(text)))
 	assert.Equal(t, before+"検索"+strings.Repeat("後", 78)+"…", searchExcerpt(text, 0))
 	assert.Equal(t, "spine:0", SpineLocation(0))
+}
+
+func pageLocation(pageNumber int) string {
+	return "page:" + strconv.Itoa(pageNumber)
 }

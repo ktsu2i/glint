@@ -31,7 +31,7 @@ func latestMigrationVersion(t *testing.T) int {
 func TestStorePersistsLibraryAndReadingPosition(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
 	now := time.Date(2026, time.June, 21, 10, 0, 0, 0, time.UTC)
-	store, err := Open(path)
+	store, err := openStore(path)
 	require.NoError(t, err)
 	var version int
 	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT MAX(version_id) FROM goose_db_version").Scan(&version))
@@ -48,7 +48,7 @@ func TestStorePersistsLibraryAndReadingPosition(t *testing.T) {
 	require.NoError(t, store.SaveCover(t.Context(), book.ID, "/tmp/cover.png", now.Add(3*time.Minute)))
 	require.NoError(t, store.Close())
 
-	store, err = Open(path)
+	store, err = openStore(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	books, err := store.List(t.Context())
@@ -65,7 +65,7 @@ func TestStorePersistsLibraryAndReadingPosition(t *testing.T) {
 
 func TestStorePersistsNonSecretAppSettings(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
-	store, err := Open(path)
+	store, err := openStore(path)
 	require.NoError(t, err)
 
 	value, err := store.Setting(t.Context(), "missing")
@@ -74,7 +74,7 @@ func TestStorePersistsNonSecretAppSettings(t *testing.T) {
 	require.NoError(t, store.SaveSetting(t.Context(), "appearance.theme", "dark"))
 	require.NoError(t, store.Close())
 
-	store, err = Open(path)
+	store, err = openStore(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	value, err = store.Setting(t.Context(), "appearance.theme")
@@ -83,7 +83,7 @@ func TestStorePersistsNonSecretAppSettings(t *testing.T) {
 }
 
 func TestStoreDeduplicatesByFileHashAndUpdatesLocation(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -101,7 +101,7 @@ func TestStoreDeduplicatesByFileHashAndUpdatesLocation(t *testing.T) {
 }
 
 func TestStoreRemoveDeletesBookAndReadingState(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -125,7 +125,7 @@ func TestStoreRemoveDeletesBookAndReadingState(t *testing.T) {
 }
 
 func TestStoreSavesAndSearchesBookPages(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -171,7 +171,7 @@ func TestStoreSavesAndSearchesBookPages(t *testing.T) {
 func TestStorePersistsBookPagesAcrossRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
 	now := time.Now()
-	store, err := Open(path)
+	store, err := openStore(path)
 	require.NoError(t, err)
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Persistent Search.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
@@ -181,7 +181,7 @@ func TestStorePersistsBookPagesAcrossRestart(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, store.Close())
 
-	store, err = Open(path)
+	store, err = openStore(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	count, err := store.BookSegmentCount(t.Context(), book.ID)
@@ -194,7 +194,7 @@ func TestStorePersistsBookPagesAcrossRestart(t *testing.T) {
 }
 
 func TestStoreClearsIndexedPagesWhenPDFContentChanges(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -214,7 +214,7 @@ func TestStoreClearsIndexedPagesWhenPDFContentChanges(t *testing.T) {
 }
 
 func TestStoreSearchesLibraryAcrossBooks(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -267,7 +267,7 @@ func TestStoreSearchesLibraryAcrossBooks(t *testing.T) {
 }
 
 func TestStoreValidatesBookPageAndSearchInputs(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, time.Now())
@@ -284,7 +284,7 @@ func TestStoreValidatesBookPageAndSearchInputs(t *testing.T) {
 }
 
 func TestStoreRenamesBookDisplayNameIndependentlyOfFileName(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -315,7 +315,7 @@ func TestStoreRenamesBookDisplayNameIndependentlyOfFileName(t *testing.T) {
 }
 
 func TestStoreValidatesUpdatesAndMissingBooks(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 
@@ -328,7 +328,7 @@ func TestStoreValidatesUpdatesAndMissingBooks(t *testing.T) {
 }
 
 func TestStorePersistsBookFormatAndRejectsUnknownFormat(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -352,11 +352,11 @@ func TestStorePersistsBookFormatAndRejectsUnknownFormat(t *testing.T) {
 
 func TestStoreReopeningAppliesFormatMigrationIdempotently(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
-	store, err := Open(path)
+	store, err := openStore(path)
 	require.NoError(t, err)
 	require.NoError(t, store.Close())
 
-	store, err = Open(path)
+	store, err = openStore(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 
@@ -392,7 +392,7 @@ func TestStoreNewDefersDatabaseCreationUntilConnect(t *testing.T) {
 }
 
 func TestStoreKeepsEPUBPlaceAndBindingDirection(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Date(2026, time.November, 28, 9, 0, 0, 0, time.UTC)
@@ -445,7 +445,7 @@ func TestStoreKeepsEPUBPlaceAndBindingDirection(t *testing.T) {
 }
 
 func TestStoreRecordsSourceStatAndResetsCover(t *testing.T) {
-	store, err := Open(":memory:")
+	store, err := openStore(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	ctx := t.Context()
@@ -463,4 +463,12 @@ func TestStoreRecordsSourceStatAndResetsCover(t *testing.T) {
 	assert.Empty(t, saved.CoverThumbnailPath)
 	assert.EqualValues(t, 20, saved.SizeBytes)
 	assert.Equal(t, "2026-11-29T09:00:01.000000123Z", saved.SourceModTime)
+}
+
+func openStore(path string) (*Store, error) {
+	store := New(path)
+	if err := store.Connect(); err != nil {
+		return nil, err
+	}
+	return store, nil
 }

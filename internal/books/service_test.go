@@ -3,6 +3,7 @@ package books
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -27,14 +28,14 @@ func newHarness(t *testing.T) *harness {
 	root := t.TempDir()
 	dataDir := filepath.Join(root, "data")
 	require.NoError(t, os.MkdirAll(dataDir, 0o700))
-	store, err := library.Open(filepath.Join(dataDir, "library.sqlite3"))
-	require.NoError(t, err)
+	store := library.New(filepath.Join(dataDir, "library.sqlite3"))
+	require.NoError(t, store.Connect())
 	t.Cleanup(func() { _ = store.Close() })
 	return &harness{t: t, root: root, dataDir: dataDir, store: store, service: New(store, dataDir)}
 }
 
 func pdfSegment(pageNumber int, text string) library.BookSegment {
-	return library.BookSegment{Ordinal: pageNumber, Location: library.PageLocation(pageNumber), Text: text}
+	return library.BookSegment{Ordinal: pageNumber, Location: "page:" + strconv.Itoa(pageNumber), Text: text}
 }
 
 func (h *harness) writePDF(name, body string) string {
@@ -140,8 +141,8 @@ func TestLibraryPersistsBooksCoverAndReadingPosition(t *testing.T) {
 	path := filepath.Join(root, "Persistent Guide.pdf")
 	require.NoError(t, os.WriteFile(path, []byte("%PDF-1.7\nfixture"), 0o600))
 
-	store, err := library.Open(filepath.Join(dataDir, "library.sqlite3"))
-	require.NoError(t, err)
+	store := library.New(filepath.Join(dataDir, "library.sqlite3"))
+	require.NoError(t, store.Connect())
 	service := New(store, dataDir)
 
 	opened, err := service.Import(t.Context(), path)
@@ -152,8 +153,8 @@ func TestLibraryPersistsBooksCoverAndReadingPosition(t *testing.T) {
 	require.NoError(t, service.SaveCover(t.Context(), opened.Book.ID, pngCover))
 	require.NoError(t, store.Close())
 
-	store, err = library.Open(filepath.Join(dataDir, "library.sqlite3"))
-	require.NoError(t, err)
+	store = library.New(filepath.Join(dataDir, "library.sqlite3"))
+	require.NoError(t, store.Connect())
 	t.Cleanup(func() { _ = store.Close() })
 	service = New(store, dataDir)
 

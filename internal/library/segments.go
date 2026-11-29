@@ -47,10 +47,6 @@ type BookSegment struct {
 	Text        string
 }
 
-func PageLocation(pageNumber int) string {
-	return "page:" + strconv.Itoa(pageNumber)
-}
-
 func SpineLocation(index int) string {
 	return "spine:" + strconv.Itoa(index)
 }

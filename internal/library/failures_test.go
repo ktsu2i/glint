@@ -15,12 +15,12 @@ func TestOpenReportsDatabaseSetupFailures(t *testing.T) {
 	t.Run("parent is a file", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "blocked")
 		require.NoError(t, os.WriteFile(path, nil, 0o600))
-		store, err := Open(filepath.Join(path, "library.sqlite3"))
+		store, err := openStore(filepath.Join(path, "library.sqlite3"))
 		assert.Nil(t, store)
 		assert.ErrorContains(t, err, "create library database directory")
 	})
 	t.Run("database is a directory", func(t *testing.T) {
-		store, err := Open(t.TempDir())
+		store, err := openStore(t.TempDir())
 		assert.Nil(t, store)
 		assert.ErrorContains(t, err, "apply library pragma")
 	})
@@ -31,7 +31,7 @@ func TestOpenReportsDatabaseSetupFailures(t *testing.T) {
 		execSQL(t, db, "CREATE TABLE books (id TEXT)")
 		require.NoError(t, db.Close())
 
-		store, err := Open(path)
+		store, err := openStore(path)
 		assert.Nil(t, store)
 		assert.ErrorContains(t, err, "apply library migrations")
 	})
@@ -49,7 +49,7 @@ func TestOpenReportsDatabaseSetupFailures(t *testing.T) {
 }
 
 func TestStoreReportsFailedQueries(t *testing.T) {
-	store, err := Open(":memory:")
+	store, err := openStore(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	ctx := t.Context()
@@ -85,7 +85,7 @@ func TestStoreReportsFailedQueries(t *testing.T) {
 }
 
 func TestStoreRollsBackRejectedWrites(t *testing.T) {
-	store, err := Open(":memory:")
+	store, err := openStore(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	ctx := t.Context()
@@ -134,7 +134,7 @@ func TestStoreRollsBackRejectedWrites(t *testing.T) {
 }
 
 func TestStoreReportsAnnotationFailures(t *testing.T) {
-	store, err := Open(":memory:")
+	store, err := openStore(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	ctx := t.Context()
@@ -178,7 +178,7 @@ func TestStoreReportsAnnotationFailures(t *testing.T) {
 }
 
 func TestStoreReportsSearchFailures(t *testing.T) {
-	store, err := Open(":memory:")
+	store, err := openStore(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	ctx := t.Context()
@@ -204,7 +204,7 @@ func TestStoreReportsSearchFailures(t *testing.T) {
 }
 
 func TestNormalizeStoredSegmentsReportsFailures(t *testing.T) {
-	store, err := Open(":memory:")
+	store, err := openStore(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	ctx := t.Context()

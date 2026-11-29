@@ -63,8 +63,8 @@ func newHarness(t *testing.T) *harness {
 	root := t.TempDir()
 	dataDir := filepath.Join(root, "data")
 	require.NoError(t, os.MkdirAll(dataDir, 0o700))
-	store, err := library.Open(filepath.Join(dataDir, "library.sqlite3"))
-	require.NoError(t, err)
+	store := library.New(filepath.Join(dataDir, "library.sqlite3"))
+	require.NoError(t, store.Connect())
 	t.Cleanup(func() { _ = store.Close() })
 	assets := assetserver.New()
 	manager := settings.NewManager(store)
@@ -259,8 +259,8 @@ func TestSearchAndIndexReturnDTOs(t *testing.T) {
 	book := h.importPDF("Searchable.pdf")
 
 	count, err := h.service.SaveBookSegments(book.ID, []BookSegmentInput{
-		{Ordinal: 1, Location: library.PageLocation(1), Text: "Evidence from the first page."},
-		{Ordinal: 2, Location: library.PageLocation(2), Text: "A retrieval pipeline returns evidence."},
+		{Ordinal: 1, Location: "page:1", Text: "Evidence from the first page."},
+		{Ordinal: 2, Location: "page:2", Text: "A retrieval pipeline returns evidence."},
 	}, 3)
 	require.NoError(t, err)
 	assert.Equal(t, 2, count)

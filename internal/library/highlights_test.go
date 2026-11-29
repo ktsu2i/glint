@@ -33,7 +33,7 @@ func withPDF(h *NewHighlight, mutate func(*PDFHighlightLocation)) {
 func TestStorePersistsHighlightsInPageOrderAndDeletesThem(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
 	now := time.Date(2026, 11, 25, 9, 0, 0, 0, time.UTC)
-	store, err := Open(path)
+	store, err := openStore(path)
 	require.NoError(t, err)
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
@@ -50,7 +50,7 @@ func TestStorePersistsHighlightsInPageOrderAndDeletesThem(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, store.Close())
 
-	store, err = Open(path)
+	store, err = openStore(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	highlights, err := store.ListHighlights(t.Context(), book.ID)
@@ -68,7 +68,7 @@ func TestStorePersistsHighlightsInPageOrderAndDeletesThem(t *testing.T) {
 }
 
 func TestStoreValidatesHighlights(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -108,7 +108,7 @@ func TestStoreValidatesHighlights(t *testing.T) {
 }
 
 func TestStoreDeletesHighlightsOnlyFromTheirBook(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -130,7 +130,7 @@ func TestStoreDeletesHighlightsOnlyFromTheirBook(t *testing.T) {
 }
 
 func TestStoreChangesHighlightColor(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -160,7 +160,7 @@ func TestStoreChangesHighlightColor(t *testing.T) {
 func TestStorePersistsEPUBHighlightsByCFI(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
 	now := time.Date(2026, 11, 25, 9, 0, 0, 0, time.UTC)
-	store, err := Open(path)
+	store, err := openStore(path)
 	require.NoError(t, err)
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.epub", "hash-1", "epub", 10, now)
 	require.NoError(t, err)
@@ -173,7 +173,7 @@ func TestStorePersistsEPUBHighlightsByCFI(t *testing.T) {
 	assert.Equal(t, location, saved.Location)
 	require.NoError(t, store.Close())
 
-	store, err = Open(path)
+	store, err = openStore(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	highlights, err := store.ListHighlights(t.Context(), book.ID)
