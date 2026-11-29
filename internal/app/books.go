@@ -113,8 +113,9 @@ func (s *BooksService) RemoveBook(id string) (bool, error) {
 			fmt.Sprintf("Remove “%s” from the library?\nThe source file itself will remain.", book.Display()),
 			fmt.Sprintf("「%s」を本棚から削除しますか？\n元のファイル自体は残ります。", book.Display()),
 		),
-		accept: s.text.text(s.ctx, "Remove", "削除"),
-		cancel: s.text.text(s.ctx, "Cancel", "キャンセル"),
+		accept:      s.text.text(s.ctx, "Remove", "削除"),
+		cancel:      s.text.text(s.ctx, "Cancel", "キャンセル"),
+		destructive: true,
 	})
 	if err != nil {
 		return false, fmt.Errorf("confirm book removal: %w", err)

@@ -17,12 +17,17 @@ type confirmation struct {
 	message string
 	accept  string
 	cancel  string
+	// destructive marks the accept button as removing something, so the
+	// dialog warns and shows that button in red.
+	destructive bool
 }
 
 type wailsDialogs struct {
 	app    *application.App
 	prompt func(*application.OpenFileDialogStruct) (string, error)
-	show   func(*application.MessageDialog)
+	// show displays the dialog. destructive is the button that removes
+	// something, or nil.
+	show func(dialog *application.MessageDialog, destructive *application.Button)
 }
 
 func (d wailsDialogs) chooseBookFile(ctx context.Context, title string) (string, error) {
@@ -51,10 +56,20 @@ func (d wailsDialogs) confirm(ctx context.Context, request confirmation) (bool, 
 		return false, err
 	}
 	response := make(chan bool, 1)
-	dialog := d.app.Dialog.Question().SetTitle(request.title).SetMessage(request.message)
-	dialog.AddButton(request.accept).OnClick(func() { response <- true })
+	dialog := d.app.Dialog.Question()
+	if request.destructive {
+		dialog = d.app.Dialog.Warning()
+	}
+	dialog.SetTitle(request.title).SetMessage(request.message)
+	// macOS lays buttons out from the last one added, so adding cancel first
+	// puts it on the left and the action on the right.
 	dialog.AddButton(request.cancel).SetAsDefault().SetAsCancel().OnClick(func() { response <- false })
-	d.show(dialog)
+	accept := dialog.AddButton(request.accept).OnClick(func() { response <- true })
+	var destructive *application.Button
+	if request.destructive {
+		destructive = accept
+	}
+	d.show(dialog, destructive)
 	select {
 	case accepted := <-response:
 		return accepted, nil

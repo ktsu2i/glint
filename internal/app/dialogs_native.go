@@ -8,7 +8,7 @@ func newDialogs(desktop *application.App) dialogs {
 	return wailsDialogs{
 		app:    desktop,
 		prompt: (*application.OpenFileDialogStruct).PromptForSingleSelection,
-		show:   (*application.MessageDialog).Show,
+		show:   showMessageDialog,
 	}
 }
 
