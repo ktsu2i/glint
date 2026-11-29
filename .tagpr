@@ -7,3 +7,4 @@
 	release = draft
 	minorLabels = minor,enhancement
 	majorLabels = major
+	commitPrefix = chore(tagpr):
