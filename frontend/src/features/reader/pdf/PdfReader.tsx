@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BookOpenIcon, CornersInIcon, FileIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { saveBindingDirection, type BookHighlight, type HighlightColor } from "../api";
@@ -160,13 +160,13 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   const handleSearchShortcut = useSearchShortcut(openPanel, togglePanel, searchInputRef);
 
   const { setChromeVisible } = chrome;
-  useEffect(() => {
-    if (!document) {
-      return;
-    }
-    const pageCount = document.numPages;
-    const step = viewMode === "spread" ? 2 : 1;
-    const handleKeyDown = (event: KeyboardEvent) => {
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (!document) {
+        return;
+      }
+      const pageCount = document.numPages;
+      const step = viewMode === "spread" ? 2 : 1;
       if (handleSearchShortcut(event)) {
         return;
       }
@@ -200,21 +200,31 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
           setChromeVisible((current) => !current);
         }
       }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    document,
-    viewMode,
-    bindingDirection,
-    isViewMenuOpen,
-    openPanel,
-    pendingSelection,
-    activeHighlight,
-    setOpenPanel,
-    setChromeVisible,
-    handleSearchShortcut,
-  ]);
+    },
+    [
+      document,
+      viewMode,
+      bindingDirection,
+      isViewMenuOpen,
+      openPanel,
+      pendingSelection,
+      activeHighlight,
+      setOpenPanel,
+      setChromeVisible,
+      handleSearchShortcut,
+    ],
+  );
+
+  const keyDownRef = useRef(handleKeyDown);
+  useLayoutEffect(() => {
+    keyDownRef.current = handleKeyDown;
+  }, [handleKeyDown]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => keyDownRef.current(event);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   function highlightAt(
     stage: HTMLElement,
