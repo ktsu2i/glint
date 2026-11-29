@@ -202,10 +202,14 @@ describe("SettingsWindow", () => {
     const single = screen.getByRole("button", { name: /片開き/ });
     await waitFor(() => expect(single).toHaveProperty("disabled", false));
     fireEvent.click(single);
+    const show = screen.getByRole("button", { name: /^表示する/ });
+    await waitFor(() => expect(show).toHaveProperty("disabled", false));
+    fireEvent.click(show);
 
     expect(backend.saveAppearanceSettings).not.toHaveBeenCalled();
     expect(backend.saveLanguageSettings).not.toHaveBeenCalled();
     expect(backend.savePageLayoutSettings).not.toHaveBeenCalled();
+    expect(backend.saveReaderBarsSettings).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -239,8 +243,9 @@ describe("SettingsWindow", () => {
       });
     backend.getAppearanceSettings.mockImplementation(later);
     backend.getPageLayoutSettings.mockImplementation(later);
+    backend.getReaderBarsSettings.mockImplementation(later);
     const { unmount } = render(<SettingsWindowApp />);
-    await waitFor(() => expect(answers).toHaveLength(2));
+    await waitFor(() => expect(answers).toHaveLength(3));
     const theme = document.documentElement.dataset.theme;
     unmount();
 

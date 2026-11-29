@@ -64,6 +64,23 @@ describe("useReaderChrome", () => {
     expect(result.current.chromeShown).toBe(true);
   });
 
+  it("ignores a setting that arrives after unmount", async () => {
+    let answer!: (settings: { showOnOpen: boolean }) => void;
+    backend.getReaderBarsSettings.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { unmount } = renderHook(() => useReaderChrome({ panelOpen: false }));
+
+    unmount();
+    await act(async () => answer({ showOnOpen: true }));
+
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("shows the bars while a panel is open", () => {
     backend.getReaderBarsSettings.mockReturnValue(new Promise(() => {}));
     const { result } = renderHook(() => useReaderChrome({ panelOpen: true }));
