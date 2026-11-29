@@ -14,11 +14,7 @@ const shutdownTimeoutMs = 10_000;
 
 type Dialog = { kind: "open-file" | "confirm"; title: string };
 
-/**
- * One running Glint: a server-mode build with scripted dialogs, started with
- * HOME pointed at a fresh temporary directory so the real library is never
- * touched. Each test gets its own instance, so tests can run in parallel.
- */
+/** One server-mode Glint on a fresh temporary HOME, so tests never touch the real library. */
 export class GlintApp {
   readonly url: string;
   readonly #binary: string;
@@ -50,11 +46,7 @@ export class GlintApp {
     return app;
   }
 
-  /**
-   * Where os.UserConfigDir points the app: Application Support on macOS, and
-   * XDG_CONFIG_HOME elsewhere, which the app is given explicitly because CI
-   * runners set it to the real home.
-   */
+  /** os.UserConfigDir of the app. XDG_CONFIG_HOME is set explicitly because CI sets it to the real home. */
   get #configDir(): string {
     const home = join(this.#root, "home");
     return process.platform === "darwin"

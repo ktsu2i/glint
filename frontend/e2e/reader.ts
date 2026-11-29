@@ -8,17 +8,13 @@ export async function importBook(glint: GlintApp, page: Page, path: string): Pro
   await page.getByRole("button", { name: "Add Book", exact: true }).click();
 }
 
-/** The first text span of a rendered PDF page. */
 export function pdfText(page: Page, pageNumber: number): Locator {
   return page.locator(`.text-layer[data-page='${pageNumber}'] span`).first();
 }
 
 /**
- * The frame foliate-js renders the current EPUB section in, found by an
- * element it must show. The frame sits in a closed shadow root, so page
- * locators cannot reach it, but Playwright lists it as a child frame with a
- * blob: URL. Navigating replaces it, and the old frame can linger for a
- * moment, so match on content rather than taking the first blob: frame.
+ * The current EPUB section frame. Page locators cannot reach its closed shadow root,
+ * and an old frame can linger after navigating, so it is found by what it shows.
  */
 export async function bookFrame(
   page: Page,
@@ -51,11 +47,7 @@ export async function chapterFrame(page: Page, heading: string): Promise<Frame> 
   return bookFrame(page, (frame) => frame.getByRole("heading", { name: heading }));
 }
 
-/**
- * Selects the text of one element by dragging across it with the mouse, the
- * way a reader would. Bounding boxes are in page coordinates, also for
- * elements inside the EPUB frame.
- */
+/** Selects an element's text by dragging across it with the mouse. */
 export async function selectText(page: Page, target: Locator): Promise<void> {
   await target.waitFor();
   const box = await target.boundingBox();

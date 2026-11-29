@@ -11,8 +11,7 @@ type PdfDocumentCallbacks = {
   onLoaded: (document: PDFDocumentProxy, startPage: number) => void;
 };
 
-// PDF.js rejects a document it cannot parse with an InvalidPDFException. The
-// name is checked instead of the class because PDF.js is loaded lazily.
+// Checked by name because PDF.js is loaded lazily.
 function isInvalidPdf(reason: unknown): boolean {
   return reason instanceof Error && reason.name === "InvalidPDFException";
 }

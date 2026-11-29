@@ -19,10 +19,8 @@ async function loadDefaultLayout(): Promise<PageLayout> {
   }
 }
 
-// A book opens in the layout it was last switched to. Until the reader
-// switches it, or after the default changes in the settings, the book follows
-// the default layout. `initial` settles on the layout the book
-// opens in, for readers that need it before they first lay out pages.
+// A book opens in the layout it was last switched to, otherwise the default.
+// `initial` is for readers that need it before they first lay out pages.
 export function usePageLayout(book: BookFile) {
   const bookId = book.id;
   const [ownLayout, setOwnLayout] = useState(() => ownLayoutOf(book));

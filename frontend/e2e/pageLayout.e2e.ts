@@ -6,7 +6,7 @@ import type { GlintApp } from "./glintApp";
 const pdf = fixture("generated-reader.pdf");
 const epub = fixture("generated-reader.epub");
 
-/** Opens the settings window, which is the same page with #settings, and picks the default layout. */
+/** Picks the default layout in the settings window (the same page with #settings). */
 async function chooseDefaultLayout(page: Page, layout: "Single page" | "Spread"): Promise<string> {
   const url = new URL(page.url());
   url.hash = "";

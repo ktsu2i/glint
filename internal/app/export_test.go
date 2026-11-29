@@ -13,7 +13,6 @@ var (
 	ToHighlightLocation = toHighlightLocation
 )
 
-// Confirmation mirrors confirmation for tests outside the package.
 type Confirmation struct {
 	Title   string
 	Message string
@@ -29,7 +28,6 @@ func exportConfirmation(c confirmation) Confirmation {
 	return Confirmation{Title: c.title, Message: c.message, Accept: c.accept, Cancel: c.cancel}
 }
 
-// Dialogs mirrors dialogs so tests outside the package can fake or call it.
 type Dialogs interface {
 	ChooseBookFile(ctx context.Context, title string) (string, error)
 	Confirm(ctx context.Context, request Confirmation) (bool, error)
@@ -65,7 +63,6 @@ func NewWailsDialogs(
 	return exportedDialogs{wailsDialogs{app: app, prompt: prompt, show: show}}
 }
 
-// ClearContext drops the context received at startup.
 func (b *base) ClearContext() { b.ctx = nil }
 
 func (s *BooksService) BookError(err error) error { return s.bookError(err) }

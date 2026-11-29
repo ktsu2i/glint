@@ -59,9 +59,8 @@ export type PdfTextLayer = {
   cancel: () => void;
 };
 
-// PDF.js runs its worker on the main thread (the bundled WebKit needs the
-// polyfills above), so the worker module is loaded with PDF.js itself rather
-// than in the app's entry chunk. It must be evaluated before a document opens.
+// The worker runs on the main thread, so load it with PDF.js rather than in the entry chunk.
+// It must be evaluated before a document opens.
 let pdfjsPromise: Promise<typeof Pdfjs> | undefined;
 
 function loadPdfjs(): Promise<typeof Pdfjs> {

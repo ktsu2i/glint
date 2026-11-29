@@ -49,8 +49,7 @@ async function renderPreview(
   return canvas;
 }
 
-// Returns a small image of the page for the slider hover card. While a new page renders, the
-// last image stays so the card does not flicker.
+// Keeps the last image while a new page renders, so the hover card does not flicker.
 export function usePdfPagePreview(
   document: PDFDocumentProxy | null,
   cache: PreviewCache,
