@@ -443,3 +443,24 @@ func TestStoreKeepsEPUBPlaceAndBindingDirection(t *testing.T) {
 	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM book_reading_states").Scan(&states))
 	assert.Zero(t, states)
 }
+
+func TestStoreRecordsSourceStatAndResetsCover(t *testing.T) {
+	store, err := Open(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	require.NoError(t, store.SaveCover(ctx, book.ID, "/tmp/cover.png", now))
+	require.NoError(t, store.ResetCover(ctx, book.ID, now))
+	modified := time.Date(2026, time.November, 29, 18, 0, 1, 123, time.FixedZone("JST", 9*60*60))
+	require.NoError(t, store.RecordSourceStat(ctx, book.ID, 20, modified, now))
+
+	saved, err := store.Get(ctx, book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "pending", saved.CoverThumbnailStatus)
+	assert.Empty(t, saved.CoverThumbnailPath)
+	assert.EqualValues(t, 20, saved.SizeBytes)
+	assert.Equal(t, "2026-11-29T09:00:01.000000123Z", saved.SourceModTime)
+}

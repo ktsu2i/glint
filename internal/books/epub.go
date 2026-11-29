@@ -94,7 +94,21 @@ type opfSpineItem struct {
 }
 
 func inspectEPUB(filePath string) (Inspection, *epubPackage, error) {
-	info, err := os.Stat(filePath)
+	file, err := os.Open(filePath)
+	if err != nil {
+		return Inspection{}, nil, fmt.Errorf("inspect EPUB: %w", err)
+	}
+	defer func() { _ = file.Close() }()
+	return inspectEPUBFile(file)
+}
+
+type epubFile interface {
+	readableFile
+	io.ReaderAt
+}
+
+func inspectEPUBFile(file epubFile) (Inspection, *epubPackage, error) {
+	info, err := file.Stat()
 	if err != nil {
 		return Inspection{}, nil, fmt.Errorf("inspect EPUB: %w", err)
 	}
@@ -104,19 +118,17 @@ func inspectEPUB(filePath string) (Inspection, *epubPackage, error) {
 	if info.Size() > maxEPUBFileBytes {
 		return Inspection{}, nil, errors.New("selected EPUB is too large")
 	}
-	hash, err := hashFile(filePath)
+	hash, err := hashReader(file)
 	if err != nil {
 		return Inspection{}, nil, err
 	}
 
-	reader, err := zip.OpenReader(filePath)
+	reader, err := zip.NewReader(file, info.Size())
 	if err != nil {
 		return Inspection{}, nil, fmt.Errorf("open EPUB archive: %w", err)
 	}
-	defer func() { _ = reader.Close() }()
-
-	hasEncryption := zipFileExists(&reader.Reader, "META-INF/encryption.xml")
-	pkg, err := parseEPUBPackage(&reader.Reader)
+	hasEncryption := zipFileExists(reader, "META-INF/encryption.xml")
+	pkg, err := parseEPUBPackage(reader)
 	if err != nil {
 		if hasEncryption {
 			return Inspection{
@@ -262,13 +274,14 @@ type spineItemContent struct {
 
 func (pkg *epubPackage) extractSpineItemText(reader *zip.Reader, item SpineItem) (spineItemContent, error) {
 	target := pkg.resolveHref(item.Href)
-	raw, err := readZipFile(reader, target, maxEPUBSpineItemBytes)
+	file, err := openZipEntry(reader, target)
 	if err != nil {
 		return spineItemContent{}, fmt.Errorf("read EPUB spine item %q: %w", item.Href, err)
 	}
-	content, err := xhtmlToPlainText(raw)
+	defer func() { _ = file.Close() }()
+	content, err := xhtmlToPlainText(io.LimitReader(file, maxEPUBSpineItemBytes+1))
 	if err != nil {
-		return spineItemContent{}, fmt.Errorf("convert EPUB spine item %q: %w", item.Href, err)
+		return spineItemContent{}, fmt.Errorf("read EPUB spine item %q: %w", item.Href, err)
 	}
 	if len(content.Text) > maxBookPageTextBytes {
 		content.Text = truncateUTF8(content.Text, maxBookPageTextBytes)
@@ -306,8 +319,8 @@ func (pkg *epubPackage) resolveHref(href string) string {
 
 const maxBookPageTextBytes = 4 * 1024 * 1024
 
-func xhtmlToPlainText(raw []byte) (spineItemContent, error) {
-	tokenizer := html.NewTokenizer(strings.NewReader(string(raw)))
+func xhtmlToPlainText(raw io.Reader) (spineItemContent, error) {
+	tokenizer := html.NewTokenizer(raw)
 	tokenizer.AllowCDATA(true)
 
 	var (
@@ -343,13 +356,7 @@ func xhtmlToPlainText(raw []byte) (spineItemContent, error) {
 				}
 				continue
 			}
-			if skip > 0 {
-				continue
-			}
-			if isBlockTag(tag) {
-				flushBreak()
-			}
-			if tag == "br" {
+			if isBlockTag(tag) || tag == "br" {
 				flushBreak()
 			}
 			if heading == "" && inHeading == "" && isSectionHeadingTag(tag) && tokenType == html.StartTagToken {
@@ -363,9 +370,6 @@ func xhtmlToPlainText(raw []byte) (spineItemContent, error) {
 				if skip > 0 {
 					skip--
 				}
-				continue
-			}
-			if skip > 0 {
 				continue
 			}
 			if isBlockTag(tag) {
@@ -458,26 +462,24 @@ func zipFileExists(reader *zip.Reader, name string) bool {
 }
 
 func readZipFile(reader *zip.Reader, name string, limit int64) ([]byte, error) {
+	opened, err := openZipEntry(reader, name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = opened.Close() }()
+	return io.ReadAll(io.LimitReader(opened, limit+1))
+}
+
+func openZipEntry(reader *zip.Reader, name string) (io.ReadCloser, error) {
 	for _, file := range reader.File {
-		if file.Name != name {
-			continue
+		if file.Name == name {
+			return file.Open()
 		}
-		opened, err := file.Open()
-		if err != nil {
-			return nil, err
-		}
-		defer func() { _ = opened.Close() }()
-		return io.ReadAll(io.LimitReader(opened, limit+1))
 	}
 	return nil, fmt.Errorf("entry %q not found in EPUB archive", name)
 }
 
-func hashFile(filePath string) (string, error) {
-	file, err := os.Open(filePath)
-	if err != nil {
-		return "", fmt.Errorf("open file for hash: %w", err)
-	}
-	defer func() { _ = file.Close() }()
+func hashReader(file io.Reader) (string, error) {
 	hasher := sha256.New()
 	if _, err := io.Copy(hasher, file); err != nil {
 		return "", fmt.Errorf("hash file: %w", err)

@@ -47,10 +47,7 @@ func (manager *Manager) SaveMainWindowState(ctx context.Context, state WindowSta
 	if !state.Bounds.hasArea() {
 		return ErrInvalidWindowSize
 	}
-	value, err := json.Marshal(state)
-	if err != nil {
-		return fmt.Errorf("encode window state: %w", err)
-	}
+	value, _ := json.Marshal(state)
 	return manager.store.SaveSetting(ctx, mainWindowSettingKey, string(value))
 }
 

@@ -116,9 +116,5 @@ func writeInstance(p paths, state instance) error {
 }
 
 func isAlive(pid int) bool {
-	process, err := os.FindProcess(pid)
-	if err != nil {
-		return false
-	}
-	return process.Signal(syscall.Signal(0)) == nil
+	return pid > 0 && syscall.Kill(pid, 0) == nil
 }

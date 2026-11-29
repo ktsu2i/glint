@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin && cgo
 
 package app
 
@@ -11,6 +11,9 @@ package app
 // title bar style adds. Without it the title bar is only as tall as the
 // traffic lights need.
 static void glintSetToolbarVisible(void *nsWindow, bool visible) {
+	if (nsWindow == NULL) {
+		return;
+	}
 	dispatch_async(dispatch_get_main_queue(), ^{
 		NSWindow *window = (__bridge NSWindow *)nsWindow;
 		NSToolbar *toolbar = window.toolbar;
@@ -34,11 +37,7 @@ import (
 func CompactFullscreenTitleBar(window *application.WebviewWindow) {
 	setToolbarVisible := func(visible bool) func(*application.WindowEvent) {
 		return func(*application.WindowEvent) {
-			nsWindow := window.NativeWindow()
-			if nsWindow == nil {
-				return
-			}
-			C.glintSetToolbarVisible(nsWindow, C.bool(visible))
+			C.glintSetToolbarVisible(window.NativeWindow(), C.bool(visible))
 		}
 	}
 	window.OnWindowEvent(events.Mac.WindowWillEnterFullScreen, setToolbarVisible(false))

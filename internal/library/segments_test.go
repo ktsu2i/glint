@@ -3,6 +3,7 @@ package library
 import (
 	"database/sql"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -320,4 +321,63 @@ func TestSearchTreatsNULAsATermSeparator(t *testing.T) {
 	require.Len(t, results, 1)
 	_, err = store.SearchBookSegments(t.Context(), book.ID, "\x00", 20)
 	assert.ErrorIs(t, err, ErrInvalidBookSearchQuery)
+}
+
+func TestSearchLimitsAndRanking(t *testing.T) {
+	store, err := Open(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+
+	for _, book := range []struct {
+		id    string
+		pages []BookSegment
+	}{
+		{"b", []BookSegment{pageSegment(1, "go api")}},
+		{"a", []BookSegment{pageSegment(1, "go api")}},
+		{"c", []BookSegment{pageSegment(1, "api api api go go go")}},
+		{"d", []BookSegment{pageSegment(1, "api before go"), pageSegment(2, "go api")}},
+		{"e", []BookSegment{pageSegment(1, "go api")}},
+	} {
+		_, err := store.Import(ctx, book.id, "/tmp/Guide.pdf", book.id, BookFormatPDF, 10, now)
+		require.NoError(t, err)
+		_, err = store.SaveBookSegments(ctx, book.id, book.pages, len(book.pages), now)
+		require.NoError(t, err)
+	}
+
+	pages, err := store.SearchBookSegments(ctx, "d", "go api", 0)
+	require.NoError(t, err)
+	assert.Len(t, pages, 2)
+	pages, err = store.SearchBookSegments(ctx, "d", "go api", 1000)
+	require.NoError(t, err)
+	assert.Len(t, pages, 2)
+	pages, err = store.SearchBookSegments(ctx, "d", "go api", 1)
+	require.NoError(t, err)
+	require.Len(t, pages, 1)
+	assert.Equal(t, 2, pages[0].Ordinal)
+
+	execSQL(t, store.db, "DROP TRIGGER book_segments_fts_update")
+	execSQL(t, store.db, "UPDATE book_segments SET text = 'go elsewhere' WHERE book_id = 'e'")
+	hits, err := store.SearchLibrarySegments(ctx, "go api", 0, 0)
+	require.NoError(t, err)
+	require.Len(t, hits, 4)
+	assert.Equal(t, []string{"d", "c", "a", "b"}, []string{hits[0].BookID, hits[1].BookID, hits[2].BookID, hits[3].BookID})
+	assert.Equal(t, 2, hits[0].Segments[0].Ordinal)
+
+	hits, err = store.SearchLibrarySegments(ctx, "go api", 99, 999)
+	require.NoError(t, err)
+	assert.Len(t, hits, 4)
+	_, err = store.SearchLibrarySegments(ctx, strings.Repeat("go ", maxBookSearchTerms+1), 0, 0)
+	assert.ErrorIs(t, err, ErrInvalidBookSearchQuery)
+}
+
+func TestSearchExcerptUsesRuneOffsets(t *testing.T) {
+	before := strings.Repeat("先", 100)
+	after := strings.Repeat("後", 180)
+	text := before + "検索" + after
+	assert.Equal(t, "…"+strings.Repeat("先", 55)+"検索"+strings.Repeat("後", 123)+"…", searchExcerpt(text, len(before)))
+	assert.Equal(t, "…"+strings.Repeat("後", 180), searchExcerpt(text, len(text)))
+	assert.Equal(t, before+"検索"+strings.Repeat("後", 78)+"…", searchExcerpt(text, 0))
+	assert.Equal(t, "spine:0", SpineLocation(0))
 }

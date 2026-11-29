@@ -1,0 +1,226 @@
+package library
+
+import (
+	"database/sql"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestOpenReportsDatabaseSetupFailures(t *testing.T) {
+	t.Run("parent is a file", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "blocked")
+		require.NoError(t, os.WriteFile(path, nil, 0o600))
+		store, err := Open(filepath.Join(path, "library.sqlite3"))
+		assert.Nil(t, store)
+		assert.ErrorContains(t, err, "create library database directory")
+	})
+	t.Run("database is a directory", func(t *testing.T) {
+		store, err := Open(t.TempDir())
+		assert.Nil(t, store)
+		assert.ErrorContains(t, err, "apply library pragma")
+	})
+	t.Run("migration conflicts with an existing table", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "library.sqlite3")
+		db, err := sql.Open("sqlite", path)
+		require.NoError(t, err)
+		execSQL(t, db, "CREATE TABLE books (id TEXT)")
+		require.NoError(t, db.Close())
+
+		store, err := Open(path)
+		assert.Nil(t, store)
+		assert.ErrorContains(t, err, "apply library migrations")
+	})
+	t.Run("failed normalization leaves the store disconnected", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "library.sqlite3")
+		db, closeDB := migrateOnly(t, path)
+		execSQL(t, db, "DROP TABLE app_settings")
+		closeDB()
+
+		store := New(path)
+		assert.ErrorContains(t, store.Connect(), "read app setting")
+		assert.Nil(t, store.db)
+		assert.Nil(t, store.queries)
+	})
+}
+
+func TestStoreReportsFailedQueries(t *testing.T) {
+	store, err := Open(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+
+	_, err = store.Import(ctx, "", "/tmp/Guide.pdf", "hash", BookFormatPDF, 10, now)
+	assert.ErrorContains(t, err, "required")
+	_, err = store.Setting(ctx, " ")
+	assert.ErrorContains(t, err, "required")
+	assert.ErrorContains(t, store.SaveSetting(ctx, " ", "value"), "required")
+	assert.ErrorContains(t, store.SaveSettingResettingPageLayouts(ctx, " ", "value"), "required")
+	_, err = store.Relink(ctx, "missing", "/tmp/Guide.pdf", "hash", 10, now)
+	assert.ErrorIs(t, err, ErrBookNotFound)
+
+	require.NoError(t, store.Close())
+
+	_, err = store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", BookFormatPDF, 10, now)
+	assert.ErrorContains(t, err, "save imported book")
+	_, err = store.List(ctx)
+	assert.ErrorContains(t, err, "list books")
+	_, err = store.Get(ctx, "book")
+	assert.ErrorContains(t, err, "get book")
+	assert.ErrorContains(t, store.MarkOpened(ctx, "book", now), "mark book opened")
+	assert.ErrorContains(t, store.SaveReadingPosition(ctx, "book", 1, 2, "", now), "database is closed")
+	_, err = store.Setting(ctx, "theme")
+	assert.ErrorContains(t, err, "read app setting")
+	assert.ErrorContains(t, store.SaveSetting(ctx, "theme", "dark"), "save app setting")
+	_, err = store.FirstMissingOrdinal(ctx, "book")
+	assert.ErrorContains(t, err, "find first missing segment")
+	_, err = store.BookSegmentCount(ctx, "book")
+	assert.ErrorContains(t, err, "count book segments")
+	assert.ErrorContains(t, store.normalizeStoredSegmentTexts(ctx), "read app setting")
+}
+
+func TestStoreRollsBackRejectedWrites(t *testing.T) {
+	store, err := Open(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	require.NoError(t, store.SavePageLayout(ctx, book.ID, PageLayoutSpread, now))
+	_, err = store.SaveBookSegments(ctx, book.ID, []BookSegment{pageSegment(1, "original")}, 1, now)
+	require.NoError(t, err)
+
+	execSQL(t, store.db, `CREATE TEMP TRIGGER reject_reading_state BEFORE INSERT ON book_reading_states
+		BEGIN SELECT RAISE(ABORT, 'reading state unavailable'); END`)
+	assert.ErrorContains(t, store.SaveReadingPosition(ctx, book.ID, 2, 3, "", now), "save reading position")
+	assert.ErrorContains(t, store.SaveBindingDirection(ctx, book.ID, BindingRightToLeft, now), "save binding direction")
+	assert.ErrorContains(t, store.SavePageLayout(ctx, book.ID, PageLayoutSingle, now), "save page layout")
+
+	execSQL(t, store.db, `CREATE TEMP TRIGGER reject_new_segment BEFORE INSERT ON book_segments
+		BEGIN SELECT RAISE(ABORT, 'segment unavailable'); END`)
+	_, err = store.SaveBookSegments(ctx, book.ID, []BookSegment{pageSegment(1, "replacement")}, 3, now)
+	assert.ErrorContains(t, err, "save book segments")
+
+	execSQL(t, store.db, `CREATE TEMP TRIGGER reject_segment_delete BEFORE DELETE ON book_segments
+		BEGIN SELECT RAISE(ABORT, 'segment unavailable'); END`)
+	_, err = store.Relink(ctx, book.ID, "/tmp/New.pdf", "replacement", 20, now)
+	assert.ErrorContains(t, err, "clear stale book segments")
+
+	execSQL(t, store.db, `CREATE TEMP TRIGGER reject_layout_reset BEFORE UPDATE OF page_layout ON book_reading_states
+		BEGIN SELECT RAISE(ABORT, 'layout unavailable'); END`)
+	assert.ErrorContains(t, store.SaveSettingResettingPageLayouts(ctx, "layout", "single"), "reset page layouts")
+	value, err := store.Setting(ctx, "layout")
+	require.NoError(t, err)
+	assert.Empty(t, value)
+
+	execSQL(t, store.db, `CREATE TEMP TRIGGER reject_setting BEFORE INSERT ON app_settings
+		BEGIN SELECT RAISE(ABORT, 'settings unavailable'); END`)
+	assert.ErrorContains(t, store.SaveSettingResettingPageLayouts(ctx, "layout", "single"), "save app setting")
+
+	persisted, err := store.Get(ctx, book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, 1, persisted.PageCount)
+	assert.Equal(t, book.SourcePath, persisted.SourcePath)
+	assert.Equal(t, PageLayoutSpread, persisted.PageLayout)
+	results, err := store.SearchBookSegments(ctx, book.ID, "original", 10)
+	require.NoError(t, err)
+	assert.Len(t, results, 1)
+}
+
+func TestStoreReportsAnnotationFailures(t *testing.T) {
+	store, err := Open(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	location := PDFBookmarkLocation{Page: 1}
+
+	_, err = store.ListBookmarks(ctx, " ")
+	assert.ErrorIs(t, err, ErrInvalidBookmark)
+	_, err = store.ListBookmarks(ctx, "missing")
+	assert.ErrorIs(t, err, ErrBookNotFound)
+	assert.ErrorIs(t, store.DeleteBookmark(ctx, "missing", location), ErrBookNotFound)
+	_, err = store.ListHighlights(ctx, " ")
+	assert.ErrorIs(t, err, ErrInvalidHighlight)
+	assert.ErrorIs(t, store.DeleteHighlight(ctx, "missing", 1), ErrBookNotFound)
+
+	execSQL(t, store.db, `CREATE TEMP TRIGGER discard_saved_bookmark AFTER INSERT ON book_bookmarks
+		BEGIN DELETE FROM book_bookmarks WHERE book_id = NEW.book_id; END`)
+	_, err = store.SaveBookmark(ctx, book.ID, NewBookmark{PageCount: 2, Location: location}, now)
+	assert.ErrorContains(t, err, "read saved bookmark")
+	execSQL(t, store.db, "DROP TABLE book_bookmarks")
+	_, err = store.ListBookmarks(ctx, book.ID)
+	assert.ErrorContains(t, err, "list bookmarks")
+	assert.ErrorContains(t, store.DeleteBookmark(ctx, book.ID, location), "delete bookmark")
+
+	execSQL(t, store.db, `INSERT INTO book_highlights (id, book_id, page_number, color, text, rects, created_at)
+		VALUES (1, 'book', 1, 'yellow', 'selected', 'invalid JSON', 'now')`)
+	_, err = store.ListHighlights(ctx, book.ID)
+	assert.ErrorContains(t, err, "decode highlight 1 rects")
+	execSQL(t, store.db, `CREATE TEMP TRIGGER discard_updated_highlight AFTER UPDATE ON book_highlights
+		BEGIN DELETE FROM book_highlights WHERE id = NEW.id; END`)
+	_, err = store.UpdateHighlightColor(ctx, book.ID, 1, "green")
+	assert.ErrorContains(t, err, "read updated highlight")
+	execSQL(t, store.db, "DROP TABLE book_highlights")
+	_, err = store.ListHighlights(ctx, book.ID)
+	assert.ErrorContains(t, err, "list highlights")
+	_, err = store.UpdateHighlightColor(ctx, book.ID, 1, "green")
+	assert.ErrorContains(t, err, "update highlight color")
+	assert.ErrorContains(t, store.DeleteHighlight(ctx, book.ID, 1), "delete highlight")
+}
+
+func TestStoreReportsSearchFailures(t *testing.T) {
+	store, err := Open(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	_, err = store.ByHash(ctx, "missing")
+	assert.ErrorIs(t, err, ErrBookNotFound)
+	_, err = store.SaveBookSegments(ctx, "missing", []BookSegment{pageSegment(1, "go api")}, 1, now)
+	assert.ErrorIs(t, err, ErrBookNotFound)
+	_, err = store.SaveBookSegments(ctx, book.ID, []BookSegment{pageSegment(1, "go api"), pageSegment(1, "duplicate")}, 1, now)
+	assert.ErrorIs(t, err, ErrInvalidSegmentBatch)
+
+	_, err = store.SaveBookSegments(ctx, book.ID, []BookSegment{pageSegment(1, "go api")}, 1, now)
+	require.NoError(t, err)
+	execSQL(t, store.db, "UPDATE book_segments SET ordinal = 'invalid'")
+	_, err = store.SearchBookSegments(ctx, book.ID, "go", 1)
+	assert.ErrorContains(t, err, "search book segments")
+	assert.ErrorContains(t, err, "invalid")
+	execSQL(t, store.db, "DROP TABLE book_segments_fts")
+	_, err = store.SearchLibrarySegments(ctx, "api", 1, 1)
+	assert.ErrorContains(t, err, "search library segments")
+}
+
+func TestNormalizeStoredSegmentsReportsFailures(t *testing.T) {
+	store, err := Open(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	_, err = store.SaveBookSegments(ctx, book.ID, []BookSegment{pageSegment(1, "api")}, 1, now)
+	require.NoError(t, err)
+	execSQL(t, store.db, "UPDATE book_segments SET text = 'ａｐｉ'")
+	require.NoError(t, store.SaveSetting(ctx, segmentTextFormSetting, ""))
+	execSQL(t, store.db, `CREATE TEMP TRIGGER reject_normalization BEFORE UPDATE OF text ON book_segments
+		BEGIN SELECT RAISE(ABORT, 'text unavailable'); END`)
+	assert.ErrorContains(t, store.normalizeStoredSegmentTexts(ctx), "normalize segment text")
+	marker, err := store.Setting(ctx, segmentTextFormSetting)
+	require.NoError(t, err)
+	assert.Empty(t, marker)
+	execSQL(t, store.db, "DROP TABLE book_segments")
+	assert.ErrorContains(t, store.normalizeStoredSegmentTexts(ctx), "list segment texts")
+}

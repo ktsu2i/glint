@@ -138,3 +138,46 @@ func (f *fakeEmitter) Emit(name string, data ...any) bool {
 	f.events = append(f.events, emittedEvent{name: name, data: payload})
 	return false
 }
+
+func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
+	h := newHarness(t)
+	service := NewSettingsService(h.settings, nil)
+	tests := []struct {
+		name string
+		call func() error
+	}{
+		{"get appearance", func() error { _, err := service.GetAppearanceSettings(); return err }},
+		{"save appearance", func() error {
+			_, err := service.SaveAppearanceSettings(SaveAppearanceSettingsRequest{Theme: "dark"})
+			return err
+		}},
+		{"get language", func() error { _, err := service.GetLanguageSettings(); return err }},
+		{"save language", func() error {
+			_, err := service.SaveLanguageSettings(SaveLanguageSettingsRequest{Language: "ja"})
+			return err
+		}},
+		{"get reader", func() error { _, err := service.GetReaderSettings(); return err }},
+		{"save reader", func() error { _, err := service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 100}); return err }},
+		{"get page layout", func() error { _, err := service.GetPageLayoutSettings(); return err }},
+		{"save page layout", func() error {
+			_, err := service.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "single"})
+			return err
+		}},
+		{"get library", func() error { _, err := service.GetLibrarySettings(); return err }},
+		{"save library", func() error { _, err := service.SaveLibrarySettings(LibrarySettings{SortOrder: "recent"}); return err }},
+	}
+	for _, test := range tests {
+		assert.ErrorIs(t, test.call(), errNotReady, test.name)
+	}
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+	require.NoError(t, h.store.Close())
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			assert.ErrorContains(t, test.call(), "database is closed")
+		})
+	}
+}
+
+func TestLocalizerWithoutSettingsUsesEnglish(t *testing.T) {
+	assert.Equal(t, "English", (localizer{}).text(t.Context(), "English", "日本語"))
+}

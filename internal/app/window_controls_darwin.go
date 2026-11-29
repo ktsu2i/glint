@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin && cgo
 
 package app
 
@@ -14,6 +14,9 @@ static NSInteger glintWindowControlsGeneration = 0;
 // duration and curve as the CSS "ease" transition of the reader toolbars.
 // Faded-out buttons are hidden as well so that they cannot be clicked.
 static void glintSetWindowControlsVisible(void *nsWindow, bool visible, double duration) {
+	if (nsWindow == NULL) {
+		return;
+	}
 	dispatch_async(dispatch_get_main_queue(), ^{
 		NSWindow *window = (__bridge NSWindow *)nsWindow;
 		NSMutableArray<NSButton *> *buttons = [NSMutableArray array];
@@ -67,9 +70,5 @@ func (c *NativeWindowControls) SetVisible(visible bool) {
 	if c.window == nil {
 		return
 	}
-	nsWindow := c.window.NativeWindow()
-	if nsWindow == nil {
-		return
-	}
-	C.glintSetWindowControlsVisible(nsWindow, C.bool(visible), C.double(windowControlsFadeSeconds))
+	C.glintSetWindowControlsVisible(c.window.NativeWindow(), C.bool(visible), C.double(windowControlsFadeSeconds))
 }

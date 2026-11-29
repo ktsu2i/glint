@@ -19,7 +19,7 @@ func NewSettingsWindow(desktop *application.App) *SettingsWindow {
 	return &SettingsWindow{app: desktop}
 }
 
-func (w *SettingsWindow) Show() {
+func (w *SettingsWindow) Show(_ *application.Context) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.window != nil {
@@ -41,24 +41,26 @@ func (w *SettingsWindow) Show() {
 			TitleBar: application.MacTitleBarHiddenInset,
 		},
 	})
-	window.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
+	window.OnWindowEvent(events.Common.WindowClosing, w.onClose(window))
+	w.window = window
+}
+
+func (w *SettingsWindow) onClose(window *application.WebviewWindow) func(*application.WindowEvent) {
+	return func(*application.WindowEvent) {
 		w.mu.Lock()
 		defer w.mu.Unlock()
 		if w.window == window {
 			w.window = nil
 		}
-	})
-	w.window = window
+	}
 }
 
-func ApplicationMenu(name string, openSettings func()) *application.Menu {
+func ApplicationMenu(name string, openSettings func(*application.Context)) *application.Menu {
 	menu := application.NewMenu()
 	appMenu := menu.AddSubmenu(name)
 	appMenu.AddRole(application.About)
 	appMenu.AddSeparator()
-	appMenu.Add("Settings…").SetAccelerator("CmdOrCtrl+,").OnClick(func(*application.Context) {
-		openSettings()
-	})
+	appMenu.Add("Settings…").SetAccelerator("CmdOrCtrl+,").OnClick(openSettings)
 	appMenu.AddSeparator()
 	appMenu.AddRole(application.ServicesMenu)
 	appMenu.AddSeparator()

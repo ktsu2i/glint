@@ -98,13 +98,10 @@ func (store *Store) SaveHighlight(ctx context.Context, bookID string, input NewH
 	if bookID == "" || !ok || !validHighlight(input, columns.pageNumber, text) {
 		return BookHighlight{}, ErrInvalidHighlight
 	}
-	rects, err := json.Marshal(columns.rects)
-	if err != nil {
-		return BookHighlight{}, fmt.Errorf("encode highlight rects: %w", err)
-	}
+	rects, _ := json.Marshal(columns.rects)
 	timestamp := now.UTC().Format(time.RFC3339Nano)
 	var id int64
-	err = store.inTx(ctx, func(queries *librarydb.Queries) error {
+	err := store.inTx(ctx, func(queries *librarydb.Queries) error {
 		affected, err := queries.UpdateBookPageCount(ctx, librarydb.UpdateBookPageCountParams{
 			PageCount: int64(input.PageCount),
 			UpdatedAt: timestamp,
