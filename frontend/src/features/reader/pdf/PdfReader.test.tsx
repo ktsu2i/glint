@@ -462,6 +462,17 @@ describe("PdfReader", () => {
     expect(pdfDocument.getPage).toHaveBeenLastCalledWith(1);
   });
 
+  it("ignores page keys while the PDF is still loading", async () => {
+    loader.createPdfLoadingTask.mockResolvedValue({
+      promise: new Promise(() => {}),
+      destroy: vi.fn(async () => {}),
+    });
+    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await waitFor(() => expect(loader.createPdfLoadingTask).toHaveBeenCalled());
+
+    expect(fireEvent.keyDown(globalThis.window, { key: "ArrowRight" })).toBe(true);
+  });
+
   it("zooms manually on a ctrl+wheel pinch gesture and ignores plain scrolls", async () => {
     const page = makePage();
     resolveDocument(makeDocument(page));
