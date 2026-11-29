@@ -10,6 +10,7 @@ const backend = vi.hoisted(() => ({
   saveReaderSettings: vi.fn(),
   savePageLayout: vi.fn(),
   getPageLayoutSettings: vi.fn(),
+  getReaderBarsSettings: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
   removeBookmark: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock("../api", () => ({
 }));
 vi.mock("../../../shared/api/settings", () => ({
   getPageLayoutSettings: backend.getPageLayoutSettings,
+  getReaderBarsSettings: backend.getReaderBarsSettings,
 }));
 vi.mock("./foliate", () => ({ createFoliateView: foliate.createFoliateView }));
 
@@ -171,6 +173,7 @@ describe("EpubReader", () => {
     backend.searchBook.mockReset();
     backend.getReaderSettings.mockReset().mockResolvedValue({ epubFontScale: 100 });
     backend.getPageLayoutSettings.mockReset().mockResolvedValue({ defaultLayout: "spread" });
+    backend.getReaderBarsSettings.mockReset().mockResolvedValue({ showOnOpen: true });
     backend.savePageLayout.mockReset().mockResolvedValue(undefined);
     backend.saveReaderSettings.mockReset().mockImplementation(async (settings) => settings);
     backend.setWindowControlsVisible.mockReset().mockResolvedValue(undefined);

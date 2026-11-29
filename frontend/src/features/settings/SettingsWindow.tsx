@@ -5,8 +5,10 @@ import type { PageLayout } from "../../shared/api/books";
 import {
   getAppearanceSettings,
   getPageLayoutSettings,
+  getReaderBarsSettings,
   saveAppearanceSettings,
   savePageLayoutSettings,
+  saveReaderBarsSettings,
   type LanguagePreference,
   type ThemePreference,
 } from "../../shared/api/settings";
@@ -20,6 +22,8 @@ type SettingsTab = "appearance" | "language" | "reading";
 const themeOptions: ThemePreference[] = ["light", "dark", "system"];
 const languageOptions: LanguagePreference[] = ["en", "ja"];
 const layoutOptions: PageLayout[] = ["single", "spread"];
+type BarsOption = "show" | "hide";
+const barsOptions: BarsOption[] = ["show", "hide"];
 
 function errorMessage(reason: unknown, fallback: string): string {
   if (reason instanceof Error) return reason.message;
@@ -45,6 +49,10 @@ export function SettingsWindow() {
   const [layoutLoading, setLayoutLoading] = useState(true);
   const [layoutError, setLayoutError] = useState("");
   const [savingLayout, setSavingLayout] = useState(false);
+  const [showBarsOnOpen, setShowBarsOnOpen] = useState(true);
+  const [barsLoading, setBarsLoading] = useState(true);
+  const [barsError, setBarsError] = useState("");
+  const [savingBars, setSavingBars] = useState(false);
 
   useLayoutEffect(() => syncDocumentTheme(theme), [theme]);
 
@@ -78,6 +86,24 @@ export function SettingsWindow() {
         if (active) setLayoutError(errorMessage(reason, t("error.loadReading")));
       } finally {
         if (active) setLayoutLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [t]);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const loaded = await getReaderBarsSettings();
+        if (active) setShowBarsOnOpen(loaded.showOnOpen);
+      } catch (reason) {
+        if (active) setBarsError(errorMessage(reason, t("error.loadReading")));
+      } finally {
+        if (active) setBarsLoading(false);
       }
     };
     void load();
@@ -120,6 +146,23 @@ export function SettingsWindow() {
     }
   }
 
+  async function handleBarsChange(next: boolean) {
+    if (next === showBarsOnOpen) return;
+    const previous = showBarsOnOpen;
+    setShowBarsOnOpen(next);
+    setBarsError("");
+    setSavingBars(true);
+    try {
+      const saved = await saveReaderBarsSettings(next);
+      setShowBarsOnOpen(saved.showOnOpen);
+    } catch (reason) {
+      setShowBarsOnOpen(previous);
+      setBarsError(errorMessage(reason, t("error.saveReading")));
+    } finally {
+      setSavingBars(false);
+    }
+  }
+
   async function handleLanguageChange(next: LanguagePreference) {
     if (next === language) return;
     setSavingLanguage(true);
@@ -143,6 +186,10 @@ export function SettingsWindow() {
   const layoutCopy: Record<PageLayout, [string, string]> = {
     single: [t("settings.layoutSingle"), t("settings.layoutSingleDescription")],
     spread: [t("settings.layoutSpread"), t("settings.layoutSpreadDescription")],
+  };
+  const barsCopy: Record<BarsOption, [string, string]> = {
+    show: [t("settings.barsShow"), t("settings.barsShowDescription")],
+    hide: [t("settings.barsHide"), t("settings.barsHideDescription")],
   };
   const tabLabels: Record<SettingsTab, string> = {
     appearance: t("settings.appearance"),
@@ -257,6 +304,44 @@ export function SettingsWindow() {
                   aria-pressed={selected}
                   disabled={layoutLoading || savingLayout}
                   onClick={() => void handleLayoutChange(option)}
+                >
+                  <span className="settings-check" aria-hidden="true">
+                    {selected ? <CheckIcon size={11} weight="bold" /> : null}
+                  </span>
+                  <span className="settings-option-copy">
+                    <strong>{label}</strong>
+                    <small>{description}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="settings-panel-heading">
+            <h2>{t("settings.barsOnOpen")}</h2>
+            <p>{t("settings.barsOnOpenDescription")}</p>
+          </div>
+          {barsError && (
+            <p className="settings-error" role="alert">
+              {barsError}
+            </p>
+          )}
+          <div
+            className="settings-choice-options"
+            role="group"
+            aria-label={t("settings.barsOnOpen")}
+          >
+            {barsOptions.map((option) => {
+              const [label, description] = barsCopy[option];
+              const show = option === "show";
+              const selected = showBarsOnOpen === show;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  className="settings-choice-option"
+                  aria-pressed={selected}
+                  disabled={barsLoading || savingBars}
+                  onClick={() => void handleBarsChange(show)}
                 >
                   <span className="settings-check" aria-hidden="true">
                     {selected ? <CheckIcon size={11} weight="bold" /> : null}

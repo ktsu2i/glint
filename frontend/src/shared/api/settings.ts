@@ -2,9 +2,11 @@ import {
   GetAppearanceSettings,
   GetLanguageSettings,
   GetPageLayoutSettings,
+  GetReaderBarsSettings,
   SaveAppearanceSettings,
   SaveLanguageSettings,
   SavePageLayoutSettings,
+  SaveReaderBarsSettings,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice";
 import type { PageLayout } from "./books";
 
@@ -50,4 +52,16 @@ export async function savePageLayoutSettings(
   defaultLayout: PageLayout,
 ): Promise<PageLayoutSettings> {
   return (await SavePageLayoutSettings({ defaultLayout })) as PageLayoutSettings;
+}
+
+type ReaderBarsSettings = {
+  showOnOpen: boolean;
+};
+
+export async function getReaderBarsSettings(): Promise<ReaderBarsSettings> {
+  return GetReaderBarsSettings();
+}
+
+export async function saveReaderBarsSettings(showOnOpen: boolean): Promise<ReaderBarsSettings> {
+  return SaveReaderBarsSettings({ showOnOpen });
 }

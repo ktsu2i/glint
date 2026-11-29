@@ -195,6 +195,10 @@ body:has(.settings-window) {
   gap: 8px;
 }
 
+.settings-choice-options + .settings-panel-heading {
+  margin-top: 10px;
+}
+
 .settings-choice-option {
   display: flex;
   align-items: center;

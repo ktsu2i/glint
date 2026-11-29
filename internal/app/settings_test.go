@@ -100,6 +100,23 @@ func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
 	assert.EqualError(t, err, "並び順は recent、added、title、progress のいずれかを指定してください。")
 }
 
+func TestSettingsServiceRoundTripsReaderBarsSettings(t *testing.T) {
+	h := newHarness(t)
+	service := app.NewSettingsService(h.settings, nil)
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+
+	bars, err := service.GetReaderBarsSettings()
+	require.NoError(t, err)
+	assert.Equal(t, app.ReaderBarsSettings{ShowOnOpen: true}, bars)
+
+	saved, err := service.SaveReaderBarsSettings(app.ReaderBarsSettings{ShowOnOpen: false})
+	require.NoError(t, err)
+	assert.Equal(t, app.ReaderBarsSettings{ShowOnOpen: false}, saved)
+	bars, err = service.GetReaderBarsSettings()
+	require.NoError(t, err)
+	assert.Equal(t, app.ReaderBarsSettings{ShowOnOpen: false}, bars)
+}
+
 func TestSettingsServiceRoundTripsPageLayoutSettings(t *testing.T) {
 	h := newHarness(t)
 	service := app.NewSettingsService(h.settings, nil)
@@ -160,6 +177,11 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 		}},
 		{"get reader", func() error { _, err := service.GetReaderSettings(); return err }},
 		{"save reader", func() error { _, err := service.SaveReaderSettings(app.ReaderSettings{EPUBFontScale: 100}); return err }},
+		{"get reader bars", func() error { _, err := service.GetReaderBarsSettings(); return err }},
+		{"save reader bars", func() error {
+			_, err := service.SaveReaderBarsSettings(app.ReaderBarsSettings{ShowOnOpen: false})
+			return err
+		}},
 		{"get page layout", func() error { _, err := service.GetPageLayoutSettings(); return err }},
 		{"save page layout", func() error {
 			_, err := service.SavePageLayoutSettings(app.PageLayoutSettings{DefaultLayout: "single"})

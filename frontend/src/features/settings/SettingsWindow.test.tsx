@@ -8,6 +8,8 @@ const backend = vi.hoisted(() => ({
   saveLanguageSettings: vi.fn(),
   getPageLayoutSettings: vi.fn(),
   savePageLayoutSettings: vi.fn(),
+  getReaderBarsSettings: vi.fn(),
+  saveReaderBarsSettings: vi.fn(),
 }));
 const settingsEvents = vi.hoisted(() => ({
   appearance: [] as Array<(theme: string) => void>,
@@ -35,6 +37,10 @@ beforeEach(() => {
   backend.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
   backend.savePageLayoutSettings.mockImplementation(async (defaultLayout: string) => ({
     defaultLayout,
+  }));
+  backend.getReaderBarsSettings.mockResolvedValue({ showOnOpen: true });
+  backend.saveReaderBarsSettings.mockImplementation(async (showOnOpen: boolean) => ({
+    showOnOpen,
   }));
 });
 
@@ -125,6 +131,45 @@ describe("SettingsWindow", () => {
     fireEvent.click(spread);
     await waitFor(() => expect(backend.savePageLayoutSettings).toHaveBeenCalledWith("spread"));
     await waitFor(() => expect(spread.getAttribute("aria-pressed")).toBe("true"));
+  });
+
+  it("saves whether the toolbars show when a book opens", async () => {
+    render(<SettingsWindowApp />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "読書" }));
+    const show = screen.getByRole("button", { name: /^表示する/ });
+    await waitFor(() => expect(show.getAttribute("aria-pressed")).toBe("true"));
+
+    const hide = screen.getByRole("button", { name: /^表示しない/ });
+    await waitFor(() => expect(hide).toHaveProperty("disabled", false));
+    fireEvent.click(hide);
+    await waitFor(() => expect(backend.saveReaderBarsSettings).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(hide.getAttribute("aria-pressed")).toBe("true"));
+    expect(show.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("keeps the previous toolbar choice when saving fails", async () => {
+    backend.saveReaderBarsSettings.mockRejectedValue(new Error("settings unavailable"));
+    render(<SettingsWindowApp />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "読書" }));
+    const hide = screen.getByRole("button", { name: /^表示しない/ });
+    await waitFor(() => expect(hide).toHaveProperty("disabled", false));
+    fireEvent.click(hide);
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "settings unavailable");
+    expect(hide.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("explains a failed toolbar setting load", async () => {
+    backend.getReaderBarsSettings.mockRejectedValue("");
+    render(<SettingsWindowApp />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "読書" }));
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      "読書設定を読み込めませんでした。",
+    );
   });
 
   it("keeps the previous default page layout when saving fails", async () => {
