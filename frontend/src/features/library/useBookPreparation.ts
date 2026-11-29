@@ -80,7 +80,7 @@ export function useBookIndexing(onIndexed: (bookId: string, result: IndexedResul
         return;
       }
       for (const target of targets) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- index books one at a time in the background.
+        // oxlint-disable-next-line eslint/no-await-in-loop -- index one book at a time.
         await ensureIndexed(target);
       }
     };

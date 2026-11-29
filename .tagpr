@@ -1,11 +1,9 @@
-# tagpr configuration (https://github.com/Songmu/tagpr)
-# versionFile rewrites the first current version string found in each file.
-# frontend/package.json is the source of truth for the release version.
+# https://github.com/Songmu/tagpr
 [tagpr]
 	vPrefix = true
 	releaseBranch = main
 	versionFile = frontend/package.json
-	# Create as a draft; the release workflow publishes it after attaching the assets.
+	# The release workflow publishes it after uploading assets.
 	release = draft
 	minorLabels = minor,enhancement
 	majorLabels = major

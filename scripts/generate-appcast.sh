@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Write Sparkle's appcast.xml to stdout. Called from the release workflow.
+# Write Sparkle's appcast.xml to stdout.
 #
 # usage: generate-appcast.sh <version> <download-url> <release-notes-url> <signature-attributes>
 #
-# <signature-attributes> is the output of Sparkle's `sign_update <zip>`
-# (`sparkle:edSignature="..." length="..."`), passed through as is.
-# The app reads only the latest item from SUFeedURL (releases/latest/download/appcast.xml).
+# <signature-attributes> is the output of `sign_update <zip>`.
 set -euo pipefail
 
 if [[ $# -ne 4 ]]; then
@@ -27,7 +25,7 @@ if [[ ! "$signature_attributes" =~ ^sparkle:edSignature=\"[A-Za-z0-9+/=]+\"\ len
   exit 1
 fi
 
-# Keep minimumSystemVersion in sync with LSMinimumSystemVersion in build/darwin/Info.plist.
+# Match LSMinimumSystemVersion in build/darwin/Info.plist.
 cat <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">

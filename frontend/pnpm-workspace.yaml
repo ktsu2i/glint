@@ -1,6 +1,6 @@
 strictDepBuilds: true
 
-# Allow lifecycle scripts of dependencies one by one, only after confirming they are needed.
+# Allow dependency lifecycle scripts only when needed.
 allowBuilds: {}
 
 trustPolicy: no-downgrade

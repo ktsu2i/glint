@@ -23,8 +23,7 @@
         <string>true</string>
         <key>NSHumanReadableCopyright</key>
         <string>Copyright © 2026 ktsu2i</string>
-        <!-- Self-updates via Sparkle. Used only by builds with the sparkle build tag. -->
-        <!-- The matching private key is the GitHub Actions secret SPARKLE_ED_PRIVATE_KEY. -->
+        <!-- Sparkle (sparkle build tag only). Private key: SPARKLE_ED_PRIVATE_KEY secret. -->
         <key>SUFeedURL</key>
         <string>https://github.com/ktsu2i/glint/releases/latest/download/appcast.xml</string>
         <key>SUPublicEDKey</key>

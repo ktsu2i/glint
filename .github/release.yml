@@ -1,4 +1,3 @@
-# Categories for GitHub's generated release notes (tagpr's CHANGELOG and the GitHub Release).
 changelog:
   exclude:
     labels:

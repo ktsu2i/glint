@@ -17,8 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # e2e drives a binary built with the server + verify tags in Playwright WebKit.
-  # The verify build answers dialogs from files, so it runs on Linux without a GUI.
+  # The verify build answers dialogs from files, so this runs on Linux.
   e2e-test:
     name: E2E test
     runs-on: ubuntu-26.04
@@ -49,7 +48,7 @@ jobs:
           cache: true
           require-lockfile: true
 
-      # The binary embeds frontend/dist, so build the frontend first.
+      # The binary embeds frontend/dist.
       - name: Build frontend
         working-directory: frontend
         run: pnpm run build
@@ -63,7 +62,6 @@ jobs:
         working-directory: frontend
         run: pnpm exec playwright install --with-deps webkit
 
-      # GLINT_E2E_BINARY is set, so globalSetup skips the build.
       - name: Run e2e tests
         working-directory: frontend
         env:

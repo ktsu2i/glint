@@ -43,8 +43,7 @@ static void glintStartUpdater(void) {
 			updaterDelegate:nil
 			userDriverDelegate:nil];
 		glintInstallCheckForUpdatesMenuItem();
-		// Scheduled checks run only when a day has passed since the last one, and never on first launch.
-		// Check in the background on every launch, and show the update dialog only when a newer version exists.
+		// Scheduled checks skip the first launch and wait a day, so also check on every launch.
 		SPUUpdater *updater = [glintUpdaterController updater];
 		if ([updater automaticallyChecksForUpdates] && [updater canCheckForUpdates]) {
 			[updater checkForUpdatesInBackground];

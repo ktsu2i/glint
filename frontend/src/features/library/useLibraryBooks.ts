@@ -22,7 +22,7 @@ export function useLibraryBooks() {
   }, [t]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- initial load. loading starts as true, and setState runs after the await.
+    // oxlint-disable-next-line react/set-state-in-effect -- initial load; setState runs after await.
     void refresh();
   }, [refresh]);
 
