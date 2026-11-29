@@ -226,14 +226,6 @@ For example, to add repo connection, build it in this order:
 - Explainable retrieval: show why each file or symbol was chosen.
 - LLM as a later layer: retrieval must work without an LLM. Do not couple LLM providers, embedding providers, or vector stores directly to the UI or retrieval logic.
 
-## Roadmap
-
-1. ~~Solidify the reader / library foundation (generalize the index unit to `book_segments`, move search to FTS5)~~ Done
-2. ~~EPUB reader (viewing, highlights, bookmarks, read aloud)~~ Done
-3. Connect one local repository and index its files / symbols.
-4. Pressing "See this chapter in my repo" shows related repo files / symbols with the reasons they were chosen, without an LLM.
-5. Once step 4 works without an LLM, add explanation generation with book / repo citations as an LLM layer.
-
 ## Security / privacy
 
 - Treat book content as copyrighted material provided by the user. Do not generate long verbatim quotes.
