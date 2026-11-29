@@ -1,4 +1,4 @@
-package library
+package library_test
 
 import (
 	"io/fs"
@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ktsu2i/glint/internal/library"
 	"github.com/ktsu2i/glint/migrations"
 )
 
@@ -34,7 +35,7 @@ func TestStorePersistsLibraryAndReadingPosition(t *testing.T) {
 	store, err := openStore(path)
 	require.NoError(t, err)
 	var version int
-	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT MAX(version_id) FROM goose_db_version").Scan(&version))
+	require.NoError(t, store.DB().QueryRowContext(t.Context(), "SELECT MAX(version_id) FROM goose_db_version").Scan(&version))
 	assert.Equal(t, latestMigrationVersion(t), version)
 
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Go Guide.pdf", "hash-1", "pdf", 120, now)
@@ -57,7 +58,7 @@ func TestStorePersistsLibraryAndReadingPosition(t *testing.T) {
 	persisted := books[0]
 	assert.Equal(t, 7, persisted.LastPage)
 	assert.Empty(t, persisted.LastCFI)
-	assert.Equal(t, BindingLeftToRight, persisted.BindingDirection)
+	assert.Equal(t, library.BindingLeftToRight, persisted.BindingDirection)
 	assert.Equal(t, 20, persisted.PageCount)
 	assert.Equal(t, "ready", persisted.CoverThumbnailStatus)
 	assert.NotEmpty(t, persisted.LastOpenedAt)
@@ -109,18 +110,18 @@ func TestStoreRemoveDeletesBookAndReadingState(t *testing.T) {
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
 	require.NoError(t, store.SaveReadingPosition(t.Context(), book.ID, 4, 10, "", now))
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{pageSegment(1, "persisted text")}, 10, now)
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{pageSegment(1, "persisted text")}, 10, now)
 	require.NoError(t, err)
 
 	require.NoError(t, store.Remove(t.Context(), book.ID))
 	_, err = store.Get(t.Context(), book.ID)
-	assert.ErrorIs(t, err, ErrBookNotFound)
-	assert.ErrorIs(t, store.Remove(t.Context(), book.ID), ErrBookNotFound)
+	assert.ErrorIs(t, err, library.ErrBookNotFound)
+	assert.ErrorIs(t, store.Remove(t.Context(), book.ID), library.ErrBookNotFound)
 
 	var remaining int
-	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM book_reading_states WHERE book_id = ?", book.ID).Scan(&remaining))
+	require.NoError(t, store.DB().QueryRowContext(t.Context(), "SELECT COUNT(*) FROM book_reading_states WHERE book_id = ?", book.ID).Scan(&remaining))
 	assert.Equal(t, 0, remaining)
-	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM book_segments WHERE book_id = ?", book.ID).Scan(&remaining))
+	require.NoError(t, store.DB().QueryRowContext(t.Context(), "SELECT COUNT(*) FROM book_segments WHERE book_id = ?", book.ID).Scan(&remaining))
 	assert.Equal(t, 0, remaining)
 }
 
@@ -132,7 +133,7 @@ func TestStoreSavesAndSearchesBookPages(t *testing.T) {
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Search.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
 
-	count, err := store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	count, err := store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(1, "A context builder keeps requests focused."),
 		pageSegment(2, "Context builder. Context builder. Evidence remains visible."),
 		pageSegment(3, "日本語の全文検索でも文中の検索語を見つける。"),
@@ -157,7 +158,7 @@ func TestStoreSavesAndSearchesBookPages(t *testing.T) {
 	require.Len(t, results, 1)
 	assert.Equal(t, 4, results[0].Ordinal)
 
-	count, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	count, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(2, "This page was replaced."),
 	}, 4, now.Add(time.Minute))
 	require.NoError(t, err)
@@ -175,7 +176,7 @@ func TestStorePersistsBookPagesAcrossRestart(t *testing.T) {
 	require.NoError(t, err)
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Persistent Search.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(1, "Persistent lexical evidence."),
 	}, 1, now)
 	require.NoError(t, err)
@@ -200,7 +201,7 @@ func TestStoreClearsIndexedPagesWhenPDFContentChanges(t *testing.T) {
 	now := time.Now()
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(1, "stale index"),
 	}, 1, now)
 	require.NoError(t, err)
@@ -226,16 +227,16 @@ func TestStoreSearchesLibraryAcrossBooks(t *testing.T) {
 	notes, err := store.Import(t.Context(), "book-3", "/tmp/Notes.pdf", "hash-3", "pdf", 10, now)
 	require.NoError(t, err)
 
-	_, err = store.SaveBookSegments(t.Context(), guide.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), guide.ID, []library.BookSegment{
 		pageSegment(1, "Context builder filters what gets sent."),
 		pageSegment(2, "Mention of context builder once more."),
 	}, 2, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(t.Context(), cookbook.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), cookbook.ID, []library.BookSegment{
 		pageSegment(1, "Context builder. Context builder. Context builder."),
 	}, 1, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(t.Context(), notes.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), notes.ID, []library.BookSegment{
 		pageSegment(1, "Unrelated lexical evidence about retrieval."),
 	}, 1, now)
 	require.NoError(t, err)
@@ -260,7 +261,7 @@ func TestStoreSearchesLibraryAcrossBooks(t *testing.T) {
 	assert.Equal(t, cookbook.ID, capped[0].BookID)
 
 	_, err = store.SearchLibrarySegments(t.Context(), "   ", 3, 10)
-	assert.ErrorIs(t, err, ErrInvalidBookSearchQuery)
+	assert.ErrorIs(t, err, library.ErrInvalidBookSearchQuery)
 	empty, err := store.SearchLibrarySegments(t.Context(), "nonexistent_term", 3, 10)
 	require.NoError(t, err)
 	assert.Empty(t, empty)
@@ -274,13 +275,13 @@ func TestStoreValidatesBookPageAndSearchInputs(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = store.SaveBookSegments(t.Context(), book.ID, nil, 1, time.Now())
-	assert.ErrorIs(t, err, ErrInvalidSegmentBatch)
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{pageSegment(2, "")}, 1, time.Now())
-	assert.ErrorIs(t, err, ErrInvalidSegmentBatch)
+	assert.ErrorIs(t, err, library.ErrInvalidSegmentBatch)
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{pageSegment(2, "")}, 1, time.Now())
+	assert.ErrorIs(t, err, library.ErrInvalidSegmentBatch)
 	_, err = store.SearchBookSegments(t.Context(), book.ID, "   ", 20)
-	assert.ErrorIs(t, err, ErrInvalidBookSearchQuery)
+	assert.ErrorIs(t, err, library.ErrInvalidBookSearchQuery)
 	_, err = store.SearchBookSegments(t.Context(), "missing", "query", 20)
-	assert.ErrorIs(t, err, ErrBookNotFound)
+	assert.ErrorIs(t, err, library.ErrBookNotFound)
 }
 
 func TestStoreRenamesBookDisplayNameIndependentlyOfFileName(t *testing.T) {
@@ -307,11 +308,11 @@ func TestStoreRenamesBookDisplayNameIndependentlyOfFileName(t *testing.T) {
 	assert.Equal(t, "Real Title", relinked.Display())
 
 	_, err = store.Rename(t.Context(), book.ID, "   ", now.Add(3*time.Minute))
-	assert.ErrorIs(t, err, ErrInvalidDisplayName)
-	_, err = store.Rename(t.Context(), book.ID, strings.Repeat("あ", MaxDisplayNameLength+1), now.Add(4*time.Minute))
-	assert.ErrorIs(t, err, ErrInvalidDisplayName)
+	assert.ErrorIs(t, err, library.ErrInvalidDisplayName)
+	_, err = store.Rename(t.Context(), book.ID, strings.Repeat("あ", library.MaxDisplayNameLength+1), now.Add(4*time.Minute))
+	assert.ErrorIs(t, err, library.ErrInvalidDisplayName)
 	_, err = store.Rename(t.Context(), "missing", "ignored", now.Add(5*time.Minute))
-	assert.ErrorIs(t, err, ErrBookNotFound)
+	assert.ErrorIs(t, err, library.ErrBookNotFound)
 }
 
 func TestStoreValidatesUpdatesAndMissingBooks(t *testing.T) {
@@ -320,11 +321,11 @@ func TestStoreValidatesUpdatesAndMissingBooks(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 
 	_, err = store.Get(t.Context(), "missing")
-	assert.ErrorIs(t, err, ErrBookNotFound)
-	assert.ErrorIs(t, store.SaveReadingPosition(t.Context(), "missing", 0, 0, "", time.Now()), ErrInvalidReadingPosition)
-	assert.ErrorIs(t, store.SaveReadingPosition(t.Context(), "missing", 1, 1, "", time.Now()), ErrBookNotFound)
-	assert.ErrorIs(t, store.SaveBindingDirection(t.Context(), "missing", BindingRightToLeft, time.Now()), ErrBookNotFound)
-	assert.ErrorIs(t, store.MarkCoverFailed(t.Context(), "missing", time.Now()), ErrBookNotFound)
+	assert.ErrorIs(t, err, library.ErrBookNotFound)
+	assert.ErrorIs(t, store.SaveReadingPosition(t.Context(), "missing", 0, 0, "", time.Now()), library.ErrInvalidReadingPosition)
+	assert.ErrorIs(t, store.SaveReadingPosition(t.Context(), "missing", 1, 1, "", time.Now()), library.ErrBookNotFound)
+	assert.ErrorIs(t, store.SaveBindingDirection(t.Context(), "missing", library.BindingRightToLeft, time.Now()), library.ErrBookNotFound)
+	assert.ErrorIs(t, store.MarkCoverFailed(t.Context(), "missing", time.Now()), library.ErrBookNotFound)
 }
 
 func TestStorePersistsBookFormatAndRejectsUnknownFormat(t *testing.T) {
@@ -333,18 +334,18 @@ func TestStorePersistsBookFormatAndRejectsUnknownFormat(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
 
-	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", BookFormatPDF, 10, now)
+	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", library.BookFormatPDF, 10, now)
 	require.NoError(t, err)
-	assert.Equal(t, BookFormatPDF, book.Format)
+	assert.Equal(t, library.BookFormatPDF, book.Format)
 
 	fetched, err := store.Get(t.Context(), book.ID)
 	require.NoError(t, err)
-	assert.Equal(t, BookFormatPDF, fetched.Format)
+	assert.Equal(t, library.BookFormatPDF, fetched.Format)
 
 	books, err := store.List(t.Context())
 	require.NoError(t, err)
 	require.Len(t, books, 1)
-	assert.Equal(t, BookFormatPDF, books[0].Format)
+	assert.Equal(t, library.BookFormatPDF, books[0].Format)
 
 	_, err = store.Import(t.Context(), "book-2", "/tmp/Other.bin", "hash-2", "mobi", 10, now)
 	assert.Error(t, err)
@@ -361,11 +362,11 @@ func TestStoreReopeningAppliesFormatMigrationIdempotently(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 
 	var version int
-	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT MAX(version_id) FROM goose_db_version").Scan(&version))
+	require.NoError(t, store.DB().QueryRowContext(t.Context(), "SELECT MAX(version_id) FROM goose_db_version").Scan(&version))
 	assert.Equal(t, latestMigrationVersion(t), version)
 
 	var defaultValue string
-	require.NoError(t, store.db.QueryRowContext(t.Context(),
+	require.NoError(t, store.DB().QueryRowContext(t.Context(),
 		"SELECT dflt_value FROM pragma_table_info('books') WHERE name = 'format'",
 	).Scan(&defaultValue))
 	assert.Contains(t, defaultValue, "pdf", "format column must default to pdf so legacy rows remain readable")
@@ -375,7 +376,7 @@ func TestStoreNewDefersDatabaseCreationUntilConnect(t *testing.T) {
 	directory := filepath.Join(t.TempDir(), "Glint")
 	path := filepath.Join(directory, "library.sqlite3")
 
-	store := New(path)
+	store := library.New(path)
 	t.Cleanup(func() { _ = store.Close() })
 	assert.NoDirExists(t, directory)
 	require.NoError(t, store.Close())
@@ -386,9 +387,9 @@ func TestStoreNewDefersDatabaseCreationUntilConnect(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, value)
 
-	db := store.db
+	db := store.DB()
 	require.NoError(t, store.Connect())
-	assert.Same(t, db, store.db)
+	assert.Same(t, db, store.DB())
 }
 
 func TestStoreKeepsEPUBPlaceAndBindingDirection(t *testing.T) {
@@ -398,49 +399,49 @@ func TestStoreKeepsEPUBPlaceAndBindingDirection(t *testing.T) {
 	now := time.Date(2026, time.November, 28, 9, 0, 0, 0, time.UTC)
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.epub", "hash-1", "epub", 120, now)
 	require.NoError(t, err)
-	assert.Equal(t, BindingLeftToRight, book.BindingDirection)
+	assert.Equal(t, library.BindingLeftToRight, book.BindingDirection)
 
-	require.NoError(t, store.SaveBindingDirection(t.Context(), book.ID, BindingRightToLeft, now))
+	require.NoError(t, store.SaveBindingDirection(t.Context(), book.ID, library.BindingRightToLeft, now))
 	book, err = store.Get(t.Context(), book.ID)
 	require.NoError(t, err)
 	assert.Equal(t, 1, book.LastPage)
-	assert.Equal(t, BindingRightToLeft, book.BindingDirection)
+	assert.Equal(t, library.BindingRightToLeft, book.BindingDirection)
 
 	require.NoError(t, store.SaveReadingPosition(t.Context(), book.ID, 3, 9, "epubcfi(/6/6!/4/2/1:10)", now))
 	book, err = store.Get(t.Context(), book.ID)
 	require.NoError(t, err)
 	assert.Equal(t, 3, book.LastPage)
 	assert.Equal(t, "epubcfi(/6/6!/4/2/1:10)", book.LastCFI)
-	assert.Equal(t, BindingRightToLeft, book.BindingDirection, "saving the position keeps the binding direction")
+	assert.Equal(t, library.BindingRightToLeft, book.BindingDirection, "saving the position keeps the binding direction")
 
-	assert.ErrorIs(t, store.SaveReadingPosition(t.Context(), book.ID, 3, 9, "not a cfi", now), ErrInvalidReadingPosition)
-	assert.ErrorIs(t, store.SaveBindingDirection(t.Context(), book.ID, "ttb", now), ErrInvalidBindingDirection)
+	assert.ErrorIs(t, store.SaveReadingPosition(t.Context(), book.ID, 3, 9, "not a cfi", now), library.ErrInvalidReadingPosition)
+	assert.ErrorIs(t, store.SaveBindingDirection(t.Context(), book.ID, "ttb", now), library.ErrInvalidBindingDirection)
 
 	assert.Empty(t, book.PageLayout, "a book follows the default layout until it is switched")
-	require.NoError(t, store.SavePageLayout(t.Context(), book.ID, PageLayoutSpread, now))
+	require.NoError(t, store.SavePageLayout(t.Context(), book.ID, library.PageLayoutSpread, now))
 	book, err = store.Get(t.Context(), book.ID)
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutSpread, book.PageLayout)
-	assert.Equal(t, BindingRightToLeft, book.BindingDirection, "saving the layout keeps the binding direction")
+	assert.Equal(t, library.PageLayoutSpread, book.PageLayout)
+	assert.Equal(t, library.BindingRightToLeft, book.BindingDirection, "saving the layout keeps the binding direction")
 	require.NoError(t, store.SaveReadingPosition(t.Context(), book.ID, 4, 9, "", now))
 	book, err = store.Get(t.Context(), book.ID)
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutSpread, book.PageLayout, "saving the position keeps the layout")
-	assert.ErrorIs(t, store.SavePageLayout(t.Context(), book.ID, "", now), ErrInvalidPageLayout)
+	assert.Equal(t, library.PageLayoutSpread, book.PageLayout, "saving the position keeps the layout")
+	assert.ErrorIs(t, store.SavePageLayout(t.Context(), book.ID, "", now), library.ErrInvalidPageLayout)
 
 	require.NoError(t, store.SaveSettingResettingPageLayouts(t.Context(), "reader.pageLayout", "single"))
 	book, err = store.Get(t.Context(), book.ID)
 	require.NoError(t, err)
 	assert.Empty(t, book.PageLayout, "saving the default brings the book back to it")
-	assert.Equal(t, BindingRightToLeft, book.BindingDirection, "resetting the layout keeps the binding direction")
+	assert.Equal(t, library.BindingRightToLeft, book.BindingDirection, "resetting the layout keeps the binding direction")
 	value, err := store.Setting(t.Context(), "reader.pageLayout")
 	require.NoError(t, err)
 	assert.Equal(t, "single", value)
-	assert.ErrorIs(t, store.SavePageLayout(t.Context(), "missing", PageLayoutSingle, now), ErrBookNotFound)
+	assert.ErrorIs(t, store.SavePageLayout(t.Context(), "missing", library.PageLayoutSingle, now), library.ErrBookNotFound)
 
 	require.NoError(t, store.Remove(t.Context(), book.ID))
 	var states int
-	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM book_reading_states").Scan(&states))
+	require.NoError(t, store.DB().QueryRowContext(t.Context(), "SELECT COUNT(*) FROM book_reading_states").Scan(&states))
 	assert.Zero(t, states)
 }
 
@@ -450,7 +451,7 @@ func TestStoreRecordsSourceStatAndResetsCover(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	ctx := t.Context()
 	now := time.Now()
-	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", BookFormatPDF, 10, now)
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", library.BookFormatPDF, 10, now)
 	require.NoError(t, err)
 	require.NoError(t, store.SaveCover(ctx, book.ID, "/tmp/cover.png", now))
 	require.NoError(t, store.ResetCover(ctx, book.ID, now))
@@ -465,8 +466,8 @@ func TestStoreRecordsSourceStatAndResetsCover(t *testing.T) {
 	assert.Equal(t, "2026-11-29T09:00:01.000000123Z", saved.SourceModTime)
 }
 
-func openStore(path string) (*Store, error) {
-	store := New(path)
+func openStore(path string) (*library.Store, error) {
+	store := library.New(path)
 	if err := store.Connect(); err != nil {
 		return nil, err
 	}

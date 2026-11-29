@@ -1,0 +1,36 @@
+package library
+
+import (
+	"context"
+	"database/sql"
+
+	"github.com/ktsu2i/glint/internal/library/librarydb"
+)
+
+const (
+	MaxBookSearchTerms     = maxBookSearchTerms
+	RectTolerance          = rectTolerance
+	SearchExcerptRunes     = searchExcerptRunes
+	SegmentTextFormNFKC    = segmentTextFormNFKC
+	SegmentTextFormSetting = segmentTextFormSetting
+)
+
+var (
+	CaseVariants             = caseVariants
+	EscapeLikeTerm           = escapeLikeTerm
+	FoldCase                 = foldCase
+	KeyOfBookmark            = keyOfBookmark
+	NormalizeBookSearchQuery = normalizeBookSearchQuery
+	NormalizeSearchText      = normalizeSearchText
+	SearchExcerpt            = searchExcerpt
+)
+
+func (store *Store) DB() *sql.DB { return store.db }
+
+func (store *Store) Queries() *librarydb.Queries { return store.queries }
+
+func (store *Store) NormalizeStoredSegmentTexts(ctx context.Context) error {
+	return store.normalizeStoredSegmentTexts(ctx)
+}
+
+func (rect HighlightRect) Valid() bool { return rect.valid() }

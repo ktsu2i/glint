@@ -1,4 +1,4 @@
-package library
+package library_test
 
 import (
 	"database/sql"
@@ -11,22 +11,23 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ktsu2i/glint/internal/library"
 	"github.com/ktsu2i/glint/internal/sqlite"
 	"github.com/ktsu2i/glint/migrations"
 )
 
-func pageSegment(pageNumber int, text string) BookSegment {
-	return BookSegment{
+func pageSegment(pageNumber int, text string) library.BookSegment {
+	return library.BookSegment{
 		Ordinal:  pageNumber,
-		Kind:     SegmentKindPage,
+		Kind:     library.SegmentKindPage,
 		Location: pageLocation(pageNumber),
 		Text:     text,
 	}
 }
 
-func requireFTSInSync(t *testing.T, store *Store) {
+func requireFTSInSync(t *testing.T, store *library.Store) {
 	t.Helper()
-	execSQL(t, store.db, "INSERT INTO book_segments_fts (book_segments_fts, rank) VALUES ('integrity-check', 1)")
+	execSQL(t, store.DB(), "INSERT INTO book_segments_fts (book_segments_fts, rank) VALUES ('integrity-check', 1)")
 }
 
 func execSQL(t *testing.T, db *sql.DB, query string) {
@@ -43,14 +44,14 @@ func TestFTSIndexFollowsPageInsertsUpdatesAndDeletes(t *testing.T) {
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
 
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(1, "Goroutines and channels"),
 		pageSegment(2, "Mutexes guard shared state"),
 	}, 2, now)
 	require.NoError(t, err)
 	requireFTSInSync(t, store)
 
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(1, "Select statements multiplex channels"),
 	}, 2, now)
 	require.NoError(t, err)
@@ -67,7 +68,7 @@ func TestFTSIndexFollowsPageInsertsUpdatesAndDeletes(t *testing.T) {
 	require.NoError(t, err)
 	requireFTSInSync(t, store)
 
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{pageSegment(1, "Mutexes again")}, 1, now)
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{pageSegment(1, "Mutexes again")}, 1, now)
 	require.NoError(t, err)
 	require.NoError(t, store.Remove(t.Context(), book.ID))
 	requireFTSInSync(t, store)
@@ -83,7 +84,7 @@ func TestSearchMatchesJapaneseShortTermsAndCaseInsensitively(t *testing.T) {
 	now := time.Now()
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(1, "Go の並行処理では goroutine を使う。"),
 		pageSegment(2, "並列と並行は違う。I/O を待つ。"),
 		pageSegment(3, "HTTP Server の実装"),
@@ -122,7 +123,7 @@ func TestSearchTreatsFullWidthAndHalfWidthFormsAlike(t *testing.T) {
 	now := time.Now()
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(1, "ＡＰＩ の設計"),
 		pageSegment(2, "ｇｏ で書く"),
 		pageSegment(3, "ｶﾀｶﾅ と ＨＴＴＰ／２"),
@@ -167,7 +168,7 @@ func TestSearchFoldsNonASCIICaseForShortTerms(t *testing.T) {
 	now := time.Now()
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{
 		pageSegment(1, "Äpfel und Öl"),
 		pageSegment(2, "ΣΙΓΜΑ"),
 		pageSegment(3, "plain ascii"),
@@ -200,9 +201,9 @@ func TestSearchFoldsNonASCIICaseForShortTerms(t *testing.T) {
 }
 
 func TestCaseVariantsExpandOnlyNonASCIIRunes(t *testing.T) {
-	assert.Equal(t, []string{"go"}, caseVariants("go"))
-	assert.ElementsMatch(t, []string{"äb", "Äb"}, caseVariants("äb"))
-	assert.ElementsMatch(t, []string{"σ", "ς", "Σ"}, caseVariants("σ"))
+	assert.Equal(t, []string{"go"}, library.CaseVariants("go"))
+	assert.ElementsMatch(t, []string{"äb", "Äb"}, library.CaseVariants("äb"))
+	assert.ElementsMatch(t, []string{"σ", "ς", "Σ"}, library.CaseVariants("σ"))
 }
 
 func TestOpenNormalizesSegmentsSavedBeforeNFKC(t *testing.T) {
@@ -222,9 +223,9 @@ func TestOpenNormalizesSegmentsSavedBeforeNFKC(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, results, 2)
 	assert.Equal(t, "API リファレンス", results[0].Excerpt)
-	form, err := store.Setting(t.Context(), segmentTextFormSetting)
+	form, err := store.Setting(t.Context(), library.SegmentTextFormSetting)
 	require.NoError(t, err)
-	assert.Equal(t, segmentTextFormNFKC, form)
+	assert.Equal(t, library.SegmentTextFormNFKC, form)
 	require.NoError(t, store.Close())
 
 	reopened, err := openStore(path)
@@ -248,20 +249,20 @@ func TestSaveBookSegmentsRejectsInvalidSegments(t *testing.T) {
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, time.Now())
 	require.NoError(t, err)
 
-	for name, segment := range map[string]BookSegment{
+	for name, segment := range map[string]library.BookSegment{
 		"unknown kind":   {Ordinal: 1, Kind: "chapter", Location: "page:1"},
-		"empty location": {Ordinal: 1, Kind: SegmentKindPage},
-		"ordinal zero":   {Ordinal: 0, Kind: SegmentKindPage, Location: "page:0"},
-		"past total":     {Ordinal: 3, Kind: SegmentKindPage, Location: "page:3"},
+		"empty location": {Ordinal: 1, Kind: library.SegmentKindPage},
+		"ordinal zero":   {Ordinal: 0, Kind: library.SegmentKindPage, Location: "page:0"},
+		"past total":     {Ordinal: 3, Kind: library.SegmentKindPage, Location: "page:3"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := store.SaveBookSegments(t.Context(), book.ID, []BookSegment{segment}, 2, time.Now())
-			assert.ErrorIs(t, err, ErrInvalidSegmentBatch)
+			_, err := store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{segment}, 2, time.Now())
+			assert.ErrorIs(t, err, library.ErrInvalidSegmentBatch)
 		})
 	}
 
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{{
-		Ordinal: 1, Kind: SegmentKindPage, Location: "page:1", HeadingPath: "  2章 > 2.1 節  ", Text: "Channels",
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{{
+		Ordinal: 1, Kind: library.SegmentKindPage, Location: "page:1", HeadingPath: "  2章 > 2.1 節  ", Text: "Channels",
 	}}, 2, time.Now())
 	require.NoError(t, err)
 	results, err := store.SearchBookSegments(t.Context(), book.ID, "channels", 20)
@@ -292,7 +293,7 @@ func TestFirstMissingOrdinalFindsTheEarliestGap(t *testing.T) {
 			id := "book-" + name
 			_, err := store.Import(t.Context(), id, "/tmp/"+id+".pdf", "hash-"+name, "pdf", 10, time.Now())
 			require.NoError(t, err)
-			segments := make([]BookSegment, 0, len(tc.ordinals))
+			segments := make([]library.BookSegment, 0, len(tc.ordinals))
 			for _, ordinal := range tc.ordinals {
 				segments = append(segments, pageSegment(ordinal, "text"))
 			}
@@ -314,14 +315,14 @@ func TestSearchTreatsNULAsATermSeparator(t *testing.T) {
 	now := time.Now()
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 1, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(t.Context(), book.ID, []BookSegment{pageSegment(1, "Goroutines and channels")}, 1, now)
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{pageSegment(1, "Goroutines and channels")}, 1, now)
 	require.NoError(t, err)
 
 	results, err := store.SearchBookSegments(t.Context(), book.ID, "goroutines\x00channels", 20)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	_, err = store.SearchBookSegments(t.Context(), book.ID, "\x00", 20)
-	assert.ErrorIs(t, err, ErrInvalidBookSearchQuery)
+	assert.ErrorIs(t, err, library.ErrInvalidBookSearchQuery)
 }
 
 func TestSearchLimitsAndRanking(t *testing.T) {
@@ -333,15 +334,15 @@ func TestSearchLimitsAndRanking(t *testing.T) {
 
 	for _, book := range []struct {
 		id    string
-		pages []BookSegment
+		pages []library.BookSegment
 	}{
-		{"b", []BookSegment{pageSegment(1, "go api")}},
-		{"a", []BookSegment{pageSegment(1, "go api")}},
-		{"c", []BookSegment{pageSegment(1, "api api api go go go")}},
-		{"d", []BookSegment{pageSegment(1, "api before go"), pageSegment(2, "go api")}},
-		{"e", []BookSegment{pageSegment(1, "go api")}},
+		{"b", []library.BookSegment{pageSegment(1, "go api")}},
+		{"a", []library.BookSegment{pageSegment(1, "go api")}},
+		{"c", []library.BookSegment{pageSegment(1, "api api api go go go")}},
+		{"d", []library.BookSegment{pageSegment(1, "api before go"), pageSegment(2, "go api")}},
+		{"e", []library.BookSegment{pageSegment(1, "go api")}},
 	} {
-		_, err := store.Import(ctx, book.id, "/tmp/Guide.pdf", book.id, BookFormatPDF, 10, now)
+		_, err := store.Import(ctx, book.id, "/tmp/Guide.pdf", book.id, library.BookFormatPDF, 10, now)
 		require.NoError(t, err)
 		_, err = store.SaveBookSegments(ctx, book.id, book.pages, len(book.pages), now)
 		require.NoError(t, err)
@@ -358,8 +359,8 @@ func TestSearchLimitsAndRanking(t *testing.T) {
 	require.Len(t, pages, 1)
 	assert.Equal(t, 2, pages[0].Ordinal)
 
-	execSQL(t, store.db, "DROP TRIGGER book_segments_fts_update")
-	execSQL(t, store.db, "UPDATE book_segments SET text = 'go elsewhere' WHERE book_id = 'e'")
+	execSQL(t, store.DB(), "DROP TRIGGER book_segments_fts_update")
+	execSQL(t, store.DB(), "UPDATE book_segments SET text = 'go elsewhere' WHERE book_id = 'e'")
 	hits, err := store.SearchLibrarySegments(ctx, "go api", 0, 0)
 	require.NoError(t, err)
 	require.Len(t, hits, 4)
@@ -369,18 +370,18 @@ func TestSearchLimitsAndRanking(t *testing.T) {
 	hits, err = store.SearchLibrarySegments(ctx, "go api", 99, 999)
 	require.NoError(t, err)
 	assert.Len(t, hits, 4)
-	_, err = store.SearchLibrarySegments(ctx, strings.Repeat("go ", maxBookSearchTerms+1), 0, 0)
-	assert.ErrorIs(t, err, ErrInvalidBookSearchQuery)
+	_, err = store.SearchLibrarySegments(ctx, strings.Repeat("go ", library.MaxBookSearchTerms+1), 0, 0)
+	assert.ErrorIs(t, err, library.ErrInvalidBookSearchQuery)
 }
 
 func TestSearchExcerptUsesRuneOffsets(t *testing.T) {
 	before := strings.Repeat("先", 100)
 	after := strings.Repeat("後", 180)
 	text := before + "検索" + after
-	assert.Equal(t, "…"+strings.Repeat("先", 55)+"検索"+strings.Repeat("後", 123)+"…", searchExcerpt(text, len(before)))
-	assert.Equal(t, "…"+strings.Repeat("後", 180), searchExcerpt(text, len(text)))
-	assert.Equal(t, before+"検索"+strings.Repeat("後", 78)+"…", searchExcerpt(text, 0))
-	assert.Equal(t, "spine:0", SpineLocation(0))
+	assert.Equal(t, "…"+strings.Repeat("先", 55)+"検索"+strings.Repeat("後", 123)+"…", library.SearchExcerpt(text, len(before)))
+	assert.Equal(t, "…"+strings.Repeat("後", 180), library.SearchExcerpt(text, len(text)))
+	assert.Equal(t, before+"検索"+strings.Repeat("後", 78)+"…", library.SearchExcerpt(text, 0))
+	assert.Equal(t, "spine:0", library.SpineLocation(0))
 }
 
 func pageLocation(pageNumber int) string {

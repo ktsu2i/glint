@@ -1,4 +1,4 @@
-package app
+package app_test
 
 import (
 	"testing"
@@ -6,118 +6,120 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/ktsu2i/glint/internal/app"
 )
 
 func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	h := newHarness(t)
 	emitter := &fakeEmitter{}
-	service := NewSettingsService(h.settings, emitter)
+	service := app.NewSettingsService(h.settings, emitter)
 	_, err := service.GetLanguageSettings()
-	require.ErrorIs(t, err, errNotReady)
+	require.ErrorIs(t, err, app.ErrNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
-	appearance, err := service.SaveAppearanceSettings(SaveAppearanceSettingsRequest{Theme: "dark"})
+	appearance, err := service.SaveAppearanceSettings(app.SaveAppearanceSettingsRequest{Theme: "dark"})
 	require.NoError(t, err)
 	assert.Equal(t, "dark", appearance.Theme)
 	appearance, err = service.GetAppearanceSettings()
 	require.NoError(t, err)
 	assert.Equal(t, "dark", appearance.Theme)
-	_, err = service.SaveAppearanceSettings(SaveAppearanceSettingsRequest{Theme: "sepia"})
+	_, err = service.SaveAppearanceSettings(app.SaveAppearanceSettingsRequest{Theme: "sepia"})
 	assert.EqualError(t, err, "Theme must be light, dark, or system.")
 
 	assert.Equal(t, []emittedEvent{
-		{name: "settings:appearance-changed", data: AppearanceSettings{Theme: "dark"}},
+		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
 	}, emitter.events)
 
-	language, err := service.SaveLanguageSettings(SaveLanguageSettingsRequest{Language: "ja"})
+	language, err := service.SaveLanguageSettings(app.SaveLanguageSettingsRequest{Language: "ja"})
 	require.NoError(t, err)
 	assert.Equal(t, "ja", language.Language)
 	language, err = service.GetLanguageSettings()
 	require.NoError(t, err)
 	assert.Equal(t, "ja", language.Language)
-	_, err = service.SaveLanguageSettings(SaveLanguageSettingsRequest{Language: "fr"})
+	_, err = service.SaveLanguageSettings(app.SaveLanguageSettingsRequest{Language: "fr"})
 	assert.EqualError(t, err, "言語は en または ja を指定してください。")
 	assert.Equal(t, []emittedEvent{
-		{name: "settings:appearance-changed", data: AppearanceSettings{Theme: "dark"}},
-		{name: "settings:language-changed", data: LanguageSettings{Language: "ja"}},
+		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
+		{name: "settings:language-changed", data: app.LanguageSettings{Language: "ja"}},
 	}, emitter.events)
 }
 
 func TestSettingsServiceSavesWithoutAnEmitter(t *testing.T) {
 	h := newHarness(t)
-	service := NewSettingsService(h.settings, nil)
+	service := app.NewSettingsService(h.settings, nil)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
-	appearance, err := service.SaveAppearanceSettings(SaveAppearanceSettingsRequest{Theme: "light"})
+	appearance, err := service.SaveAppearanceSettings(app.SaveAppearanceSettingsRequest{Theme: "light"})
 	require.NoError(t, err)
 	assert.Equal(t, "light", appearance.Theme)
 }
 
 func TestSettingsServiceRoundTripsReaderSettings(t *testing.T) {
 	h := newHarness(t)
-	service := NewSettingsService(h.settings, nil)
+	service := app.NewSettingsService(h.settings, nil)
 	_, err := service.GetReaderSettings()
-	require.ErrorIs(t, err, errNotReady)
+	require.ErrorIs(t, err, app.ErrNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
 	reader, err := service.GetReaderSettings()
 	require.NoError(t, err)
-	assert.Equal(t, ReaderSettings{EPUBFontScale: 100}, reader)
+	assert.Equal(t, app.ReaderSettings{EPUBFontScale: 100}, reader)
 
-	saved, err := service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 130})
+	saved, err := service.SaveReaderSettings(app.ReaderSettings{EPUBFontScale: 130})
 	require.NoError(t, err)
-	assert.Equal(t, ReaderSettings{EPUBFontScale: 130}, saved)
+	assert.Equal(t, app.ReaderSettings{EPUBFontScale: 130}, saved)
 	reader, err = service.GetReaderSettings()
 	require.NoError(t, err)
 	assert.Equal(t, saved, reader)
 
-	_, err = service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 999})
+	_, err = service.SaveReaderSettings(app.ReaderSettings{EPUBFontScale: 999})
 	assert.EqualError(t, err, "The text size is invalid.")
 }
 
 func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
 	h := newHarness(t)
-	service := NewSettingsService(h.settings, nil)
+	service := app.NewSettingsService(h.settings, nil)
 	_, err := service.GetLibrarySettings()
-	require.ErrorIs(t, err, errNotReady)
+	require.ErrorIs(t, err, app.ErrNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
 	library, err := service.GetLibrarySettings()
 	require.NoError(t, err)
-	assert.Equal(t, LibrarySettings{SortOrder: "recent"}, library)
+	assert.Equal(t, app.LibrarySettings{SortOrder: "recent"}, library)
 
-	saved, err := service.SaveLibrarySettings(LibrarySettings{SortOrder: "progress"})
+	saved, err := service.SaveLibrarySettings(app.LibrarySettings{SortOrder: "progress"})
 	require.NoError(t, err)
-	assert.Equal(t, LibrarySettings{SortOrder: "progress"}, saved)
+	assert.Equal(t, app.LibrarySettings{SortOrder: "progress"}, saved)
 	library, err = service.GetLibrarySettings()
 	require.NoError(t, err)
 	assert.Equal(t, saved, library)
 
 	h.useJapanese()
-	_, err = service.SaveLibrarySettings(LibrarySettings{SortOrder: "size"})
+	_, err = service.SaveLibrarySettings(app.LibrarySettings{SortOrder: "size"})
 	assert.EqualError(t, err, "並び順は recent、added、title、progress のいずれかを指定してください。")
 }
 
 func TestSettingsServiceRoundTripsPageLayoutSettings(t *testing.T) {
 	h := newHarness(t)
-	service := NewSettingsService(h.settings, nil)
+	service := app.NewSettingsService(h.settings, nil)
 	_, err := service.GetPageLayoutSettings()
-	require.ErrorIs(t, err, errNotReady)
+	require.ErrorIs(t, err, app.ErrNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
 	layout, err := service.GetPageLayoutSettings()
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutSettings{DefaultLayout: "single"}, layout)
+	assert.Equal(t, app.PageLayoutSettings{DefaultLayout: "single"}, layout)
 
-	saved, err := service.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "spread"})
+	saved, err := service.SavePageLayoutSettings(app.PageLayoutSettings{DefaultLayout: "spread"})
 	require.NoError(t, err)
-	assert.Equal(t, PageLayoutSettings{DefaultLayout: "spread"}, saved)
+	assert.Equal(t, app.PageLayoutSettings{DefaultLayout: "spread"}, saved)
 	layout, err = service.GetPageLayoutSettings()
 	require.NoError(t, err)
 	assert.Equal(t, saved, layout)
 
 	h.useJapanese()
-	_, err = service.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "scroll"})
+	_, err = service.SavePageLayoutSettings(app.PageLayoutSettings{DefaultLayout: "scroll"})
 	assert.EqualError(t, err, "ページレイアウトは片開きか両開きを指定してください。")
 }
 
@@ -141,33 +143,36 @@ func (f *fakeEmitter) Emit(name string, data ...any) bool {
 
 func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 	h := newHarness(t)
-	service := NewSettingsService(h.settings, nil)
+	service := app.NewSettingsService(h.settings, nil)
 	tests := []struct {
 		name string
 		call func() error
 	}{
 		{"get appearance", func() error { _, err := service.GetAppearanceSettings(); return err }},
 		{"save appearance", func() error {
-			_, err := service.SaveAppearanceSettings(SaveAppearanceSettingsRequest{Theme: "dark"})
+			_, err := service.SaveAppearanceSettings(app.SaveAppearanceSettingsRequest{Theme: "dark"})
 			return err
 		}},
 		{"get language", func() error { _, err := service.GetLanguageSettings(); return err }},
 		{"save language", func() error {
-			_, err := service.SaveLanguageSettings(SaveLanguageSettingsRequest{Language: "ja"})
+			_, err := service.SaveLanguageSettings(app.SaveLanguageSettingsRequest{Language: "ja"})
 			return err
 		}},
 		{"get reader", func() error { _, err := service.GetReaderSettings(); return err }},
-		{"save reader", func() error { _, err := service.SaveReaderSettings(ReaderSettings{EPUBFontScale: 100}); return err }},
+		{"save reader", func() error { _, err := service.SaveReaderSettings(app.ReaderSettings{EPUBFontScale: 100}); return err }},
 		{"get page layout", func() error { _, err := service.GetPageLayoutSettings(); return err }},
 		{"save page layout", func() error {
-			_, err := service.SavePageLayoutSettings(PageLayoutSettings{DefaultLayout: "single"})
+			_, err := service.SavePageLayoutSettings(app.PageLayoutSettings{DefaultLayout: "single"})
 			return err
 		}},
 		{"get library", func() error { _, err := service.GetLibrarySettings(); return err }},
-		{"save library", func() error { _, err := service.SaveLibrarySettings(LibrarySettings{SortOrder: "recent"}); return err }},
+		{"save library", func() error {
+			_, err := service.SaveLibrarySettings(app.LibrarySettings{SortOrder: "recent"})
+			return err
+		}},
 	}
 	for _, test := range tests {
-		assert.ErrorIs(t, test.call(), errNotReady, test.name)
+		assert.ErrorIs(t, test.call(), app.ErrNotReady, test.name)
 	}
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 	require.NoError(t, h.store.Close())
@@ -179,5 +184,5 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 }
 
 func TestLocalizerWithoutSettingsUsesEnglish(t *testing.T) {
-	assert.Equal(t, "English", (localizer{}).text(t.Context(), "English", "日本語"))
+	assert.Equal(t, "English", app.Text(t.Context(), "English", "日本語"))
 }

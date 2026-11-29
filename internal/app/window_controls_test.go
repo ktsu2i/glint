@@ -1,9 +1,11 @@
-package app
+package app_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ktsu2i/glint/internal/app"
 )
 
 type fakeWindowControls struct {
@@ -16,7 +18,7 @@ func (f *fakeWindowControls) SetVisible(visible bool) {
 
 func TestSetWindowControlsVisiblePassesVisibilityToControls(t *testing.T) {
 	controls := &fakeWindowControls{}
-	service := NewWindowService(controls)
+	service := app.NewWindowService(controls)
 
 	service.SetWindowControlsVisible(false)
 	service.SetWindowControlsVisible(true)
@@ -26,12 +28,12 @@ func TestSetWindowControlsVisiblePassesVisibilityToControls(t *testing.T) {
 
 func TestSetWindowControlsVisibleWithoutControlsDoesNothing(t *testing.T) {
 	assert.NotPanics(t, func() {
-		NewWindowService(nil).SetWindowControlsVisible(false)
+		app.NewWindowService(nil).SetWindowControlsVisible(false)
 	})
 }
 
 func TestNativeWindowControlsWithoutWindowDoesNothing(t *testing.T) {
 	assert.NotPanics(t, func() {
-		NewNativeWindowControls(nil).SetVisible(false)
+		app.NewNativeWindowControls(nil).SetVisible(false)
 	})
 }

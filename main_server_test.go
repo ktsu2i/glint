@@ -1,6 +1,6 @@
 //go:build server
 
-package main
+package main_test
 
 import (
 	"fmt"
@@ -17,6 +17,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	glint "github.com/ktsu2i/glint"
 )
 
 func TestMainRunsWailsServer(t *testing.T) {
@@ -48,7 +50,7 @@ func TestMainRunsWailsServer(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		main()
+		glint.Main()
 	}()
 	require.Eventually(t, func() bool {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
@@ -63,7 +65,7 @@ func TestMainRunsWailsServer(t *testing.T) {
 		_ = response.Body.Close()
 		return err == nil && response.StatusCode == http.StatusOK
 	}, 5*time.Second, 10*time.Millisecond)
-	assert.FileExists(t, filepath.Join(base, dataDirectoryName, "library.sqlite3"))
+	assert.FileExists(t, filepath.Join(base, glint.DataDirectoryName, "library.sqlite3"))
 
 	require.NoError(t, syscall.Kill(os.Getpid(), syscall.SIGTERM))
 	select {

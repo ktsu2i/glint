@@ -1,4 +1,4 @@
-package settings
+package settings_test
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ktsu2i/glint/internal/settings"
 )
 
 type memorySettingStore struct {
@@ -42,30 +44,30 @@ func TestSettingsPropagateStoreErrors(t *testing.T) {
 
 	_, err := manager.GetAppearance(ctx)
 	assert.ErrorIs(t, err, store.err)
-	_, err = manager.SaveAppearance(ctx, SaveAppearanceSettingsRequest{Theme: ThemeDark})
+	_, err = manager.SaveAppearance(ctx, settings.SaveAppearanceSettingsRequest{Theme: settings.ThemeDark})
 	assert.ErrorIs(t, err, store.err)
 	_, err = manager.GetLanguage(ctx)
 	assert.ErrorIs(t, err, store.err)
-	_, err = manager.SaveLanguage(ctx, SaveLanguageSettingsRequest{Language: LanguageJapanese})
+	_, err = manager.SaveLanguage(ctx, settings.SaveLanguageSettingsRequest{Language: settings.LanguageJapanese})
 	assert.ErrorIs(t, err, store.err)
 	_, err = manager.GetLibrary(ctx)
 	assert.ErrorIs(t, err, store.err)
-	_, err = manager.SaveLibrary(ctx, LibrarySettings{SortOrder: LibrarySortTitle})
+	_, err = manager.SaveLibrary(ctx, settings.LibrarySettings{SortOrder: settings.LibrarySortTitle})
 	assert.ErrorIs(t, err, store.err)
 	_, err = manager.GetPageLayout(ctx)
 	assert.ErrorIs(t, err, store.err)
-	_, err = manager.SavePageLayout(ctx, PageLayoutSettings{DefaultLayout: PageLayoutSpread})
+	_, err = manager.SavePageLayout(ctx, settings.PageLayoutSettings{DefaultLayout: settings.PageLayoutSpread})
 	assert.ErrorIs(t, err, store.err)
 	_, err = manager.GetReader(ctx)
 	assert.ErrorIs(t, err, store.err)
-	_, err = manager.SaveReader(ctx, ReaderSettings{EPUBFontScale: DefaultEPUBFontScale})
+	_, err = manager.SaveReader(ctx, settings.ReaderSettings{EPUBFontScale: settings.DefaultEPUBFontScale})
 	assert.ErrorIs(t, err, store.err)
 	_, found, err := manager.GetMainWindowState(ctx)
 	assert.ErrorIs(t, err, store.err)
 	assert.False(t, found)
 }
 
-func newTestManager() (*Manager, *memorySettingStore) {
+func newTestManager() (*settings.Manager, *memorySettingStore) {
 	store := &memorySettingStore{values: map[string]string{}}
-	return NewManager(store), store
+	return settings.NewManager(store), store
 }

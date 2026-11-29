@@ -1,15 +1,17 @@
-package settings
+package settings_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/glint/internal/settings"
 )
 
 func TestLanguageRejectsInvalidPersistedLanguage(t *testing.T) {
 	manager, store := newTestManager()
-	store.values[languageSettingKey] = "fr"
+	store.values[settings.LanguageSettingKey] = "fr"
 	_, err := manager.GetLanguage(t.Context())
 	assert.ErrorContains(t, err, "invalid saved language")
 }
@@ -17,23 +19,23 @@ func TestLanguageRejectsInvalidPersistedLanguage(t *testing.T) {
 func TestLanguageDefaultsToEnglish(t *testing.T) {
 	manager, _ := newTestManager()
 
-	settings, err := manager.GetLanguage(t.Context())
+	got, err := manager.GetLanguage(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, LanguageEnglish, settings.Language)
+	assert.Equal(t, settings.LanguageEnglish, got.Language)
 }
 
 func TestLanguagePersistsSupportedPreference(t *testing.T) {
 	manager, store := newTestManager()
 
-	saved, err := manager.SaveLanguage(t.Context(), SaveLanguageSettingsRequest{Language: LanguageJapanese})
+	saved, err := manager.SaveLanguage(t.Context(), settings.SaveLanguageSettingsRequest{Language: settings.LanguageJapanese})
 	require.NoError(t, err)
-	assert.Equal(t, LanguageJapanese, saved.Language)
-	assert.Equal(t, "ja", store.values[languageSettingKey])
+	assert.Equal(t, settings.LanguageJapanese, saved.Language)
+	assert.Equal(t, "ja", store.values[settings.LanguageSettingKey])
 
 	loaded, err := manager.GetLanguage(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, LanguageJapanese, loaded.Language)
+	assert.Equal(t, settings.LanguageJapanese, loaded.Language)
 
-	_, err = manager.SaveLanguage(t.Context(), SaveLanguageSettingsRequest{Language: "fr"})
-	assert.ErrorIs(t, err, ErrInvalidLanguage, "unsupported language must fail")
+	_, err = manager.SaveLanguage(t.Context(), settings.SaveLanguageSettingsRequest{Language: "fr"})
+	assert.ErrorIs(t, err, settings.ErrInvalidLanguage, "unsupported language must fail")
 }

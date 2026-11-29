@@ -1,4 +1,4 @@
-package assetserver
+package assetserver_test
 
 import (
 	"net/http"
@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/glint/internal/assetserver"
 )
 
 func TestRegisterAndServePDF(t *testing.T) {
@@ -17,9 +19,9 @@ func TestRegisterAndServePDF(t *testing.T) {
 	content := []byte("%PDF-1.7\nfixture")
 	require.NoError(t, os.WriteFile(path, content, 0o600))
 
-	server := New()
+	server := assetserver.New()
 	url := server.Register(path, "application/pdf")
-	assert.True(t, strings.HasPrefix(url, BookRoutePrefix))
+	assert.True(t, strings.HasPrefix(url, assetserver.BookRoutePrefix))
 
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
 	response := httptest.NewRecorder()
@@ -40,16 +42,16 @@ func TestRegisterAndServePDF(t *testing.T) {
 func TestServeHTTPRejectsUnknownToken(t *testing.T) {
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/book/unknown", nil)
 	response := httptest.NewRecorder()
-	New().ServeHTTP(response, request)
+	assetserver.New().ServeHTTP(response, request)
 	assert.Equal(t, http.StatusNotFound, response.Code)
 }
 
 func TestServeCover(t *testing.T) {
-	server := New()
+	server := assetserver.New()
 	path := filepath.Join(t.TempDir(), "cover.png")
 	require.NoError(t, os.WriteFile(path, []byte("image"), 0o600))
 	route := server.Register(path, "image/png")
-	require.True(t, strings.HasPrefix(route, CoverRoutePrefix))
+	require.True(t, strings.HasPrefix(route, assetserver.CoverRoutePrefix))
 
 	reused := server.Register(path, "image/png")
 	assert.Equal(t, route, reused)
@@ -69,7 +71,7 @@ func TestServeCover(t *testing.T) {
 }
 
 func TestServeHTTPRejectsInvalidRequests(t *testing.T) {
-	server := New()
+	server := assetserver.New()
 	for _, test := range []struct {
 		method string
 		path   string
@@ -96,7 +98,7 @@ func TestServeFileReportsStatFailure(t *testing.T) {
 
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/cover/token", nil)
 	response := httptest.NewRecorder()
-	serveFile(response, request, file, "image/png")
+	assetserver.ServeFile(response, request, file, "image/png")
 	assert.Equal(t, http.StatusInternalServerError, response.Code)
 }
 
@@ -105,7 +107,7 @@ func TestMiddlewareServesRegisteredFileBeforeFallback(t *testing.T) {
 	content := []byte("%PDF-1.7\nfixture")
 	require.NoError(t, os.WriteFile(path, content, 0o600))
 
-	server := New()
+	server := assetserver.New()
 	url := server.Register(path, "application/pdf")
 
 	frontend := http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
@@ -127,7 +129,7 @@ func TestMiddlewareDelegatesNonAssetRequests(t *testing.T) {
 	frontend := http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
 		response.WriteHeader(http.StatusTeapot)
 	})
-	handler := New().Middleware(frontend)
+	handler := assetserver.New().Middleware(frontend)
 
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/assets/app.js", nil)
 	response := httptest.NewRecorder()

@@ -1,4 +1,4 @@
-package library
+package library_test
 
 import (
 	"path/filepath"
@@ -7,10 +7,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/glint/internal/library"
 )
 
-func pdfBookmark(page, pageCount int) NewBookmark {
-	return NewBookmark{Location: PDFBookmarkLocation{Page: page}, PageCount: pageCount}
+func pdfBookmark(page, pageCount int) library.NewBookmark {
+	return library.NewBookmark{Location: library.PDFBookmarkLocation{Page: page}, PageCount: pageCount}
 }
 
 func TestStorePersistsUniqueBookmarksAndDeletesThem(t *testing.T) {
@@ -35,16 +37,16 @@ func TestStorePersistsUniqueBookmarksAndDeletesThem(t *testing.T) {
 	bookmarks, err := store.ListBookmarks(t.Context(), book.ID)
 	require.NoError(t, err)
 	require.Len(t, bookmarks, 2)
-	assert.Equal(t, []BookmarkLocation{PDFBookmarkLocation{Page: 3}, PDFBookmarkLocation{Page: 7}},
-		[]BookmarkLocation{bookmarks[0].Location, bookmarks[1].Location})
+	assert.Equal(t, []library.BookmarkLocation{library.PDFBookmarkLocation{Page: 3}, library.PDFBookmarkLocation{Page: 7}},
+		[]library.BookmarkLocation{bookmarks[0].Location, bookmarks[1].Location})
 	assert.Equal(t, first.CreatedAt, bookmarks[1].CreatedAt, "saving the same page must not replace its creation time")
 
-	require.NoError(t, store.DeleteBookmark(t.Context(), book.ID, PDFBookmarkLocation{Page: 7}))
-	require.NoError(t, store.DeleteBookmark(t.Context(), book.ID, PDFBookmarkLocation{Page: 7}), "deletion is idempotent")
+	require.NoError(t, store.DeleteBookmark(t.Context(), book.ID, library.PDFBookmarkLocation{Page: 7}))
+	require.NoError(t, store.DeleteBookmark(t.Context(), book.ID, library.PDFBookmarkLocation{Page: 7}), "deletion is idempotent")
 	bookmarks, err = store.ListBookmarks(t.Context(), book.ID)
 	require.NoError(t, err)
 	require.Len(t, bookmarks, 1)
-	assert.Equal(t, PDFBookmarkLocation{Page: 3}, bookmarks[0].Location)
+	assert.Equal(t, library.PDFBookmarkLocation{Page: 3}, bookmarks[0].Location)
 }
 
 func TestStoreValidatesAndClearsStaleBookmarks(t *testing.T) {
@@ -56,24 +58,24 @@ func TestStoreValidatesAndClearsStaleBookmarks(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = store.SaveBookmark(t.Context(), book.ID, pdfBookmark(0, 10), now)
-	assert.ErrorIs(t, err, ErrInvalidBookmark)
+	assert.ErrorIs(t, err, library.ErrInvalidBookmark)
 	_, err = store.SaveBookmark(t.Context(), book.ID, pdfBookmark(11, 10), now)
-	assert.ErrorIs(t, err, ErrInvalidBookmark)
+	assert.ErrorIs(t, err, library.ErrInvalidBookmark)
 	_, err = store.SaveBookmark(t.Context(), "missing", pdfBookmark(1, 10), now)
-	assert.ErrorIs(t, err, ErrBookNotFound)
-	_, err = store.SaveBookmark(t.Context(), book.ID, NewBookmark{PageCount: 10}, now)
-	assert.ErrorIs(t, err, ErrInvalidBookmark, "a bookmark needs a location")
-	assert.ErrorIs(t, store.DeleteBookmark(t.Context(), book.ID, PDFBookmarkLocation{Page: 0}), ErrInvalidBookmark)
-	assert.ErrorIs(t, store.DeleteBookmark(t.Context(), book.ID, nil), ErrInvalidBookmark)
-	_, err = store.SaveBookmark(t.Context(), book.ID, NewBookmark{
-		Location: EPUBBookmarkLocation{Section: 1, CFI: "/6/4"}, PageCount: 10,
+	assert.ErrorIs(t, err, library.ErrBookNotFound)
+	_, err = store.SaveBookmark(t.Context(), book.ID, library.NewBookmark{PageCount: 10}, now)
+	assert.ErrorIs(t, err, library.ErrInvalidBookmark, "a bookmark needs a location")
+	assert.ErrorIs(t, store.DeleteBookmark(t.Context(), book.ID, library.PDFBookmarkLocation{Page: 0}), library.ErrInvalidBookmark)
+	assert.ErrorIs(t, store.DeleteBookmark(t.Context(), book.ID, nil), library.ErrInvalidBookmark)
+	_, err = store.SaveBookmark(t.Context(), book.ID, library.NewBookmark{
+		Location: library.EPUBBookmarkLocation{Section: 1, CFI: "/6/4"}, PageCount: 10,
 	}, now)
-	assert.ErrorIs(t, err, ErrInvalidBookmark)
-	_, err = store.SaveBookmark(t.Context(), book.ID, NewBookmark{
-		Location: EPUBBookmarkLocation{Section: 1, CFI: "epubcfi(/6/4!/4/2/1:0)", Progress: 1.5}, PageCount: 10,
+	assert.ErrorIs(t, err, library.ErrInvalidBookmark)
+	_, err = store.SaveBookmark(t.Context(), book.ID, library.NewBookmark{
+		Location: library.EPUBBookmarkLocation{Section: 1, CFI: "epubcfi(/6/4!/4/2/1:0)", Progress: 1.5}, PageCount: 10,
 	}, now)
-	assert.ErrorIs(t, err, ErrInvalidBookmark)
-	assert.ErrorIs(t, store.DeleteBookmark(t.Context(), book.ID, EPUBBookmarkLocation{Section: 1, CFI: "/6/4"}), ErrInvalidBookmark)
+	assert.ErrorIs(t, err, library.ErrInvalidBookmark)
+	assert.ErrorIs(t, store.DeleteBookmark(t.Context(), book.ID, library.EPUBBookmarkLocation{Section: 1, CFI: "/6/4"}), library.ErrInvalidBookmark)
 }
 
 func TestStoreKeepsEPUBBookmarksApartByCFI(t *testing.T) {
@@ -84,13 +86,13 @@ func TestStoreKeepsEPUBBookmarksApartByCFI(t *testing.T) {
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.epub", "hash-1", "epub", 10, now)
 	require.NoError(t, err)
 
-	later := EPUBBookmarkLocation{Section: 3, CFI: "epubcfi(/6/8!/4/20/1:0)", Progress: 0.6}
-	earlier := EPUBBookmarkLocation{Section: 3, CFI: "epubcfi(/6/8!/4/2/1:0)", Progress: 0.5}
-	_, err = store.SaveBookmark(t.Context(), book.ID, NewBookmark{Location: later, PageCount: 5}, now)
+	later := library.EPUBBookmarkLocation{Section: 3, CFI: "epubcfi(/6/8!/4/20/1:0)", Progress: 0.6}
+	earlier := library.EPUBBookmarkLocation{Section: 3, CFI: "epubcfi(/6/8!/4/2/1:0)", Progress: 0.5}
+	_, err = store.SaveBookmark(t.Context(), book.ID, library.NewBookmark{Location: later, PageCount: 5}, now)
 	require.NoError(t, err)
-	saved, err := store.SaveBookmark(t.Context(), book.ID, NewBookmark{Location: earlier, PageCount: 5}, now.Add(time.Minute))
+	saved, err := store.SaveBookmark(t.Context(), book.ID, library.NewBookmark{Location: earlier, PageCount: 5}, now.Add(time.Minute))
 	require.NoError(t, err)
-	assert.Equal(t, BookBookmark{
+	assert.Equal(t, library.BookBookmark{
 		Location:  earlier,
 		CreatedAt: now.Add(time.Minute).Format(time.RFC3339Nano),
 	}, saved)
@@ -98,7 +100,7 @@ func TestStoreKeepsEPUBBookmarksApartByCFI(t *testing.T) {
 	bookmarks, err := store.ListBookmarks(t.Context(), book.ID)
 	require.NoError(t, err)
 	require.Len(t, bookmarks, 2)
-	assert.Equal(t, []BookmarkLocation{earlier, later}, []BookmarkLocation{bookmarks[0].Location, bookmarks[1].Location},
+	assert.Equal(t, []library.BookmarkLocation{earlier, later}, []library.BookmarkLocation{bookmarks[0].Location, bookmarks[1].Location},
 		"bookmarks in a section are listed in reading order")
 
 	require.NoError(t, store.DeleteBookmark(t.Context(), book.ID, later))
@@ -123,5 +125,5 @@ func TestStoreKeepsBookmarksWhenPDFContentChanges(t *testing.T) {
 	bookmarks, err := store.ListBookmarks(t.Context(), book.ID)
 	require.NoError(t, err)
 	require.Len(t, bookmarks, 1, "bookmarks are user data and must survive a content change")
-	assert.Equal(t, PDFBookmarkLocation{Page: 4}, bookmarks[0].Location)
+	assert.Equal(t, library.PDFBookmarkLocation{Page: 4}, bookmarks[0].Location)
 }

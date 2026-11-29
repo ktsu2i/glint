@@ -1,4 +1,4 @@
-package app
+package app_test
 
 import (
 	"testing"
@@ -8,43 +8,45 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+
+	"github.com/ktsu2i/glint/internal/app"
 )
 
 func TestSettingsWindowReusesOpenWindowAndReopensAfterClose(t *testing.T) {
 	desktop := application.New(application.Options{Name: "Glint tests"})
-	settings := NewSettingsWindow(desktop)
-	menu := ApplicationMenu("Glint", settings.Show)
+	settings := app.NewSettingsWindow(desktop)
+	menu := app.ApplicationMenu("Glint", settings.Show)
 	item := menu.FindByLabel("Settings…")
 	require.NotNil(t, item)
 	assert.NotEmpty(t, item.GetAccelerator())
 
 	settings.Show(nil)
-	first := settings.window
+	first := settings.Window()
 	require.NotNil(t, first)
 	assert.Equal(t, "settings", first.Name())
 	settings.Show(nil)
-	assert.Same(t, first, settings.window)
+	assert.Same(t, first, settings.Window())
 
-	settings.onClose(first)(nil)
-	assert.Nil(t, settings.window)
+	settings.OnClose(first)(nil)
+	assert.Nil(t, settings.Window())
 
 	settings.Show(nil)
-	second := settings.window
+	second := settings.Window()
 	require.NotNil(t, second)
 	assert.NotSame(t, first, second)
-	settings.onClose(first)(nil)
-	assert.Same(t, second, settings.window)
+	settings.OnClose(first)(nil)
+	assert.Same(t, second, settings.Window())
 }
 
 func TestWindowAdaptersWithoutNativeHandle(t *testing.T) {
 	desktop := application.New(application.Options{Name: "Glint tests"})
 	window := desktop.Window.NewWithOptions(application.WebviewWindowOptions{Name: "main"})
-	controls := NewNativeWindowControls(window)
+	controls := app.NewNativeWindowControls(window)
 	controls.SetVisible(false)
 	controls.SetVisible(true)
 
 	synctest.Test(t, func(t *testing.T) {
-		CompactFullscreenTitleBar(window)
+		app.CompactFullscreenTitleBar(window)
 		window.HandleWindowEvent(uint(events.Mac.WindowWillEnterFullScreen))
 		window.HandleWindowEvent(uint(events.Mac.WindowWillExitFullScreen))
 		synctest.Wait()
