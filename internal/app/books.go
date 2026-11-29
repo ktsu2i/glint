@@ -52,12 +52,6 @@ func (s *BooksService) OpenBookFile() (BookFile, error) {
 
 func (s *BooksService) OpenBook(id string) (BookFile, error) {
 	opened, err := s.books.Open(s.context(), id)
-	if errors.Is(err, books.ErrFormatMismatch) {
-		return BookFile{}, s.text.error(s.context(),
-			"The selected file format no longer matches this library entry.",
-			"選択されたファイルの形式が本棚の記録と一致しません。",
-		)
-	}
 	if err != nil {
 		return BookFile{}, s.bookError(err)
 	}
@@ -76,12 +70,6 @@ func (s *BooksService) RelinkBook(id string) (BookFile, error) {
 		return BookFile{}, err
 	}
 	opened, err := s.books.Relink(s.ctx, id, path)
-	if errors.Is(err, books.ErrFormatMismatch) {
-		return BookFile{}, s.text.error(s.ctx,
-			"The chosen file format does not match this library entry.",
-			"選択したファイルの形式が本棚の記録と一致しません。",
-		)
-	}
 	if err != nil {
 		return BookFile{}, s.bookError(err)
 	}
@@ -103,7 +91,7 @@ func (s *BooksService) RemoveBook(id string) (bool, error) {
 	}
 	book, err := s.books.Get(s.ctx, id)
 	if err != nil {
-		return false, err
+		return false, s.bookError(err)
 	}
 	confirmed, err := s.dialogs.confirm(s.ctx, confirmation{
 		title: s.text.text(s.ctx, "Remove from library", "本棚から削除"),
@@ -121,7 +109,7 @@ func (s *BooksService) RemoveBook(id string) (bool, error) {
 		return false, nil
 	}
 	if err := s.books.Remove(s.ctx, id); err != nil {
-		return false, err
+		return false, s.bookError(err)
 	}
 	return true, nil
 }
@@ -346,10 +334,20 @@ func (s *BooksService) registerBook(book library.Book) string {
 func (s *BooksService) bookError(err error) error {
 	ctx := s.context()
 	switch {
+	case errors.Is(err, library.ErrBookNotFound):
+		return s.text.error(ctx,
+			"The book is no longer in the library.",
+			"この本は本棚にありません。",
+		)
 	case errors.Is(err, books.ErrSourceMissing):
 		return s.text.error(ctx,
 			"The book could not be found. Choose the file again from the library.",
 			"本のファイルが見つかりません。本棚からファイルを再選択してください。",
+		)
+	case errors.Is(err, books.ErrFormatMismatch):
+		return s.text.error(ctx,
+			"The file format does not match this library entry.",
+			"ファイルの形式が本棚の記録と一致しません。",
 		)
 	case errors.Is(err, books.ErrEPUBDRMProtected):
 		return s.text.error(ctx,

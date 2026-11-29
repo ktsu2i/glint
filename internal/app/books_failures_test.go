@@ -20,18 +20,18 @@ func TestBookMethodsReportMissingRecords(t *testing.T) {
 	s := h.service
 	removed, err := s.RemoveBook("missing")
 	assert.False(t, removed)
-	assert.ErrorIs(t, err, library.ErrBookNotFound)
+	assert.EqualError(t, err, "The book is no longer in the library.")
 	_, err = s.AddBookmark("missing", app.BookmarkInput{})
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
 	_, err = s.ListBookmarks("missing")
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
 	_, err = s.ListHighlights("missing")
-	assert.ErrorIs(t, err, library.ErrBookNotFound)
-	assert.ErrorIs(t, s.RemoveHighlight("missing", 1), library.ErrBookNotFound)
+	assert.EqualError(t, err, "The book is no longer in the library.")
+	assert.EqualError(t, s.RemoveHighlight("missing", 1), "The book is no longer in the library.")
 
 	h.dialogs.path = h.writePDF("Guide.pdf", "%PDF-1.7\nfixture")
 	_, err = s.RelinkBook("missing")
-	assert.ErrorIs(t, err, library.ErrBookNotFound)
+	assert.EqualError(t, err, "The book is no longer in the library.")
 	h.dialogs.path = ""
 	file, err := s.RelinkBook("missing")
 	assert.NoError(t, err)
@@ -68,7 +68,7 @@ func TestOpenAndRelinkTranslateFormatMismatch(t *testing.T) {
 	pdf := h.importPDF("Guide.pdf")
 	h.dialogs.path = writeTestEPUB(t, h.root)
 	_, err := h.service.RelinkBook(pdf.ID)
-	assert.EqualError(t, err, "The chosen file format does not match this library entry.")
+	assert.EqualError(t, err, "The file format does not match this library entry.")
 
 	id := "legacy"
 	path := filepath.Join(h.root, "data", "books", id, "Wrong.epub")
@@ -79,7 +79,29 @@ func TestOpenAndRelinkTranslateFormatMismatch(t *testing.T) {
 	_, err = h.store.Import(ctx, id, path, "legacy-hash", library.BookFormatPDF, int64(len(body)), time.Now())
 	require.NoError(t, err)
 	_, err = h.service.OpenBook(id)
-	assert.EqualError(t, err, "The selected file format no longer matches this library entry.")
+	assert.EqualError(t, err, "The file format does not match this library entry.")
+
+	h.useJapanese()
+	_, err = h.service.OpenBook(id)
+	assert.EqualError(t, err, "ファイルの形式が本棚の記録と一致しません。")
+}
+
+func TestRemoveBookTranslatesMissingBook(t *testing.T) {
+	h := newHarness(t)
+	h.useJapanese()
+	removed, err := h.service.RemoveBook("missing")
+	assert.False(t, removed)
+	assert.EqualError(t, err, "この本は本棚にありません。")
+}
+
+func TestRemoveBookTranslatesBookRemovedDuringConfirmation(t *testing.T) {
+	h := newHarness(t)
+	book := h.importPDF("Guide.pdf")
+	h.dialogs.confirmed = true
+	h.dialogs.beforeConfirm = func() { require.NoError(t, h.store.Remove(t.Context(), book.ID)) }
+	removed, err := h.service.RemoveBook(book.ID)
+	assert.False(t, removed)
+	assert.EqualError(t, err, "The book is no longer in the library.")
 }
 
 func TestBooksHandlersPropagateStorageErrors(t *testing.T) {
