@@ -1,11 +1,9 @@
-# tagpr の設定 (https://github.com/Songmu/tagpr)
-# versionFile は各ファイルで最初に出てくる現在のバージョン文字列を書き換える。
-# frontend/package.json がリリースバージョンの基準になる。
+# https://github.com/Songmu/tagpr
 [tagpr]
 	vPrefix = true
 	releaseBranch = main
 	versionFile = frontend/package.json
-	# draft で作成し、release workflow が asset を添付してから公開する。
+	# The release workflow publishes it after uploading assets.
 	release = draft
 	minorLabels = minor,enhancement
 	majorLabels = major

@@ -1,9 +1,6 @@
 name: Release
 
-# main への push ごとに tagpr がリリース PR を作成・更新する。
-# リリース PR を merge すると tag と draft の GitHub Release が作られ、同じ workflow で
-# macOS app をビルドして asset を添付してから Release を公開する。
-# GITHUB_TOKEN で作った tag は別の workflow を起動しないため、ビルドもこの workflow 内で行う。
+# Tags pushed with GITHUB_TOKEN do not trigger other workflows, so the build runs here.
 on:
   push:
     branches:
@@ -61,15 +58,14 @@ jobs:
           ref: ${{ needs.tagpr.outputs.tag }}
           persist-credentials: false
 
-      # 公開する asset を作る job なので、cache poisoning を避けて cache は使わない。
-      # Wails CLI は go.mod の tool directive で固定しているので go tool wails3 で呼ぶ。
+      # No cache, to avoid cache poisoning in published assets.
       - name: Set up Go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
         with:
           go-version-file: go.mod
           cache: false
 
-      # Taskfile の frontend:install が依存を入れるので、ここでは pnpm と Node.js だけ用意する。
+      # Taskfile's frontend:install installs the dependencies.
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
@@ -84,8 +80,7 @@ jobs:
             echo "::error::Unexpected release tag: ${TAG}"
             exit 1
           fi
-          # Info.plist のバージョンは frontend/package.json から入る。
-          # tagpr が versionFile として更新しているはずなので、ずれていたら止める。
+          # Info.plist takes its version from frontend/package.json.
           product_version="$(jq -r '.version' frontend/package.json)"
           if [[ "$product_version" != "$version" ]]; then
             echo "::error::frontend/package.json version (${product_version}) does not match ${TAG}"
@@ -94,7 +89,7 @@ jobs:
           echo "VERSION=${version}" >> "$GITHUB_ENV"
           echo "ASSET=Glint-${version}-darwin-universal.zip" >> "$GITHUB_ENV"
 
-      # 自己更新に使う Sparkle を取得する。バージョンを上げるときは SHA256 も更新する。
+      # Update the SHA256 when bumping the version.
       - name: Download Sparkle
         env:
           SPARKLE_VERSION: 2.10.1
@@ -108,7 +103,6 @@ jobs:
           tar -xJf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/sparkle"
           echo "SPARKLE_DIR=$RUNNER_TEMP/sparkle" >> "$GITHUB_ENV"
 
-      # v3 の bindings は静的解析で生成する。Sparkle はビルド時にリンク・同梱する。
       - name: Build universal app
         run: |
           export CGO_CFLAGS="-F${SPARKLE_DIR}"
@@ -123,9 +117,6 @@ jobs:
           ditto -c -k --keepParent build/bin/Glint.app "$ASSET"
           shasum -a 256 "$ASSET" > "$ASSET.sha256"
 
-      # zip を Sparkle の EdDSA 鍵で署名し、appcast.xml を作る。
-      # アプリは Info.plist の SUFeedURL (releases/latest/download/appcast.xml) を見て、
-      # SUPublicEDKey で署名を検証してから更新する。
       - name: Sign update and generate appcast
         env:
           SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
@@ -151,11 +142,7 @@ jobs:
           gh release upload "$TAG" "$ASSET" "$ASSET.sha256" appcast.xml --clobber --repo "$GITHUB_REPOSITORY"
           gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
 
-      # 公開した Release を Homebrew tap にすぐ取り込ませる。tap の update workflow が
-      # cask を更新・検証して merge する。GITHUB_TOKEN では別リポジトリの workflow を
-      # 起動できないため、ktsu2i/homebrew-tap の Actions: write だけを持つ
-      # fine-grained PAT を HOMEBREW_TAP_TOKEN に入れておく。
-      # 未設定でも tap 側の cron (1日2回) で取り込まれるので、Release 自体は失敗させない。
+      # HOMEBREW_TAP_TOKEN: fine-grained PAT with Actions: write on ktsu2i/homebrew-tap.
       - name: Trigger Homebrew tap update
         env:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

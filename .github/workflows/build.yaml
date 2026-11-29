@@ -1,7 +1,6 @@
 name: Build
 
-# macOS app の build は macOS runner が必要で待ち時間が長いので、main への push と、
-# native の build に関わるファイルを変えた PR のときだけ動かす。
+# macOS runners are slow to start, so build only on main and native build changes.
 on:
   push:
     branches:
@@ -49,7 +48,7 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
 
-      # Taskfile の frontend:install が依存を入れるので、ここでは pnpm と Node.js だけ用意する。
+      # Taskfile's frontend:install installs the dependencies.
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:

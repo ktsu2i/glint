@@ -22,7 +22,7 @@ export function useLibraryBooks() {
   }, [t]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- 初回 load。loading の初期値は true で、setState は await 後に行われる。
+    // oxlint-disable-next-line react/set-state-in-effect -- initial load; setState runs after await.
     void refresh();
   }, [refresh]);
 
