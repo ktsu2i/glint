@@ -372,14 +372,19 @@ func (s *Service) SearchLibrary(ctx context.Context, query string) ([]LibraryHit
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]string, len(hits))
+	for i, hit := range hits {
+		ids[i] = hit.BookID
+	}
+	books, err := s.library.GetMany(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	output := make([]LibraryHit, 0, len(hits))
 	for _, hit := range hits {
-		book, err := s.library.Get(ctx, hit.BookID)
-		if errors.Is(err, library.ErrBookNotFound) {
+		book, ok := books[hit.BookID]
+		if !ok {
 			continue
-		}
-		if err != nil {
-			return nil, err
 		}
 		entry, err := s.entry(ctx, book)
 		if err != nil {
