@@ -19,6 +19,7 @@ import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
 import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
+import { useSearchShortcut } from "../common/useSearchShortcut";
 import { rectContainsPoint, selectionToPageSelections, type PageSelection } from "./highlights";
 import { OutlineList } from "./OutlineList";
 import { isEditableTarget } from "../common/editableTarget";
@@ -156,26 +157,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     return () => globalThis.document.removeEventListener("selectionchange", handleSelectionChange);
   }, []);
 
-  useEffect(() => {
-    if (openPanel !== "search") {
-      return;
-    }
-    window.requestAnimationFrame(() => searchInputRef.current?.focus());
-  }, [openPanel]);
-
-  useEffect(() => {
-    if (!document) {
-      return;
-    }
-    function openSearch(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        togglePanel("search");
-      }
-    }
-    window.addEventListener("keydown", openSearch);
-    return () => window.removeEventListener("keydown", openSearch);
-  }, [document, togglePanel]);
+  const handleSearchShortcut = useSearchShortcut(openPanel, togglePanel, searchInputRef);
 
   const { setChromeVisible } = chrome;
   useEffect(() => {
@@ -185,6 +167,9 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     const pageCount = document.numPages;
     const step = viewMode === "spread" ? 2 : 1;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (handleSearchShortcut(event)) {
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
@@ -228,6 +213,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     activeHighlight,
     setOpenPanel,
     setChromeVisible,
+    handleSearchShortcut,
   ]);
 
   function highlightAt(
