@@ -7,6 +7,8 @@ const bindings = vi.hoisted(() => ({
   saveLanguageSettings: vi.fn(),
   getPageLayoutSettings: vi.fn(),
   savePageLayoutSettings: vi.fn(),
+  getReaderBarsSettings: vi.fn(),
+  saveReaderBarsSettings: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
@@ -16,15 +18,19 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
   SaveLanguageSettings: bindings.saveLanguageSettings,
   GetPageLayoutSettings: bindings.getPageLayoutSettings,
   SavePageLayoutSettings: bindings.savePageLayoutSettings,
+  GetReaderBarsSettings: bindings.getReaderBarsSettings,
+  SaveReaderBarsSettings: bindings.saveReaderBarsSettings,
 }));
 
 import {
   getAppearanceSettings,
   getLanguageSettings,
   getPageLayoutSettings,
+  getReaderBarsSettings,
   saveAppearanceSettings,
   saveLanguageSettings,
   savePageLayoutSettings,
+  saveReaderBarsSettings,
 } from "./settings";
 
 beforeEach(() => {
@@ -57,5 +63,14 @@ describe("settings api", () => {
     await expect(getPageLayoutSettings()).resolves.toEqual({ defaultLayout: "spread" });
     await expect(savePageLayoutSettings("single")).resolves.toEqual({ defaultLayout: "single" });
     expect(bindings.savePageLayoutSettings).toHaveBeenCalledWith({ defaultLayout: "single" });
+  });
+
+  it("saves whether the reader bars show when a book opens", async () => {
+    bindings.getReaderBarsSettings.mockResolvedValue({ showOnOpen: true });
+    bindings.saveReaderBarsSettings.mockResolvedValue({ showOnOpen: false });
+
+    await expect(getReaderBarsSettings()).resolves.toEqual({ showOnOpen: true });
+    await expect(saveReaderBarsSettings(false)).resolves.toEqual({ showOnOpen: false });
+    expect(bindings.saveReaderBarsSettings).toHaveBeenCalledWith({ showOnOpen: false });
   });
 });

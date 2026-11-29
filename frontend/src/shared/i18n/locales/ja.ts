@@ -96,6 +96,13 @@ export const ja: Record<TranslationKey, string> = {
   "settings.layoutSingleDescription": "1ページずつ表示",
   "settings.layoutSpread": "両開き",
   "settings.layoutSpreadDescription": "見開きの2ページを並べて表示",
+  "settings.barsOnOpen": "本を開いたときのツールバー",
+  "settings.barsOnOpenDescription":
+    "本を開いたときに上下のバーを表示するかどうか。ページのクリックか Esc でいつでも切り替えられます。",
+  "settings.barsShow": "表示する",
+  "settings.barsShowDescription": "ツールバーを表示した状態で開く",
+  "settings.barsHide": "表示しない",
+  "settings.barsHideDescription": "ページだけを表示した状態で開く",
   "reader.aria": "PDFリーダー",
   "reader.epubAria": "EPUBリーダー",
   "reader.sectionNumber": "セクション {number}",

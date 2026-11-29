@@ -1,6 +1,6 @@
 # Settings
 
-The settings window: the display theme (Light, Dark, System), the interface language (English, Japanese), and the default page layout of books (Single page, Spread). All are app-wide and stored in `app_settings`.
+The settings window: the display theme (Light, Dark, System), the interface language (English, Japanese), the default page layout of books (Single page, Spread), and whether the reader's toolbars show when a book opens (Show, Hide). All are app-wide and stored in `app_settings`.
 
 ## Sub-features
 
@@ -8,6 +8,7 @@ The settings window: the display theme (Light, Dark, System), the interface lang
 - system-theme: "System" follows the OS appearance (`prefers-color-scheme`) and switches live when it changes
 - language: "English" or "Japanese" under "Interface language"; stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
 - page-layout: "Single page" or "Spread" under "Default page layout" in the "Reading" tab, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book, so they all follow it; picking the value already selected saves nothing
+- reader-bars: "Show" or "Hide" under "Toolbars when a book opens" in the "Reading" tab; stored as `reader.showBarsOnOpen` (`true` / `false`, shown when unset). With "Hide", PDFs and EPUBs open with the top and bottom bars hidden; clicking the page or `Escape` still toggles them. The bars stay hidden until the setting loads, so they never flash in
 - tabs: "Appearance", "Language", and "Reading" in the "Settings sections" tab list
 - persistence: all settings survive restarts and apply to every window
 
@@ -49,6 +50,15 @@ go tool verify sql "select value from app_settings where key = 'reader.pageLayou
 go tool verify sql "select page_layout from book_reading_states"    # '' for every book
 # then open "/", reload, import a PDF, and check two .pdf-canvas with page_layout ''
 
+# toolbars when a book opens
+go tool verify click tab "Reading"
+go tool verify click button "/^Hide/"
+go tool verify sql "select value from app_settings where key = 'reader.showBarsOnOpen'"   # false
+# then open "/", reload, open a book, and check the bars stay hidden
+go tool verify eval "document.querySelector('.reader').className"     # no is-chrome-visible
+go tool verify press Escape
+go tool verify eval "document.querySelector('.reader').className"     # is-chrome-visible
+
 # the main window follows after a reload (it is a separate window in the app)
 go tool verify open "/"
 go tool verify reload
@@ -75,3 +85,4 @@ To check translated errors, switch to Japanese and run the error paths in [libra
 - The driver's emulated OS appearance starts as light. It only matters while the theme is "System".
 - With no saved language, Glint uses English regardless of the OS or browser locale.
 - The application menu and ⌘, are native and out of reach.
+- Hovering a bar reveals it even when it is hidden, and the mouse stays where the last `click` left it. After clicking "Add Book" (top right), `hover` the page before taking a screenshot of hidden bars.

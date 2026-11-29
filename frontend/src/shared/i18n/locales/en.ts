@@ -93,6 +93,13 @@ export const en = {
   "settings.layoutSingleDescription": "Show one page at a time",
   "settings.layoutSpread": "Spread",
   "settings.layoutSpreadDescription": "Show two facing pages",
+  "settings.barsOnOpen": "Toolbars when a book opens",
+  "settings.barsOnOpenDescription":
+    "Whether the top and bottom bars show when you open a book. Click the page or press Esc to toggle them.",
+  "settings.barsShow": "Show",
+  "settings.barsShowDescription": "Open books with the toolbars showing",
+  "settings.barsHide": "Hide",
+  "settings.barsHideDescription": "Open books with only the page showing",
   "reader.aria": "PDF reader",
   "reader.epubAria": "EPUB reader",
   "reader.sectionNumber": "Section {number}",

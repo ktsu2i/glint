@@ -30,6 +30,10 @@ type ReaderSettings struct {
 	EPUBFontScale int `json:"epubFontScale"`
 }
 
+type ReaderBarsSettings struct {
+	ShowOnOpen bool `json:"showOnOpen"`
+}
+
 type PageLayoutSettings struct {
 	DefaultLayout string `json:"defaultLayout"`
 }
@@ -154,6 +158,28 @@ func (s *SettingsService) SaveReaderSettings(request ReaderSettings) (ReaderSett
 
 func toReaderSettings(saved settings.ReaderSettings) ReaderSettings {
 	return ReaderSettings{EPUBFontScale: saved.EPUBFontScale}
+}
+
+func (s *SettingsService) GetReaderBarsSettings() (ReaderBarsSettings, error) {
+	if !s.ready() {
+		return ReaderBarsSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetReaderBars(s.ctx)
+	if err != nil {
+		return ReaderBarsSettings{}, err
+	}
+	return ReaderBarsSettings{ShowOnOpen: saved.ShowOnOpen}, nil
+}
+
+func (s *SettingsService) SaveReaderBarsSettings(request ReaderBarsSettings) (ReaderBarsSettings, error) {
+	if !s.ready() {
+		return ReaderBarsSettings{}, errNotReady
+	}
+	saved, err := s.settings.SaveReaderBars(s.ctx, settings.ReaderBarsSettings{ShowOnOpen: request.ShowOnOpen})
+	if err != nil {
+		return ReaderBarsSettings{}, err
+	}
+	return ReaderBarsSettings{ShowOnOpen: saved.ShowOnOpen}, nil
 }
 
 func (s *SettingsService) GetPageLayoutSettings() (PageLayoutSettings, error) {

@@ -43,7 +43,10 @@ vi.mock("../api", () => ({
   searchBook: backend.searchBook,
   setWindowControlsVisible: backend.setWindowControlsVisible,
 }));
-const settings = vi.hoisted(() => ({ getPageLayoutSettings: vi.fn() }));
+const settings = vi.hoisted(() => ({
+  getPageLayoutSettings: vi.fn(),
+  getReaderBarsSettings: vi.fn(),
+}));
 vi.mock("../../../shared/api/settings", () => settings);
 vi.mock("../../../shared/components/ToolButton", () => ({
   ToolButton: ({
@@ -208,6 +211,7 @@ beforeEach(() => {
   backend.saveBindingDirection.mockResolvedValue(undefined);
   backend.savePageLayout.mockResolvedValue(undefined);
   settings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
+  settings.getReaderBarsSettings.mockResolvedValue({ showOnOpen: true });
 });
 
 describe("PdfReader", () => {
