@@ -14,6 +14,7 @@ const backend = vi.hoisted(() => ({
   changeHighlightColor: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
+  openLink: vi.fn(),
   removeBookmark: vi.fn(),
   removeHighlight: vi.fn(),
   saveBindingDirection: vi.fn(),
@@ -29,12 +30,20 @@ vi.mock("../../../shared/pdf/loadPdf", () => ({
   extractPdfPage: loader.extractPdfPage,
   loadPdfOutline: loader.loadPdfOutline,
 }));
+const pdfLinks = vi.hoisted(() => ({
+  byPage: new Map<
+    number,
+    Array<{ url: string; x: number; y: number; width: number; height: number }>
+  >(),
+}));
+vi.mock("./usePdfLinks", () => ({ usePdfLinks: () => pdfLinks.byPage }));
 vi.mock("../api", () => ({
   addBookmark: backend.addBookmark,
   addHighlight: backend.addHighlight,
   changeHighlightColor: backend.changeHighlightColor,
   listBookmarks: backend.listBookmarks,
   listHighlights: backend.listHighlights,
+  openLink: backend.openLink,
   removeBookmark: backend.removeBookmark,
   removeHighlight: backend.removeHighlight,
   saveBindingDirection: backend.saveBindingDirection,
@@ -155,6 +164,7 @@ function resolveDocument(document = makeDocument()) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  pdfLinks.byPage = new Map();
   resize.callbacks = [];
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
@@ -910,6 +920,38 @@ describe("PdfReader", () => {
     fireEvent.click(screen.getByRole("button", { name: "目次を開く" }));
     await screen.findByText("目次データが見つかりませんでした。");
     expect(screen.getByRole("button", { name: "目次を閉じる" })).toBeTruthy();
+  });
+
+  it("opens web links on the page without toggling the reader controls", async () => {
+    backend.openLink.mockResolvedValue(undefined);
+    pdfLinks.byPage = new Map([
+      [1, [{ url: "https://example.com/docs", x: 0.1, y: 0.2, width: 0.3, height: 0.05 }]],
+      [2, []],
+    ]);
+    const pdfDocument = makeDocument();
+    pdfDocument.numPages = 4;
+    resolveDocument(pdfDocument);
+    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
+    fireEvent.click(screen.getByRole("button", { name: "両開き" }));
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(2));
+
+    const link = await screen.findByRole("link", { name: "https://example.com/docs" });
+    expect(link.getAttribute("href")).toBe("https://example.com/docs");
+    expect(link.style.left).toBe("10%");
+    expect(link.style.top).toBe("20%");
+    expect(link.style.width).toBe("30%");
+    expect(link.style.height).toBe("5%");
+    expect(globalThis.document.querySelectorAll(".pdf-link-layer").length).toBe(1);
+
+    const reader = screen.getByRole("region", { name: "PDFリーダー" });
+    const chromeVisible = reader.className.includes("is-chrome-visible");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(backend.openLink).toHaveBeenCalledWith("https://example.com/docs");
+    expect(reader.className.includes("is-chrome-visible")).toBe(chromeVisible);
   });
 
   it("hides the floating controls while reading and brings them back on demand", async () => {

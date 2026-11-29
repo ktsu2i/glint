@@ -11,3 +11,5 @@ func newDialogs(desktop *application.App) dialogs {
 		show:   (*application.MessageDialog).Show,
 	}
 }
+
+func newBrowser(desktop *application.App) browser { return newWailsBrowser(desktop) }

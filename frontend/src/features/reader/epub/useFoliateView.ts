@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
 import type { EpubHighlight, ReaderSettings } from "../api";
 import type { PageLayout } from "../../../shared/api/books";
+import { isOpenableLink, openBookLink } from "../common/links";
 import { epubHighlightFills, flattenToc, guardEpubContent, type EpubTocLine } from "./epubContent";
 import { createFoliateView } from "./foliate";
 import type { ReaderLocation } from "./useEpubAnnotations";
@@ -116,7 +117,15 @@ export function useFoliateView({
       foliate.addEventListener("show-annotation", ({ detail }) =>
         handlersRef.current?.handleAnnotation(detail),
       );
-      foliate.addEventListener("external-link", (event) => event.preventDefault());
+      // foliate-js would open external links in a new window; open web and email links
+      // in the default app instead, and ignore the rest.
+      foliate.addEventListener("external-link", (event) => {
+        event.preventDefault();
+        const href = event.detail.a.getAttribute("href") ?? "";
+        if (isOpenableLink(href)) {
+          openBookLink(href);
+        }
+      });
       stage.append(foliate);
 
       await foliate.open(url);

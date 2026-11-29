@@ -85,3 +85,23 @@ func TestScriptedDialogReportsUnremovableAnswer(t *testing.T) {
 	_, err = app.TakeScriptedAnswer("/dev/fd", strconv.FormatUint(uint64(file.Fd()), 10))
 	assert.ErrorContains(t, err, "consume dialog answer:")
 }
+
+func TestScriptedBrowserRecordsOpenedLink(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, app.NewScriptedBrowser(dir).OpenURL(t.Context(), "https://example.com"))
+	opened, err := os.ReadFile(filepath.Join(dir, "opened-url"))
+	require.NoError(t, err)
+	assert.Equal(t, "https://example.com\n", string(opened))
+}
+
+func TestScriptedBrowserRequiresDirectory(t *testing.T) {
+	err := app.NewScriptedBrowser("").OpenURL(t.Context(), "https://example.com")
+	assert.ErrorContains(t, err, app.VerifyDialogsEnv)
+}
+
+func TestScriptedBrowserRejectsCancelledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	err := app.NewScriptedBrowser(t.TempDir()).OpenURL(ctx, "https://example.com")
+	assert.ErrorIs(t, err, context.Canceled)
+}

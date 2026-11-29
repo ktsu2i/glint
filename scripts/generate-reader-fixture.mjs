@@ -10,17 +10,17 @@ function stream(content) {
   return `<< /Length ${encoder.encode(content).byteLength} >>\nstream\n${content}\nendstream`;
 }
 
-function page(contentObject) {
+function page(contentObject, annots = "") {
   return `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
   /Resources << /Font << /Body 9 0 R /Code 10 0 R >> >>
-  /Contents ${contentObject} 0 R >>`;
+  /Contents ${contentObject} 0 R${annots} >>`;
 }
 
 const objects = [
   "<< /Type /Catalog /Pages 2 0 R /Outlines 3 0 R /PageMode /UseOutlines >>",
   "<< /Type /Pages /Kids [4 0 R 5 0 R 6 0 R] /Count 3 >>",
   "<< /Type /Outlines /First 7 0 R /Last 8 0 R /Count 2 >>",
-  page(11),
+  page(11, " /Annots [14 0 R]"),
   page(12),
   page(13),
   "<< /Title (Section 1: Context Budgets) /Parent 3 0 R /Dest [4 0 R /Fit] /Next 8 0 R >>",
@@ -47,6 +47,8 @@ ET`),
 /Code 11 Tf 18 -54 Td (return { bookPage, repoPath, confidence };) Tj
 /Body 10 Tf 198 -528 Td (3) Tj
 ET`),
+  // A web link over the second body line of page 1.
+  "<< /Type /Annot /Subtype /Link /Rect [72 652 380 668] /Border [0 0 0] /A << /S /URI /URI (https://example.com/glint) >> >>",
 ];
 
 let pdf = "%PDF-1.7\n% Glint generated reader fixture\n";

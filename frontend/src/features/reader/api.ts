@@ -4,6 +4,7 @@ import {
   ChangeHighlightColor,
   ListBookmarks,
   ListHighlights,
+  OpenLink,
   RemoveBookmark,
   RemoveHighlight,
   SaveBindingDirection,
@@ -217,6 +218,10 @@ export async function removeHighlight(bookId: string, id: number): Promise<void>
 
 export async function searchBook(bookId: string, query: string): Promise<BookSearchResult[]> {
   return (await SearchBook(bookId, query)) ?? [];
+}
+
+export async function openLink(url: string): Promise<void> {
+  await OpenLink(url);
 }
 
 export async function setWindowControlsVisible(visible: boolean): Promise<void> {

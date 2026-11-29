@@ -20,6 +20,7 @@ type BooksService struct {
 	books   *books.Service
 	assets  *assetserver.Server
 	dialogs dialogs
+	browser browser
 	text    localizer
 }
 
@@ -28,6 +29,7 @@ func NewBooksService(bookService *books.Service, assets *assetserver.Server, set
 		books:   bookService,
 		assets:  assets,
 		dialogs: newDialogs(desktop),
+		browser: newBrowser(desktop),
 		text:    localizer{settings: settingsManager},
 	}
 }
@@ -74,6 +76,18 @@ func (s *BooksService) RelinkBook(id string) (BookFile, error) {
 		return BookFile{}, s.bookError(err)
 	}
 	return s.bookFile(opened), nil
+}
+
+// OpenLink opens a web or email link found in a book in the user's default app.
+func (s *BooksService) OpenLink(url string) error {
+	if !s.ready() {
+		return errNotReady
+	}
+	link, err := books.ExternalLink(url)
+	if err != nil {
+		return s.bookError(err)
+	}
+	return s.browser.openURL(s.ctx, link)
 }
 
 func (s *BooksService) RenameBook(id, name string) (BookSummary, error) {
@@ -363,6 +377,11 @@ func (s *BooksService) bookError(err error) error {
 		return s.text.error(ctx,
 			"Glint can only import PDF or EPUB files.",
 			"PDF または EPUB のみ取り込めます。",
+		)
+	case errors.Is(err, books.ErrUnsupportedLink):
+		return s.text.error(ctx,
+			"Only web and email links can be opened.",
+			"開けるのは Web とメールのリンクだけです。",
 		)
 	case errors.Is(err, library.ErrInvalidDisplayName):
 		return s.text.error(ctx,

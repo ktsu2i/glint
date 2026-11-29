@@ -22,6 +22,12 @@ func newDialogs(*application.App) dialogs {
 	return scriptedDialogs{dir: os.Getenv(verifyDialogsEnv)}
 }
 
+// newBrowser records links instead of opening them, so a verification driver
+// can check which link the app tried to open.
+func newBrowser(*application.App) browser {
+	return scriptedDialogs{dir: os.Getenv(verifyDialogsEnv)}
+}
+
 // scriptedDialogs answers each dialog from a file the driver writes, then removes it.
 // A missing answer cancels. The last dialog shown is written to last-dialog.
 type scriptedDialogs struct{ dir string }
@@ -48,6 +54,20 @@ func (d scriptedDialogs) confirm(ctx context.Context, request confirmation) (boo
 		return false, err
 	}
 	return answer == "accept", nil
+}
+
+// openURL writes the link to opened-url instead of opening it.
+func (d scriptedDialogs) openURL(ctx context.Context, url string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if d.dir == "" {
+		return fmt.Errorf("%s is not set", verifyDialogsEnv)
+	}
+	if err := os.WriteFile(filepath.Join(d.dir, "opened-url"), []byte(url+"\n"), 0o600); err != nil {
+		return fmt.Errorf("record opened link: %w", err)
+	}
+	return nil
 }
 
 func (d scriptedDialogs) record(kind, title string) error {

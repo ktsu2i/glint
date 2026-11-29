@@ -20,6 +20,7 @@ import { useBookSearch } from "../common/useBookSearch";
 import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { useSearchShortcut } from "../common/useSearchShortcut";
+import { openBookLink } from "../common/links";
 import { rectContainsPoint, selectionToPageSelections, type PageSelection } from "./highlights";
 import { OutlineList } from "./OutlineList";
 import { isEditableTarget } from "../common/editableTarget";
@@ -27,6 +28,7 @@ import { PdfPagePreview } from "./PdfPagePreview";
 import { usePageInput } from "./usePageInput";
 import { usePdfBookmarks, usePdfHighlights } from "./usePdfAnnotations";
 import { usePdfDocument } from "./usePdfDocument";
+import { usePdfLinks } from "./usePdfLinks";
 import { usePdfOutline } from "./usePdfOutline";
 import { usePdfPreviewCache } from "./usePdfPagePreview";
 import { usePdfPageRender } from "./usePdfPageRender";
@@ -116,6 +118,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     onError: setError,
   });
   const { renderedPages } = render;
+  const links = usePdfLinks(document, renderedPages);
   const outline = usePdfOutline(document, pageNumber);
   const bookmarks = usePdfBookmarks(book, document, pageNumber);
   const highlights = usePdfHighlights(book, document);
@@ -252,6 +255,9 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   }
 
   function handleStageClick(event: MouseEvent, stage: HTMLElement) {
+    if (event.target instanceof Element && event.target.closest(".pdf-link") !== null) {
+      return;
+    }
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed && selection.toString().trim() !== "") {
       return;
@@ -380,6 +386,37 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     );
   }
 
+  function renderLinkLayer(layerPageNumber: number | undefined) {
+    const pageLinks = layerPageNumber === undefined ? undefined : links.get(layerPageNumber);
+    if (!pageLinks || pageLinks.length === 0) {
+      return null;
+    }
+    return (
+      <div className="pdf-link-layer">
+        {pageLinks.map((link) => (
+          <a
+            key={`${link.url}-${link.x}-${link.y}`}
+            className="pdf-link"
+            href={link.url}
+            title={link.url}
+            aria-label={link.url}
+            draggable={false}
+            style={{
+              left: `${link.x * 100}%`,
+              top: `${link.y * 100}%`,
+              width: `${link.width * 100}%`,
+              height: `${link.height * 100}%`,
+            }}
+            onClick={(event) => {
+              event.preventDefault();
+              openBookLink(link.url);
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <section
       ref={readerRef}
@@ -410,6 +447,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
               data-page={pageNumber}
               aria-hidden="true"
             />
+            {renderLinkLayer(renderedPages[0])}
           </div>
           {showRightCanvas && (
             <div className="pdf-page" data-page={renderedPages[1]}>
@@ -425,6 +463,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
                 data-page={rightPageNumber}
                 aria-hidden="true"
               />
+              {renderLinkLayer(renderedPages[1])}
             </div>
           )}
         </div>

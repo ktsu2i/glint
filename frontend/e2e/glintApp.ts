@@ -83,6 +83,15 @@ export class GlintApp {
     return { kind, title };
   }
 
+  /** The last link the app opened in the default browser, or undefined if none. */
+  async openedUrl(): Promise<string | undefined> {
+    try {
+      return (await readFile(join(this.#root, "dialogs", "opened-url"), "utf8")).trim();
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Runs a read-only query against the app's SQLite database. */
   sql(query: string, ...params: SQLInputValue[]): Record<string, unknown>[] {
     const db = new DatabaseSync(this.databasePath, { readOnly: true });

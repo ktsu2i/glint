@@ -13,6 +13,7 @@ const backend = vi.hoisted(() => ({
   getReaderBarsSettings: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
+  openLink: vi.fn(),
   removeBookmark: vi.fn(),
   removeHighlight: vi.fn(),
   searchBook: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("../api", () => ({
   savePageLayout: backend.savePageLayout,
   listBookmarks: backend.listBookmarks,
   listHighlights: backend.listHighlights,
+  openLink: backend.openLink,
   removeBookmark: backend.removeBookmark,
   removeHighlight: backend.removeHighlight,
   searchBook: backend.searchBook,
@@ -43,6 +45,12 @@ vi.mock("../../../shared/api/settings", () => ({
   getReaderBarsSettings: backend.getReaderBarsSettings,
 }));
 vi.mock("./foliate", () => ({ createFoliateView: foliate.createFoliateView }));
+
+function anchorTo(href: string): HTMLAnchorElement {
+  const anchor = document.createElement("a");
+  anchor.setAttribute("href", href);
+  return anchor;
+}
 
 import { EpubReader } from "./EpubReader";
 import { I18nProvider } from "../../../shared/i18n/i18n";
@@ -264,11 +272,33 @@ describe("EpubReader", () => {
     expect(reader.classList.contains("is-chrome-visible")).toBe(true);
   });
 
-  it("keeps links out of the book closed", async () => {
+  it("opens web links from the book in the default browser instead of a new window", async () => {
+    backend.openLink.mockResolvedValue(undefined);
     const { view } = await openReader();
-    const event = new CustomEvent("external-link", { cancelable: true, detail: {} });
+    const event = new CustomEvent("external-link", {
+      cancelable: true,
+      detail: { a: anchorTo("https://example.com/docs") },
+    });
     view.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
+    expect(backend.openLink).toHaveBeenCalledWith("https://example.com/docs");
+  });
+
+  it("ignores other external links from the book", async () => {
+    const { view } = await openReader();
+    const event = new CustomEvent("external-link", {
+      cancelable: true,
+      detail: { a: anchorTo("javascript:alert(1)") },
+    });
+    view.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    const bare = new CustomEvent("external-link", {
+      cancelable: true,
+      detail: { a: document.createElement("a") },
+    });
+    view.dispatchEvent(bare);
+    expect(bare.defaultPrevented).toBe(true);
+    expect(backend.openLink).not.toHaveBeenCalled();
   });
 
   it("guards the book's content before the first section loads", async () => {
