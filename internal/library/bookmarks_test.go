@@ -16,7 +16,7 @@ func pdfBookmark(page, pageCount int) NewBookmark {
 func TestStorePersistsUniqueBookmarksAndDeletesThem(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
 	now := time.Date(2026, 6, 23, 9, 0, 0, 0, time.UTC)
-	store, err := Open(path)
+	store, err := openStore(path)
 	require.NoError(t, err)
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
@@ -29,7 +29,7 @@ func TestStorePersistsUniqueBookmarksAndDeletesThem(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, store.Close())
 
-	store, err = Open(path)
+	store, err = openStore(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	bookmarks, err := store.ListBookmarks(t.Context(), book.ID)
@@ -48,7 +48,7 @@ func TestStorePersistsUniqueBookmarksAndDeletesThem(t *testing.T) {
 }
 
 func TestStoreValidatesAndClearsStaleBookmarks(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()
@@ -77,7 +77,7 @@ func TestStoreValidatesAndClearsStaleBookmarks(t *testing.T) {
 }
 
 func TestStoreKeepsEPUBBookmarksApartByCFI(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC)
@@ -109,7 +109,7 @@ func TestStoreKeepsEPUBBookmarksApartByCFI(t *testing.T) {
 }
 
 func TestStoreKeepsBookmarksWhenPDFContentChanges(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "library.sqlite3"))
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	now := time.Now()

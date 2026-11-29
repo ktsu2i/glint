@@ -51,8 +51,8 @@ func TestRunReportsDatabaseFailure(t *testing.T) {
 
 func TestShutdownSavesWindowStateAndClosesLibrary(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
-	store, err := library.Open(path)
-	require.NoError(t, err)
+	store := library.New(path)
+	require.NoError(t, store.Connect())
 	manager := settings.NewManager(store)
 	ctx := t.Context()
 	expected := settings.WindowState{Bounds: settings.WindowBounds{X: 30, Y: 20, Width: 1200, Height: 800}}
@@ -62,11 +62,11 @@ func TestShutdownSavesWindowStateAndClosesLibrary(t *testing.T) {
 	assert.Equal(t, expected.Bounds.Width, options.Width)
 
 	saveAndClose(window, store)()
-	_, err = store.List(ctx)
+	_, err := store.List(ctx)
 	assert.ErrorContains(t, err, "database is closed")
 
-	reopened, err := library.Open(path)
-	require.NoError(t, err)
+	reopened := library.New(path)
+	require.NoError(t, reopened.Connect())
 	t.Cleanup(func() { _ = reopened.Close() })
 	saved, found, err := settings.NewManager(reopened).GetMainWindowState(ctx)
 	require.NoError(t, err)

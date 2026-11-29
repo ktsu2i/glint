@@ -208,6 +208,7 @@ For example, to add repo connection, build it in this order:
 ## Testing
 
 - Go tests use testify and `t.Context()` (enforced by golangci-lint `forbidigo` / `usetesting`).
+- Keep test-only Go code out of the production build: do not export a function or method only for tests. Keep it unexported, or define it in a `_test.go` file. If an external test package (`package foo_test`) needs an unexported identifier, expose it in `export_test.go`. Tests in other packages use the same exported API as production code.
 - Feature packages: test usecases against a real SQLite database (`t.TempDir()`) and generated fixtures, and assert domain types and sentinel errors (`assert.ErrorIs`).
 - `internal/app`: use fake dialogs and check DTO conversion, asset URL serving, error translation, and handling of dialog cancellation and failure.
 - Frontend: Vitest and Testing Library. Put tests next to the file under test as `*.test.ts(x)`.

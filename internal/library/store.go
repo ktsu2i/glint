@@ -107,14 +107,6 @@ func New(path string) *Store {
 	return &Store{path: path}
 }
 
-func Open(path string) (*Store, error) {
-	store := New(path)
-	if err := store.Connect(); err != nil {
-		return nil, err
-	}
-	return store, nil
-}
-
 func (store *Store) Connect() error {
 	if store.db != nil {
 		return nil
