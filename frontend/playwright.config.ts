@@ -1,10 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/*
- * End-to-end tests drive a server-mode build of Glint in WebKit, the engine
- * closest to the WKWebView the app runs in. Each test starts its own app on
- * empty data (see e2e/fixtures.ts). Files end in .e2e.ts so Vitest skips them.
- */
+// WebKit is the engine closest to the app's WKWebView. The .e2e.ts suffix keeps Vitest away.
 export default defineConfig({
   testDir: "e2e",
   testMatch: "**/*.e2e.ts",

@@ -4,12 +4,7 @@ import { binaryPath } from "./binary";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 
-/**
- * Builds what the tests run: bindings, the production frontend (so the
- * production CSP applies), and a server-mode binary that answers native
- * dialogs from files. Set GLINT_E2E_BINARY to skip the build and use an
- * existing binary.
- */
+/** Builds bindings, the production frontend (so its CSP applies), and the binary, unless GLINT_E2E_BINARY is set. */
 export default function globalSetup(): void {
   if (process.env["GLINT_E2E_BINARY"] !== undefined) {
     return;

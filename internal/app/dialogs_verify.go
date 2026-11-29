@@ -22,9 +22,8 @@ func newDialogs(*application.App) dialogs {
 	return scriptedDialogs{dir: os.Getenv(verifyDialogsEnv)}
 }
 
-// scriptedDialogs answers each dialog from a file the driver writes beforehand
-// and removes it, so one answer serves one dialog. A missing answer cancels.
-// The last dialog shown is written to last-dialog so the driver can assert it.
+// scriptedDialogs answers each dialog from a file the driver writes, then removes it.
+// A missing answer cancels. The last dialog shown is written to last-dialog.
 type scriptedDialogs struct{ dir string }
 
 func (d scriptedDialogs) chooseBookFile(ctx context.Context, title string) (string, error) {

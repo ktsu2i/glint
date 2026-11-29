@@ -30,10 +30,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// CompactFullscreenTitleBar keeps the title bar that macOS reveals at the top
-// of a full-screen window as thin as a plain title bar. The unified style's
-// toolbar gives the windowed title bar its inset traffic lights, but in full
-// screen it only makes the revealed bar thicker, so it is hidden there.
+// CompactFullscreenTitleBar hides the unified style's toolbar in full screen,
+// where it only makes the revealed title bar thicker.
 func CompactFullscreenTitleBar(window *application.WebviewWindow) {
 	setToolbarVisible := func(visible bool) func(*application.WindowEvent) {
 		return func(*application.WindowEvent) {

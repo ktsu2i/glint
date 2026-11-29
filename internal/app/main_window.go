@@ -97,10 +97,8 @@ func (s *MainWindowState) restoreOnScreen(window trackedWindow, screens []*appli
 		}
 	}
 	placed := settings.PlaceWindow(state.Bounds, connected)
-	// Wails creates the window a point smaller than asked for, so the frame
-	// is set again even when the saved bounds fit on screen. The size goes
-	// first: AppKit keeps the bottom edge when it resizes, and the position
-	// is then set from the top edge.
+	// Wails creates the window a point too small, so set the frame again.
+	// Size first: AppKit keeps the bottom edge on resize.
 	if fromRect(window.Bounds()) != placed {
 		window.SetSize(placed.Width, placed.Height)
 		window.SetPosition(placed.X, placed.Y)

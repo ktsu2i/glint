@@ -16,8 +16,7 @@ import (
 
 const modulePath = "github.com/ktsu2i/glint"
 
-// paths are the files of one verification instance. Each checkout gets its
-// own state directory, derived from the repository path.
+// paths are the files of one verification instance, one per checkout.
 type paths struct {
 	repo     string
 	state    string
@@ -60,8 +59,7 @@ func resolvePaths() (paths, error) {
 	}, nil
 }
 
-// findRepository walks up from the working directory to the Glint module root,
-// so the tool works from any directory inside the checkout.
+// findRepository walks up to the Glint module root, so the tool works anywhere in the checkout.
 func findRepository() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {

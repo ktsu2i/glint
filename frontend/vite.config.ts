@@ -81,9 +81,7 @@ function pdfjsAssetsPlugin(): Plugin {
   };
 }
 
-// foliate-js can also open PDFs with its own copy of PDF.js. Glint reads PDFs
-// with its own reader, so that path is replaced with a stub and the copy stays
-// out of the build.
+// Stub out foliate-js's PDF support, which bundles its own PDF.js.
 function foliateWithoutPdfPlugin(): Plugin {
   const stubId = "\0foliate-pdf-stub";
   return {
@@ -105,12 +103,9 @@ function foliateWithoutPdfPlugin(): Plugin {
 }
 
 /*
- * The Content Security Policy of the built app. EPUB sections are shown from
- * blob: URLs on this origin, in frames that must allow scripts for WebKit to
- * deliver events to the reader, so this policy is what keeps a book's scripts
- * from running: blob: documents inherit it, and it allows only the app's own.
- * The Wails runtime is injected by the webview and is not subject to it. The
- * development server needs inline scripts, so the policy applies to builds.
+ * EPUB frames must allow scripts for WebKit, so this CSP, inherited by their
+ * blob: documents, is what blocks a book's scripts. Builds only: the dev server
+ * needs inline scripts.
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -147,9 +142,7 @@ export default defineConfig({
   plugins: [react(), pdfjsAssetsPlugin(), foliateWithoutPdfPlugin(), contentSecurityPolicyPlugin()],
   clearScreen: false,
   build: {
-    // The largest chunk is PDF.js's prebuilt worker (about 1.2 MB), which
-    // cannot be split and loads only when a PDF is opened. Everything else
-    // stays well under Vite's default 500 kB.
+    // PDF.js's prebuilt worker (about 1.2 MB) cannot be split.
     chunkSizeWarningLimit: 1300,
   },
   test: {

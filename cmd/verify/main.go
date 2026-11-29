@@ -1,8 +1,5 @@
-// Command verify drives Glint for verification. A host process keeps the
-// app (a server-mode build with scripted dialogs) and one WebKit page alive
-// between commands, so an agent can act one step at a time.
-//
-// Run it with `go tool verify help`.
+// Command verify drives a server-mode Glint in WebKit, keeping the app and
+// page alive between commands. Run `go tool verify help`.
 package main
 
 import (
@@ -64,8 +61,7 @@ Native dialogs
   dialog last                 Print the last dialog the app showed
 `
 
-// hostCommand is the hidden command the CLI re-executes itself with to run
-// the long-lived host process.
+// hostCommand is the hidden command that runs the long-lived host process.
 const hostCommand = "__host"
 
 func main() {

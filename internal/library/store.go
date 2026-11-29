@@ -447,9 +447,7 @@ func (store *Store) SaveSetting(ctx context.Context, key, value string) error {
 	return nil
 }
 
-// SaveSettingResettingPageLayouts saves a setting and, in the same transaction,
-// clears the layout every book was switched to, so all books follow the new
-// default layout.
+// SaveSettingResettingPageLayouts saves a setting and clears per-book layouts in one transaction.
 func (store *Store) SaveSettingResettingPageLayouts(ctx context.Context, key, value string) error {
 	key = strings.TrimSpace(key)
 	if key == "" {

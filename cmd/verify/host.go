@@ -234,8 +234,7 @@ var waitStates = map[string]*playwright.WaitForSelectorState{
 	"detached": playwright.WaitForSelectorStateDetached,
 }
 
-// target is where a command looks for elements: the page, or with --in-book
-// the frame that shows the current EPUB section.
+// target is the page, or with --in-book the current EPUB section frame.
 type target struct {
 	locate   func(selector string) playwright.Locator
 	evaluate func(expression string) (any, error)
@@ -267,10 +266,8 @@ func (h *host) target(name string, args []string) (target, []string, error) {
 	}, args[1:], nil
 }
 
-// bookFrame finds the frame foliate-js renders the current EPUB section in.
-// It sits in a closed shadow root, so page selectors cannot reach it, but
-// Playwright still lists it as a child frame. It waits for the frame like
-// other actions wait for elements.
+// bookFrame finds the current EPUB section frame. Page selectors cannot reach
+// its closed shadow root, but Playwright lists it as a child frame.
 func (h *host) bookFrame() (playwright.Frame, error) {
 	deadline := time.Now().Add(actionTimeout)
 	for {
@@ -487,7 +484,6 @@ func roleSelector(role, name string) string {
 	return "role=" + role + "[name=" + strconv.Quote(name) + "s]"
 }
 
-// appProcess is one run of the server-mode app.
 type appProcess struct {
 	cmd    *exec.Cmd
 	exited chan struct{}
@@ -525,8 +521,7 @@ func (h *host) startApp(ctx context.Context) error {
 	return nil
 }
 
-// stop asks the app to shut down so it closes the database, and kills it if
-// it does not exit in time.
+// stop asks the app to shut down so it closes the database, then kills it on timeout.
 func (a *appProcess) stop() {
 	a.stopWithin(10 * time.Second)
 }

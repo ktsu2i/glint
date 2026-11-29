@@ -167,8 +167,7 @@ func (s *SettingsService) GetPageLayoutSettings() (PageLayoutSettings, error) {
 	return PageLayoutSettings{DefaultLayout: string(saved.DefaultLayout)}, nil
 }
 
-// SavePageLayoutSettings saves the default page layout. Every book then opens
-// in it, also those switched in the reader.
+// SavePageLayoutSettings saves the default page layout and resets per-book layouts.
 func (s *SettingsService) SavePageLayoutSettings(request PageLayoutSettings) (PageLayoutSettings, error) {
 	if !s.ready() {
 		return PageLayoutSettings{}, errNotReady

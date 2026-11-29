@@ -1,10 +1,5 @@
-// Generates frontend/testdata/generated-reader.epub, a small EPUB 3 book with
-// original text: a cover, a nav document, three chapters long enough to span
-// several pages, and one chapter carrying active content (a script, an event
-// handler, and a javascript: link) that the reader must strip.
-//
-// It also generates generated-reader-drm.epub, the same book with a
-// META-INF/encryption.xml, which Glint must refuse to import.
+// Generates frontend/testdata/generated-reader.epub, with one chapter of active
+// content the reader must strip, and generated-reader-drm.epub, which Glint must refuse.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";

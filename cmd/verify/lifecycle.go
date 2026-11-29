@@ -66,8 +66,7 @@ func build(ctx context.Context, p paths) error {
 	return nil
 }
 
-// staleReason returns why the binary is older than the sources, or "" when it
-// is fresh.
+// staleReason returns why the binary is stale, or "" when it is fresh.
 func staleReason(p paths) (string, error) {
 	info, err := os.Stat(p.binary)
 	if errors.Is(err, fs.ErrNotExist) {

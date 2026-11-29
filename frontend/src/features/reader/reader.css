@@ -1044,10 +1044,8 @@ button.page-count:disabled {
 }
 
 /*
- * Highlights are translucent and the whole layer is multiplied onto the canvas,
- * so the text shows through. Blending each mark would only blend it with the
- * layer, which is its own stacking context, and cover the text. Blue is left
- * to the text selection.
+ * The whole layer is multiplied onto the canvas so the text shows through; blending
+ * each mark would only blend it within the layer. Blue is left to the text selection.
  */
 .is-yellow {
   --highlight-color: #ffe27a;

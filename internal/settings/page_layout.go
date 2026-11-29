@@ -18,8 +18,7 @@ const (
 	PageLayoutSpread PageLayout = "spread"
 )
 
-// PageLayoutSettings holds the layout every book opens in until the reader
-// switches that book to another one.
+// PageLayoutSettings holds the default layout; a book switched in the reader overrides it.
 type PageLayoutSettings struct {
 	DefaultLayout PageLayout
 }
@@ -43,8 +42,7 @@ func (manager *Manager) GetPageLayout(ctx context.Context) (PageLayoutSettings, 
 	return PageLayoutSettings{DefaultLayout: layout}, nil
 }
 
-// SavePageLayout saves the default layout and brings every book back to it,
-// overriding layouts switched per book.
+// SavePageLayout saves the default layout and resets per-book layouts.
 func (manager *Manager) SavePageLayout(ctx context.Context, request PageLayoutSettings) (PageLayoutSettings, error) {
 	if !request.DefaultLayout.Valid() {
 		return PageLayoutSettings{}, ErrInvalidPageLayout
