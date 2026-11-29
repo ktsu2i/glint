@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.7.0](https://github.com/ktsu2i/glint/compare/v0.6.1...v0.7.0) - 2026-11-29
+
+### New Features
+- feat: open web and email links in books in the default browser by @ktsu2i in https://github.com/ktsu2i/glint/pull/114
+### Other Changes
+- chore: use Conventional Commits prefix for tagpr commits by @ktsu2i in https://github.com/ktsu2i/glint/pull/115
+- fix: polyfill Math.sumPrecise for PDF.js on Safari 18 by @ktsu2i in https://github.com/ktsu2i/glint/pull/118
+
 ## [v0.6.1](https://github.com/ktsu2i/glint/compare/v0.6.0...v0.6.1) - 2026-11-29
 
 ### Other Changes
