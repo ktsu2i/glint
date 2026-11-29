@@ -7,6 +7,7 @@ package librarydb
 
 import (
 	"context"
+	"strings"
 )
 
 const clearPageLayouts = `-- name: ClearPageLayouts :exec
@@ -209,6 +210,78 @@ func (q *Queries) ListBooks(ctx context.Context) ([]ListBooksRow, error) {
 	items := []ListBooksRow{}
 	for rows.Next() {
 		var i ListBooksRow
+		if err := rows.Scan(
+			&i.Book.ID,
+			&i.Book.Title,
+			&i.Book.FileName,
+			&i.Book.SourcePath,
+			&i.Book.FileHash,
+			&i.Book.SizeBytes,
+			&i.Book.PageCount,
+			&i.Book.CoverThumbnailPath,
+			&i.Book.CoverThumbnailStatus,
+			&i.Book.ImportedAt,
+			&i.Book.LastOpenedAt,
+			&i.Book.UpdatedAt,
+			&i.Book.DisplayName,
+			&i.Book.Format,
+			&i.Book.SourceModTime,
+			&i.LastPage,
+			&i.LastCfi,
+			&i.BindingDirection,
+			&i.PageLayout,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBooksByIDs = `-- name: ListBooksByIDs :many
+SELECT b.id, b.title, b.file_name, b.source_path, b.file_hash, b.size_bytes, b.page_count, b.cover_thumbnail_path, b.cover_thumbnail_status, b.imported_at, b.last_opened_at, b.updated_at, b.display_name, b.format, b.source_mod_time,
+       CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
+       CAST(COALESCE(r.cfi, '') AS TEXT) AS last_cfi,
+       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction,
+       CAST(COALESCE(r.page_layout, '') AS TEXT) AS page_layout
+  FROM books b
+  LEFT JOIN book_reading_states r ON r.book_id = b.id
+ WHERE b.id IN (/*SLICE:ids*/?)
+`
+
+type ListBooksByIDsRow struct {
+	Book             Book
+	LastPage         int64
+	LastCfi          string
+	BindingDirection string
+	PageLayout       string
+}
+
+func (q *Queries) ListBooksByIDs(ctx context.Context, ids []string) ([]ListBooksByIDsRow, error) {
+	query := listBooksByIDs
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBooksByIDsRow{}
+	for rows.Next() {
+		var i ListBooksByIDsRow
 		if err := rows.Scan(
 			&i.Book.ID,
 			&i.Book.Title,

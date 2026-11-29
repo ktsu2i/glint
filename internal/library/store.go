@@ -227,6 +227,23 @@ func (store *Store) Get(ctx context.Context, id string) (Book, error) {
 	return bookFromRow(row.Book, readingState{row.LastPage, row.LastCfi, row.BindingDirection, row.PageLayout}), nil
 }
 
+// GetMany returns the books with the given IDs, keyed by ID. IDs without a
+// book are left out of the map.
+func (store *Store) GetMany(ctx context.Context, ids []string) (map[string]Book, error) {
+	books := make(map[string]Book, len(ids))
+	if len(ids) == 0 {
+		return books, nil
+	}
+	rows, err := store.queries.ListBooksByIDs(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("get books: %w", err)
+	}
+	for _, row := range rows {
+		books[row.Book.ID] = bookFromRow(row.Book, readingState{row.LastPage, row.LastCfi, row.BindingDirection, row.PageLayout})
+	}
+	return books, nil
+}
+
 func (store *Store) ByHash(ctx context.Context, hash string) (Book, error) {
 	row, err := store.queries.GetBookByHash(ctx, hash)
 	if err != nil {

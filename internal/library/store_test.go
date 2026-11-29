@@ -328,6 +328,31 @@ func TestStoreValidatesUpdatesAndMissingBooks(t *testing.T) {
 	assert.ErrorIs(t, store.MarkCoverFailed(t.Context(), "missing", time.Now()), library.ErrBookNotFound)
 }
 
+func TestStoreGetManyReturnsExistingBooksByID(t *testing.T) {
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	now := time.Now()
+
+	first, err := store.Import(t.Context(), "book-1", "/tmp/First.pdf", "hash-1", library.BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	second, err := store.Import(t.Context(), "book-2", "/tmp/Second.epub", "hash-2", library.BookFormatEPUB, 20, now)
+	require.NoError(t, err)
+	require.NoError(t, store.SaveReadingPosition(t.Context(), second.ID, 3, 5, "epubcfi(/6/4)", now))
+
+	books, err := store.GetMany(t.Context(), []string{second.ID, "missing", first.ID, second.ID})
+	require.NoError(t, err)
+	require.Len(t, books, 2)
+	assert.Equal(t, "First", books[first.ID].Title)
+	assert.Equal(t, library.BookFormatEPUB, books[second.ID].Format)
+	assert.Equal(t, 3, books[second.ID].LastPage)
+	assert.Equal(t, "epubcfi(/6/4)", books[second.ID].LastCFI)
+
+	empty, err := store.GetMany(t.Context(), nil)
+	require.NoError(t, err)
+	assert.Empty(t, empty)
+}
+
 func TestStorePersistsBookFormatAndRejectsUnknownFormat(t *testing.T) {
 	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)

@@ -309,7 +309,7 @@ func TestLibrarySearchHandlesStaleAndCorruptBookRecords(t *testing.T) {
 	h.saveSegments(book.ID, 1, pdfSegment(1, "fixture"))
 	h.execSQL("UPDATE books SET page_count = 'invalid'")
 	_, err = h.service.SearchLibrary(ctx, "fixture")
-	assert.ErrorContains(t, err, "get book")
+	assert.ErrorContains(t, err, "get books")
 }
 
 func TestSaveSegmentsUsesSectionKindForEPUB(t *testing.T) {

@@ -35,6 +35,16 @@ SELECT sqlc.embed(b),
   LEFT JOIN book_reading_states r ON r.book_id = b.id
  WHERE b.id = @id;
 
+-- name: ListBooksByIDs :many
+SELECT sqlc.embed(b),
+       CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
+       CAST(COALESCE(r.cfi, '') AS TEXT) AS last_cfi,
+       CAST(COALESCE(r.binding_direction, 'ltr') AS TEXT) AS binding_direction,
+       CAST(COALESCE(r.page_layout, '') AS TEXT) AS page_layout
+  FROM books b
+  LEFT JOIN book_reading_states r ON r.book_id = b.id
+ WHERE b.id IN (sqlc.slice(ids));
+
 -- name: GetBookByHash :one
 SELECT sqlc.embed(b),
        CAST(COALESCE(r.page_number, 1) AS INTEGER) AS last_page,
