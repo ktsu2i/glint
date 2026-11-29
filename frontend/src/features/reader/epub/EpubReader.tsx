@@ -20,6 +20,7 @@ import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
 import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
+import { useSearchShortcut } from "../common/useSearchShortcut";
 import { EPUB_FONT_SCALE_STEP, EPUB_MAX_FONT_SCALE, EPUB_MIN_FONT_SCALE } from "./epubContent";
 import { isEditableTarget, isElementLike } from "../common/editableTarget";
 import { rangeAnchor } from "./epubDom";
@@ -113,6 +114,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const readerRef = useRef<HTMLElement>(null);
   const annotationHitRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const handleSearchShortcut = useSearchShortcut(openPanel, togglePanel, searchInputRef);
 
   useEpubReadAloud({ readAloud, view, pageCFI: location?.cfi ?? "", pageRangeRef });
 
@@ -145,9 +147,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        togglePanel("search");
+      if (handleSearchShortcut(event)) {
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) {
@@ -168,7 +168,14 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
         }
       }
     },
-    [activeHighlight, pendingSelection, setChromeVisible, toggleChrome, togglePanel, turnPage],
+    [
+      activeHighlight,
+      pendingSelection,
+      setChromeVisible,
+      toggleChrome,
+      handleSearchShortcut,
+      turnPage,
+    ],
   );
 
   const wheelRef = useRef({ total: 0, lockedUntil: 0 });
@@ -287,12 +294,6 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
       stage?.removeEventListener("wheel", onWheel);
     };
   }, []);
-
-  useEffect(() => {
-    if (openPanel === "search") {
-      window.requestAnimationFrame(() => searchInputRef.current?.focus());
-    }
-  }, [openPanel]);
 
   async function openSearchResult(foliateView: View, section: number) {
     let target: string | number = section - 1;
