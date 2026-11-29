@@ -13,6 +13,8 @@ describe("PDF compatibility polyfills", () => {
     );
     const weakInsertDescriptor = Object.getOwnPropertyDescriptor(WeakMap.prototype, "getOrInsert");
     const toHexDescriptor = Object.getOwnPropertyDescriptor(Uint8Array.prototype, "toHex");
+    const sumPreciseDescriptor = Object.getOwnPropertyDescriptor(Math, "sumPrecise");
+    Reflect.deleteProperty(Math, "sumPrecise");
     Reflect.deleteProperty(Map.prototype, "getOrInsertComputed");
     Reflect.deleteProperty(Map.prototype, "getOrInsert");
     Reflect.deleteProperty(WeakMap.prototype, "getOrInsertComputed");
@@ -49,6 +51,15 @@ describe("PDF compatibility polyfills", () => {
       expect(weakMap.getOrInsert(otherWeakKey, 7)).toBe(7);
       expect(weakMap.getOrInsert(otherWeakKey, 8)).toBe(7);
       expect(new Uint8Array([0, 15, 16, 255]).toHex()).toBe("000f10ff");
+
+      expect(Math.sumPrecise([4, 8, 12])).toBe(24);
+      expect(Math.sumPrecise(new Set([1, 2, 3]))).toBe(6);
+      expect(Object.is(Math.sumPrecise([]), -0)).toBe(true);
+      expect(Math.sumPrecise([0.1, 0.2, 0.3])).toBe(0.6);
+      expect(Math.sumPrecise([1e100, 1, -1e100])).toBe(1);
+      expect(Math.sumPrecise([1, Infinity])).toBe(Infinity);
+      expect(Math.sumPrecise([Infinity, -Infinity])).toBeNaN();
+      expect(() => Math.sumPrecise(["1"] as unknown as number[])).toThrow(TypeError);
 
       const reader = {
         read: vi
@@ -136,6 +147,11 @@ describe("PDF compatibility polyfills", () => {
         Object.defineProperty(Uint8Array.prototype, "toHex", toHexDescriptor);
       } else {
         Reflect.deleteProperty(Uint8Array.prototype, "toHex");
+      }
+      if (sumPreciseDescriptor) {
+        Object.defineProperty(Math, "sumPrecise", sumPreciseDescriptor);
+      } else {
+        Reflect.deleteProperty(Math, "sumPrecise");
       }
     }
   });

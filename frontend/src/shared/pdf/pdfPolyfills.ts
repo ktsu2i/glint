@@ -12,6 +12,38 @@ declare global {
   interface Uint8Array {
     toHex(): string;
   }
+
+  interface Math {
+    sumPrecise(items: Iterable<number>): number;
+  }
+}
+
+// PDF.js uses Math.sumPrecise when it rebuilds TrueType fonts. Without it (Safari 18 /
+// macOS 15 WKWebView), those fonts fail to load and text drawn as a clip path disappears.
+if (typeof Math.sumPrecise !== "function") {
+  Object.defineProperty(Math, "sumPrecise", {
+    // Neumaier summation: compensated, which is precise enough for PDF.js's sums.
+    value: function sumPrecise(items: Iterable<number>): number {
+      let sum = -0;
+      let compensation = 0;
+      let naive = -0;
+      for (const item of items) {
+        if (typeof item !== "number") {
+          throw new TypeError("Math.sumPrecise expects an iterable of numbers");
+        }
+        naive += item;
+        const next = sum + item;
+        compensation += Math.abs(sum) >= Math.abs(item) ? sum - next + item : item - next + sum;
+        sum = next;
+      }
+      if (!Number.isFinite(naive)) {
+        return naive;
+      }
+      return compensation === 0 ? sum : sum + compensation;
+    },
+    writable: true,
+    configurable: true,
+  });
 }
 
 if (typeof Uint8Array.prototype.toHex !== "function") {
