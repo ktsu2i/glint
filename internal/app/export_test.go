@@ -14,18 +14,23 @@ var (
 )
 
 type Confirmation struct {
-	Title   string
-	Message string
-	Accept  string
-	Cancel  string
+	Title       string
+	Message     string
+	Accept      string
+	Cancel      string
+	Destructive bool
 }
 
 func (c Confirmation) internal() confirmation {
-	return confirmation{title: c.Title, message: c.Message, accept: c.Accept, cancel: c.Cancel}
+	return confirmation{
+		title: c.Title, message: c.Message, accept: c.Accept, cancel: c.Cancel, destructive: c.Destructive,
+	}
 }
 
 func exportConfirmation(c confirmation) Confirmation {
-	return Confirmation{Title: c.title, Message: c.message, Accept: c.accept, Cancel: c.cancel}
+	return Confirmation{
+		Title: c.title, Message: c.message, Accept: c.accept, Cancel: c.cancel, Destructive: c.destructive,
+	}
 }
 
 type Dialogs interface {
@@ -58,7 +63,7 @@ func (s *BooksService) SetDialogs(d Dialogs) { s.dialogs = importedDialogs{d} }
 func NewWailsDialogs(
 	app *application.App,
 	prompt func(*application.OpenFileDialogStruct) (string, error),
-	show func(*application.MessageDialog),
+	show func(*application.MessageDialog, *application.Button),
 ) Dialogs {
 	return exportedDialogs{wailsDialogs{app: app, prompt: prompt, show: show}}
 }

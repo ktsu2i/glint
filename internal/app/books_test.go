@@ -194,6 +194,7 @@ func TestRemoveBookAsksForConfirmationInSavedLanguage(t *testing.T) {
 	assert.False(t, removed, "cancelling the dialog keeps the book")
 	require.Len(t, h.dialogs.asked, 1)
 	assert.Equal(t, "削除", h.dialogs.asked[0].Accept)
+	assert.True(t, h.dialogs.asked[0].Destructive)
 	assert.Contains(t, h.dialogs.asked[0].Message, "「Removable」")
 
 	h.dialogs.confirmed = true
