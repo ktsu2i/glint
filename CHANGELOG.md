@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.7.1](https://github.com/ktsu2i/glint/compare/v0.7.0...v0.7.1) - 2026-11-29
+
+### Other Changes
+- fix: show the remove-book confirmation as a destructive alert by @ktsu2i in https://github.com/ktsu2i/glint/pull/119
+
 ## [v0.7.0](https://github.com/ktsu2i/glint/compare/v0.6.1...v0.7.0) - 2026-11-29
 
 ### New Features
