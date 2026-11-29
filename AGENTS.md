@@ -26,6 +26,7 @@ go tool wails3 generate bindings -ts -i   # after changing exported methods of a
 cd frontend
 pnpm install --frozen-lockfile
 pnpm test
+pnpm test:coverage  # same as CI; fails below 100% coverage
 pnpm test:e2e       # Playwright WebKit against a server-mode build (builds it first)
 pnpm check          # typecheck + oxlint + oxfmt --check + knip
 pnpm lint:fix
@@ -49,7 +50,7 @@ Run the same checks as CI for whatever you changed.
 - Go code: `go test ./...`, `golangci-lint run ./...`, `golangci-lint fmt ./...`
 - Queries / migrations: `go tool sqlc generate`, then `go tool sqlc diff`
 - Exported methods of a Go service: regenerate bindings, then run the frontend checks
-- Frontend: `pnpm check`, `pnpm test`, `pnpm run build`
+- Frontend: `pnpm check`, `pnpm test:coverage` (not just `pnpm test`: CI requires 100% coverage), `pnpm run build`
 - User flows across the UI, the Wails boundary, and SQLite: `pnpm test:e2e`
 - `.github/workflows`: `jactionlint`, `ghalint run`, `zizmor .` (versions pinned in `aqua.yaml`). Pin `uses:` to a full-length commit SHA with the version in a comment (`actions/checkout@<sha> # v6.0.2`), and also lock it in the workflow lockfile `.github/workflows/actions.lock`. After adding a workflow or changing any `uses:`, run `gh actions-lock --no-narrow` (the `github/gh-actions-lock` gh extension) to update the lockfile; without `--no-narrow` it rewrites SHA pins to tags. Then run `gh actions-lock --verify`, which CI also runs. The `sha-as-ref` warnings are expected. Never edit `actions.lock` by hand.
 - Dialogs in `internal/app`: also `go test -tags verify ./internal/app/...` (the `verify` build answers dialogs from files)
