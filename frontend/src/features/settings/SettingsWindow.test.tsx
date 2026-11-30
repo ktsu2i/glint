@@ -270,7 +270,7 @@ describe("SettingsWindow", () => {
     expect(screen.getByRole("tab", { name: "MCP" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("heading", { name: "MCP", level: 1 })).toBeTruthy();
     expect(
-      await screen.findByRole("heading", { name: "AIクライアントからのアクセス" }),
+      await screen.findByRole("heading", { name: "AIエージェントからのアクセス" }),
     ).toBeTruthy();
     expect((await screen.findByLabelText("Codex", { selector: "pre" })).textContent).toContain(
       "[mcp_servers.glint]",

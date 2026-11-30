@@ -9,8 +9,8 @@ The settings window: the display theme (Light, Dark, System), the interface lang
 - language: "English" or "Japanese" under "Interface language"; stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
 - page-layout: "Single page" or "Spread" under "Default page layout" in the "Reading" tab, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book, so they all follow it; picking the value already selected saves nothing
 - reader-bars: "Show" or "Hide" under "Toolbars when a book opens" in the "Reading" tab; stored as `reader.showBarsOnOpen` (`true` / `false`, shown when unset). With "Hide", PDFs and EPUBs open with the top and bottom bars hidden; clicking the page or `Escape` still toggles them. The bars stay hidden until the setting loads, so they never flash in
-- mcp-access: "Allow" or "Don't allow" under "Access from AI clients" in the "MCP" tab; stored as `mcp.enabled` (`true` / `false`, allowed when unset). With "Don't allow", every MCP tool answers with an error telling the model access is off. The MCP server reads the setting on each call, so no restart is needed
-- mcp-setup: "Add Glint to an AI client" in the "MCP" tab shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
+- mcp-access: "Allow" or "Don't allow" under "AI agent access" in the "MCP" tab; stored as `mcp.enabled` (`true` / `false`, allowed when unset). With "Don't allow", every MCP tool answers with an error telling the model access is off. The MCP server reads the setting on each call, so no restart is needed
+- mcp-setup: "Add to an AI agent" in the "MCP" tab shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
 - tabs: "Appearance", "Language", "Reading", and "MCP" in the "Settings sections" tab list
 - persistence: all settings survive restarts and apply to every window
 
@@ -70,7 +70,7 @@ go tool verify click button "Copy the Codex setting"
 go tool verify snapshot                  # the button reads "Copied"; code blocks show the verify binary's path
 # to prove the effect, run a binary built from the same tree as `<binary> mcp` with HOME set to the
 # verify home (the database path from `info` without "/Library/Application Support/Glint/library.sqlite3")
-# and call list_books: it fails with "turned off AI client access" until "Allow" is picked again
+# and call list_books: it fails with "turned off AI agent access" until "Allow" is picked again
 
 # the main window follows after a reload (it is a separate window in the app)
 go tool verify open "/"
