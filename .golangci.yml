@@ -51,6 +51,15 @@ linters:
               desc: feature packages must not depend on Wails
             - pkg: github.com/ktsu2i/glint/internal/assetserver
               desc: feature packages must not depend on the asset server
+        mcp-server:
+          list-mode: lax
+          files:
+            - "**/internal/mcpserver/**"
+          deny:
+            - pkg: github.com/wailsapp/wails
+              desc: the MCP server runs without the app and must not depend on Wails
+            - pkg: github.com/ktsu2i/glint/internal/assetserver
+              desc: the MCP server runs without the app and must not depend on the asset server
         library:
           list-mode: lax
           files:

@@ -51,6 +51,93 @@ func (q *Queries) FirstMissingOrdinal(ctx context.Context, bookID string) (int64
 	return next_ordinal, err
 }
 
+const listBookSegmentHeadings = `-- name: ListBookSegmentHeadings :many
+SELECT ordinal, heading_path
+  FROM book_segments
+ WHERE book_id = ?1
+ ORDER BY ordinal
+`
+
+type ListBookSegmentHeadingsRow struct {
+	Ordinal     int64
+	HeadingPath string
+}
+
+func (q *Queries) ListBookSegmentHeadings(ctx context.Context, bookID string) ([]ListBookSegmentHeadingsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listBookSegmentHeadings, bookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBookSegmentHeadingsRow{}
+	for rows.Next() {
+		var i ListBookSegmentHeadingsRow
+		if err := rows.Scan(&i.Ordinal, &i.HeadingPath); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBookSegmentRange = `-- name: ListBookSegmentRange :many
+SELECT ordinal, kind, location, heading_path, text
+  FROM book_segments
+ WHERE book_id = ?1
+   AND ordinal >= ?2
+   AND ordinal <= ?3
+ ORDER BY ordinal
+`
+
+type ListBookSegmentRangeParams struct {
+	BookID       string
+	FirstOrdinal int64
+	LastOrdinal  int64
+}
+
+type ListBookSegmentRangeRow struct {
+	Ordinal     int64
+	Kind        string
+	Location    string
+	HeadingPath string
+	Text        string
+}
+
+func (q *Queries) ListBookSegmentRange(ctx context.Context, arg ListBookSegmentRangeParams) ([]ListBookSegmentRangeRow, error) {
+	rows, err := q.db.QueryContext(ctx, listBookSegmentRange, arg.BookID, arg.FirstOrdinal, arg.LastOrdinal)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBookSegmentRangeRow{}
+	for rows.Next() {
+		var i ListBookSegmentRangeRow
+		if err := rows.Scan(
+			&i.Ordinal,
+			&i.Kind,
+			&i.Location,
+			&i.HeadingPath,
+			&i.Text,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSegmentTextsAfter = `-- name: ListSegmentTextsAfter :many
 SELECT id, text FROM book_segments
  WHERE id > ?1

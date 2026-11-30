@@ -6,9 +6,10 @@ A guide for agents working on Glint. Human-facing docs (feature list, installati
 
 Glint is a macOS desktop app that makes PDFs and EPUBs easier to read. It is not limited to technical books. Reading, not chat, is the core. The long-term goal is book-to-repo mapping: connecting the chapter, section, or code block being read to the user's local repository, and helping them understand it with evidence from both the book and the code.
 
-- Implemented: PDF / EPUB readers and the library, full-text search within a book and across the library, highlights, bookmarks, read aloud, appearance and UI language settings, and auto-update via Sparkle. See the README for details.
+- Implemented: PDF / EPUB readers and the library, full-text search within a book and across the library, highlights, bookmarks, read aloud, appearance and UI language settings, auto-update via Sparkle, and a read-only MCP server (`Glint mcp`). See the README for details.
 - Not implemented yet: connecting and indexing a local repository, book-to-repo mapping.
 - AI / LLM features were intentionally removed in #23, along with the chat sidebar, LLM gateway, and provider settings. Do not build chat UI or LLM integrations unless explicitly asked.
+- The MCP server lets external AI clients read the library. Glint itself never calls an LLM. Keep every MCP tool read-only: the server opens the database with `library.OpenReadOnly` and reads through `books.Reader`.
 
 ## Commands
 
@@ -80,9 +81,10 @@ Run the same checks as CI for whatever you changed.
 ## Repository layout
 
 ```text
-main.go                    Starts the Wails app, wires dependencies, binds services
+main.go                    Starts the Wails app, wires dependencies, binds services; `Glint mcp` runs the MCP server instead
 cmd/verify                 CLI that drives a server-mode build in WebKit for verification (`go tool verify`)
 internal/app               Services bound to Wails (BooksService, SettingsService), DTOs, native dialogs, error i18n
+internal/mcpserver         Read-only MCP tools over stdio, for AI clients (no Wails)
 internal/books             Book usecases (import, open, relink, search, covers, highlights, bookmarks) and PDF / EPUB parsing
 internal/library           SQLite store (books, reading position, book segments and full-text search, highlights, bookmarks, app settings)
 internal/library/queries   sqlc queries (`*.sql`)
@@ -117,8 +119,9 @@ The Go backend is split vertically into feature packages, with the Wails boundar
 
 ```text
 main.go ─→ internal/app ─→ feature packages (books, settings, future repoindex / mapping) ─→ internal/library
-                │                                                                          └→ internal/sqlite
-                └→ internal/assetserver (platform adapter)
+   │            │                                                                          └→ internal/sqlite
+   │            └→ internal/assetserver (platform adapter)
+   └→ internal/mcpserver ─→ internal/books (read-only Reader) ─→ internal/library
 ```
 
 - Reverse imports are forbidden. Feature packages must not import `internal/app`, and `internal/library` must not import feature packages.

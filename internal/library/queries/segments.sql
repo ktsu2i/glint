@@ -36,3 +36,17 @@ SELECT id, text FROM book_segments
 
 -- name: UpdateSegmentText :exec
 UPDATE book_segments SET text = @text WHERE id = @id;
+
+-- name: ListBookSegmentRange :many
+SELECT ordinal, kind, location, heading_path, text
+  FROM book_segments
+ WHERE book_id = @book_id
+   AND ordinal >= @first_ordinal
+   AND ordinal <= @last_ordinal
+ ORDER BY ordinal;
+
+-- name: ListBookSegmentHeadings :many
+SELECT ordinal, heading_path
+  FROM book_segments
+ WHERE book_id = @book_id
+ ORDER BY ordinal;

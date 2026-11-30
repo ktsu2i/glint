@@ -1,0 +1,169 @@
+package books
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"github.com/ktsu2i/glint/internal/library"
+)
+
+var ErrChapterNotFound = errors.New("chapter not found")
+
+// headingSeparator joins the levels of a segment's heading path ("Part I > Chapter 1").
+const headingSeparator = " > "
+
+// Reader answers read-only questions about the library. Unlike Service it never
+// writes, so it works on a store opened with library.OpenReadOnly.
+type Reader struct {
+	library *library.Store
+}
+
+func NewReader(lib *library.Store) *Reader {
+	return &Reader{library: lib}
+}
+
+// ShelfBook is a library book with how much of its text has been indexed.
+type ShelfBook struct {
+	library.Book
+	IndexedSegments int
+}
+
+// Heading is one entry of a table of contents built from segment heading paths.
+type Heading struct {
+	// Path is the full heading path, such as "Part I > Chapter 1".
+	Path  string
+	Title string
+	// Level starts at 1 for top-level headings.
+	Level        int
+	FirstSegment int
+	LastSegment  int
+}
+
+// BookHits is a book and its best matching segments for a library search.
+type BookHits struct {
+	Book         library.Book
+	TotalMatches int
+	Segments     []library.SegmentSearchResult
+}
+
+func (r *Reader) List(ctx context.Context) ([]ShelfBook, error) {
+	books, err := r.library.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	shelf := make([]ShelfBook, len(books))
+	for i, book := range books {
+		indexed, err := r.library.BookSegmentCount(ctx, book.ID)
+		if err != nil {
+			return nil, err
+		}
+		shelf[i] = ShelfBook{Book: book, IndexedSegments: indexed}
+	}
+	return shelf, nil
+}
+
+func (r *Reader) Book(ctx context.Context, id string) (library.Book, error) {
+	return r.library.Get(ctx, id)
+}
+
+func (r *Reader) SearchBook(ctx context.Context, bookID, query string, limit int) ([]library.SegmentSearchResult, error) {
+	return r.library.SearchBookSegments(ctx, bookID, query, limit)
+}
+
+func (r *Reader) SearchLibrary(ctx context.Context, query string, segmentsPerBook, bookLimit int) ([]BookHits, error) {
+	hits, err := r.library.SearchLibrarySegments(ctx, query, segmentsPerBook, bookLimit)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(hits))
+	for i, hit := range hits {
+		ids[i] = hit.BookID
+	}
+	books, err := r.library.GetMany(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	output := make([]BookHits, 0, len(hits))
+	for _, hit := range hits {
+		book, ok := books[hit.BookID]
+		if !ok {
+			continue
+		}
+		output = append(output, BookHits{Book: book, TotalMatches: hit.TotalMatches, Segments: hit.Segments})
+	}
+	return output, nil
+}
+
+// Segments returns the indexed pages (PDF) or sections (EPUB) from first to last, inclusive.
+func (r *Reader) Segments(ctx context.Context, bookID string, first, last int) ([]library.BookSegment, error) {
+	return r.library.ListBookSegments(ctx, bookID, first, last)
+}
+
+// Contents builds a table of contents from the heading paths of the indexed
+// segments. Every level of a path becomes a heading spanning the segments under it.
+func (r *Reader) Contents(ctx context.Context, bookID string) ([]Heading, error) {
+	segments, err := r.library.ListSegmentHeadings(ctx, bookID)
+	if err != nil {
+		return nil, err
+	}
+	headings := make([]Heading, 0)
+	index := make(map[string]int)
+	for _, segment := range segments {
+		if segment.HeadingPath == "" {
+			continue
+		}
+		titles := strings.Split(segment.HeadingPath, headingSeparator)
+		for level := range titles {
+			path := strings.Join(titles[:level+1], headingSeparator)
+			if i, ok := index[path]; ok {
+				headings[i].LastSegment = segment.Ordinal
+				continue
+			}
+			index[path] = len(headings)
+			headings = append(headings, Heading{
+				Path:         path,
+				Title:        titles[level],
+				Level:        level + 1,
+				FirstSegment: segment.Ordinal,
+				LastSegment:  segment.Ordinal,
+			})
+		}
+	}
+	return headings, nil
+}
+
+// Chapter returns a heading from Contents and the segments under it, including
+// those of its subheadings.
+func (r *Reader) Chapter(ctx context.Context, bookID, path string) (Heading, []library.BookSegment, error) {
+	path = strings.TrimSpace(path)
+	contents, err := r.Contents(ctx, bookID)
+	if err != nil {
+		return Heading{}, nil, err
+	}
+	for _, heading := range contents {
+		if heading.Path != path {
+			continue
+		}
+		segments, err := r.library.ListBookSegments(ctx, bookID, heading.FirstSegment, heading.LastSegment)
+		if err != nil {
+			return Heading{}, nil, err
+		}
+		under := make([]library.BookSegment, 0, len(segments))
+		for _, segment := range segments {
+			if segment.HeadingPath == path || strings.HasPrefix(segment.HeadingPath, path+headingSeparator) {
+				under = append(under, segment)
+			}
+		}
+		return heading, under, nil
+	}
+	return Heading{}, nil, ErrChapterNotFound
+}
+
+func (r *Reader) Highlights(ctx context.Context, bookID string) ([]library.BookHighlight, error) {
+	return r.library.ListHighlights(ctx, bookID)
+}
+
+func (r *Reader) Bookmarks(ctx context.Context, bookID string) ([]library.BookBookmark, error) {
+	return r.library.ListBookmarks(ctx, bookID)
+}
