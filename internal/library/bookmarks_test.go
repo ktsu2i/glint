@@ -127,3 +127,13 @@ func TestStoreKeepsBookmarksWhenPDFContentChanges(t *testing.T) {
 	require.Len(t, bookmarks, 1, "bookmarks are user data and must survive a content change")
 	assert.Equal(t, library.PDFBookmarkLocation{Page: 4}, bookmarks[0].Location)
 }
+
+// The marker methods have no statements, but line-based coverage (octocov)
+// still counts them.
+func TestLocationsImplementTheirInterfaces(t *testing.T) {
+	assert.NotPanics(t, library.SealLocations)
+	assert.Implements(t, (*library.BookmarkLocation)(nil), library.PDFBookmarkLocation{})
+	assert.Implements(t, (*library.BookmarkLocation)(nil), library.EPUBBookmarkLocation{})
+	assert.Implements(t, (*library.HighlightLocation)(nil), library.PDFHighlightLocation{})
+	assert.Implements(t, (*library.HighlightLocation)(nil), library.EPUBHighlightLocation{})
+}

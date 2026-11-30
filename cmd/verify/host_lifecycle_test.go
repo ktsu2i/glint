@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -255,6 +256,18 @@ func TestWaitForAppReportsAllStartupOutcomes(t *testing.T) {
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	assert.ErrorIs(t, verify.WaitForApp(cancelled, 0, nil, time.Hour), context.Canceled)
+
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if requests.Add(1) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	require.NoError(t, verify.WaitForApp(ctx, serverPort(t, server), nil, time.Hour), "an app still starting is asked again")
+	assert.Equal(t, int32(2), requests.Load())
 }
 
 func TestRestartAppReportsProcessAndReloadErrors(t *testing.T) {

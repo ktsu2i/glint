@@ -1,5 +1,7 @@
 timeout: 5min
 coverage:
+  # Fail the coverage report when Go or frontend coverage drops below 100%.
+  acceptable: 100%
   paths:
     - coverage-go/coverage.out
     - coverage-frontend/lcov.info
