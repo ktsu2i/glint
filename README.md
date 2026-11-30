@@ -36,7 +36,7 @@
 - **Full-text search** — Search inside a book or across your whole library with `⌘F`.
 - **Highlights and bookmarks** — Highlight text in four colors and bookmark pages to come back to.
 - **Read aloud** — Have the page read to you, turning pages automatically.
-- **MCP server** — Let AI clients such as Claude read your library, read-only.
+- **MCP server** — Let AI agents such as Claude read your library, read-only.
 - **English and Japanese UI**
 
 ## Installation
@@ -62,12 +62,12 @@ Glint checks for updates automatically and offers to install new versions. You c
 
 ## MCP server
 
-Glint includes an [MCP](https://modelcontextprotocol.io) server, so AI clients such as Claude Code, Claude Desktop, and Codex can read your library while you talk about a book. It is read-only: it can list books, see the page you are reading, search text, read pages or chapters, and see your highlights and bookmarks, but it never changes anything. Glint does not need to be running.
+Glint includes an [MCP](https://modelcontextprotocol.io) server, so AI agents such as Claude Code, Claude Desktop, and Codex can read your library while you talk about a book. It is read-only: it can list books, see the page you are reading, search text, read pages or chapters, and see your highlights and bookmarks, but it never changes anything. Glint does not need to be running.
 
-Add Glint to your AI client as a stdio MCP server, with the command `/Applications/Glint.app/Contents/MacOS/Glint` and the argument `mcp`. How to add a server differs by client, so see your client's documentation. **Glint > Settings… > MCP** shows ready-to-copy settings for Claude Code, Claude Desktop, and Codex that match where your copy of Glint is, and lets you turn AI client access off at any time.
+Add Glint to your AI agent as a stdio MCP server, with the command `/Applications/Glint.app/Contents/MacOS/Glint` and the argument `mcp`. How to add a server differs by agent, so see your agent's documentation. **Glint > Settings… > MCP** shows ready-to-copy settings for Claude Code, Claude Desktop, and Codex that match where your copy of Glint is, and lets you turn AI agent access off at any time.
 
 Text becomes available once Glint has indexed a book, so open new books in Glint first. If Glint was just updated, open it once before using the MCP server.
 
 ## Privacy
 
-Your books, reading positions, highlights, and bookmarks are stored only on your Mac. The only network request Glint makes is the update check, which sends nothing about your books. If you connect an AI client through MCP, the text it reads is sent to that client's AI service.
+Your books, reading positions, highlights, and bookmarks are stored only on your Mac. The only network request Glint makes is the update check, which sends nothing about your books. If you connect an AI agent through MCP, the text it reads is sent to that agent's AI service.
