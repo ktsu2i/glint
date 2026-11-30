@@ -3,6 +3,7 @@ package books_test
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -156,4 +157,32 @@ func TestReaderListsHighlightsAndBookmarks(t *testing.T) {
 	bookmarks, err := reader.Bookmarks(t.Context(), id)
 	require.NoError(t, err)
 	assert.Equal(t, []library.BookBookmark{bookmark}, bookmarks)
+}
+
+func TestReaderFindsTheLastOpenedBook(t *testing.T) {
+	h := newHarness(t)
+	first := h.importBook(h.writePDF("First.pdf", "%PDF-1.7\nfirst"))
+	second := h.importBook(h.writePDF("Second.pdf", "%PDF-1.7\nsecond"))
+
+	_, err := h.service.Open(t.Context(), second.Book.ID)
+	require.NoError(t, err)
+	_, err = h.service.Open(t.Context(), first.Book.ID)
+	require.NoError(t, err)
+	require.NoError(t, h.service.SaveReadingPosition(t.Context(), first.Book.ID, 3, 5, ""))
+
+	book, err := h.reader().LastOpened(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, first.Book.ID, book.ID)
+	assert.Equal(t, 3, book.LastPage)
+}
+
+func TestReaderReportsNoOpenedBook(t *testing.T) {
+	h := newHarness(t)
+	_, err := h.reader().LastOpened(t.Context())
+	require.ErrorIs(t, err, books.ErrNoOpenedBook, "an empty library")
+
+	_, err = h.store.Import(t.Context(), "never-opened", "/books/Unread.pdf", "hash", library.BookFormatPDF, 10, time.Now())
+	require.NoError(t, err)
+	_, err = h.reader().LastOpened(t.Context())
+	assert.ErrorIs(t, err, books.ErrNoOpenedBook, "a library whose books were never opened")
 }

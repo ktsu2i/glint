@@ -8,7 +8,10 @@ import (
 	"github.com/ktsu2i/glint/internal/library"
 )
 
-var ErrChapterNotFound = errors.New("chapter not found")
+var (
+	ErrChapterNotFound = errors.New("chapter not found")
+	ErrNoOpenedBook    = errors.New("no book has been opened yet")
+)
 
 // headingSeparator joins the levels of a segment's heading path ("Part I > Chapter 1").
 const headingSeparator = " > "
@@ -65,6 +68,20 @@ func (r *Reader) List(ctx context.Context) ([]ShelfBook, error) {
 
 func (r *Reader) Book(ctx context.Context, id string) (library.Book, error) {
 	return r.library.Get(ctx, id)
+}
+
+// LastOpened returns the book the user opened most recently. Its LastPage is
+// where they are reading, saved as they turn pages.
+func (r *Reader) LastOpened(ctx context.Context) (library.Book, error) {
+	books, err := r.library.List(ctx)
+	if err != nil {
+		return library.Book{}, err
+	}
+	// List orders opened books first, most recent first.
+	if len(books) == 0 || books[0].LastOpenedAt == "" {
+		return library.Book{}, ErrNoOpenedBook
+	}
+	return books[0], nil
 }
 
 func (r *Reader) SearchBook(ctx context.Context, bookID, query string, limit int) ([]library.SegmentSearchResult, error) {

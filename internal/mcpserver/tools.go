@@ -65,6 +65,55 @@ func listBooks(ctx context.Context, reader *books.Reader, _ struct{}) (listBooks
 	return output, nil
 }
 
+type currentPageInput struct {
+	BookID string `json:"book_id,omitempty" jsonschema:"a book ID from list_books; omit for the book the user opened most recently"`
+}
+
+type currentPageOutput struct {
+	BookID       string `json:"book_id"`
+	Title        string `json:"title"`
+	Format       string `json:"format"`
+	Page         int    `json:"page" jsonschema:"the page the user is on (an EPUB section); in a two-page spread the next page is also visible"`
+	PageCount    int    `json:"page_count"`
+	LastOpenedAt string `json:"last_opened_at,omitempty"`
+	Heading      string `json:"heading,omitempty"`
+	Text         string `json:"text"`
+	Indexed      bool   `json:"indexed" jsonschema:"false when Glint has not indexed this page yet, so text is empty"`
+	Truncated    bool   `json:"truncated,omitempty" jsonschema:"the page was longer than one read allows; use read_pages for the rest of the book"`
+}
+
+func currentPage(ctx context.Context, reader *books.Reader, input currentPageInput) (currentPageOutput, error) {
+	var book library.Book
+	var err error
+	if input.BookID == "" {
+		book, err = reader.LastOpened(ctx)
+	} else {
+		book, err = reader.Book(ctx, input.BookID)
+	}
+	if err != nil {
+		return currentPageOutput{}, err
+	}
+	output := currentPageOutput{
+		BookID:       book.ID,
+		Title:        book.Display(),
+		Format:       book.Format,
+		Page:         book.LastPage,
+		PageCount:    book.PageCount,
+		LastOpenedAt: book.LastOpenedAt,
+	}
+	segments, err := reader.Segments(ctx, book.ID, book.LastPage, book.LastPage)
+	if err != nil {
+		return currentPageOutput{}, err
+	}
+	if pages, _ := takePages(segments); len(pages) == 1 {
+		output.Heading = pages[0].Heading
+		output.Text = pages[0].Text
+		output.Truncated = pages[0].Truncated
+		output.Indexed = true
+	}
+	return output, nil
+}
+
 type searchInput struct {
 	Query  string `json:"query" jsonschema:"words to find; every word must appear on the page"`
 	BookID string `json:"book_id,omitempty" jsonschema:"search only this book; omit to search the whole library"`

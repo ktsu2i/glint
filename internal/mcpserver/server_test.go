@@ -130,7 +130,7 @@ func TestServerOffersOnlyReadOnlyTools(t *testing.T) {
 		assert.True(t, tool.Annotations.ReadOnlyHint, tool.Name)
 	}
 	assert.ElementsMatch(t, []string{
-		"list_books", "search_text", "get_table_of_contents", "read_pages",
+		"list_books", "get_current_page", "search_text", "get_table_of_contents", "read_pages",
 		"read_chapter", "get_highlights", "get_bookmarks",
 	}, names)
 	assert.Contains(t, f.session.InitializeResult().Instructions, "list_books")
@@ -414,4 +414,62 @@ func TestToolsExplainLibraryProblems(t *testing.T) {
 		return nil, errors.New("disk on fire")
 	})
 	assert.Contains(t, call(t, broken, "list_books", nil, nil), "disk on fire")
+}
+
+func TestGetCurrentPage(t *testing.T) {
+	f := newFixture(t)
+	type current struct {
+		BookID       string `json:"book_id"`
+		Title        string `json:"title"`
+		Format       string `json:"format"`
+		Page         int    `json:"page"`
+		PageCount    int    `json:"page_count"`
+		LastOpenedAt string `json:"last_opened_at"`
+		Heading      string `json:"heading"`
+		Text         string `json:"text"`
+		Indexed      bool   `json:"indexed"`
+		Truncated    bool   `json:"truncated"`
+	}
+	assert.Contains(t, f.call("get_current_page", nil, nil), "has not opened a book")
+
+	f.addBook("older", "Older", library.BookFormatPDF, page(1, "", "older one"), page(2, "", "older two"))
+	f.addBook("newer", "Newer", library.BookFormatEPUB,
+		page(1, "", "first section"), page(2, "Chapter 2", "second section"), page(3, "", "third"))
+	opened := time.Now()
+	require.NoError(t, f.store.MarkOpened(t.Context(), "older", opened))
+	require.NoError(t, f.store.MarkOpened(t.Context(), "newer", opened.Add(time.Minute)))
+	require.NoError(t, f.store.SaveReadingPosition(t.Context(), "newer", 2, 3, "epubcfi(/6/4!/4/2)", time.Now()))
+
+	var latest current
+	require.Empty(t, f.call("get_current_page", nil, &latest))
+	assert.Equal(t, "newer", latest.BookID)
+	assert.Equal(t, "Newer", latest.Title)
+	assert.Equal(t, library.BookFormatEPUB, latest.Format)
+	assert.Equal(t, 2, latest.Page)
+	assert.Equal(t, 3, latest.PageCount)
+	assert.NotEmpty(t, latest.LastOpenedAt)
+	assert.Equal(t, "Chapter 2", latest.Heading)
+	assert.Equal(t, "second section", latest.Text)
+	assert.True(t, latest.Indexed)
+	assert.False(t, latest.Truncated)
+
+	var chosen current
+	require.Empty(t, f.call("get_current_page", map[string]any{"book_id": "older"}, &chosen))
+	assert.Equal(t, "older", chosen.BookID)
+	assert.Equal(t, 1, chosen.Page, "a book without a saved position starts on page 1")
+	assert.Equal(t, "older one", chosen.Text)
+
+	f.addBook("unindexed", "Unindexed", library.BookFormatPDF)
+	var empty current
+	require.Empty(t, f.call("get_current_page", map[string]any{"book_id": "unindexed"}, &empty))
+	assert.False(t, empty.Indexed)
+	assert.Empty(t, empty.Text)
+
+	f.addBook("huge", "Huge", library.BookFormatPDF, page(1, "", strings.Repeat("x", mcpserver.MaxReadRunes+1)))
+	var huge current
+	require.Empty(t, f.call("get_current_page", map[string]any{"book_id": "huge"}, &huge))
+	assert.True(t, huge.Truncated)
+	assert.Len(t, huge.Text, mcpserver.MaxReadRunes)
+
+	assert.Contains(t, f.call("get_current_page", map[string]any{"book_id": "missing"}, nil), "call list_books")
 }

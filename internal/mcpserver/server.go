@@ -16,7 +16,7 @@ import (
 
 const instructions = `Glint is the user's local PDF and EPUB library. These tools read it; none of them change anything.
 
-- Start with list_books to find a book_id.
+- Start with list_books to find a book_id, or get_current_page for what the user is reading now.
 - A "page" is a PDF page. In an EPUB it is a section (one file of the book in reading order), so page numbers in an EPUB count sections.
 - Text is available once Glint has indexed the book. If pages are missing, ask the user to open the book in Glint.
 - To read a chapter, call get_table_of_contents and pass a heading path from it to read_chapter. Not every PDF has an outline; when the contents are empty, use search_text and read_pages instead.
@@ -35,6 +35,9 @@ func New(open Opener, version string) *mcp.Server {
 	addTool(server, open, "list_books", "List books",
 		"List the books in the user's Glint library with their IDs, formats, page counts, and how many pages are indexed.",
 		listBooks)
+	addTool(server, open, "get_current_page", "Get current page",
+		"Get the page the user is reading and its text. Without book_id it uses the book the user opened most recently in Glint. Glint saves the page as the user turns pages.",
+		currentPage)
 	addTool(server, open, "search_text", "Search text",
 		"Search the text of one book, or of the whole library when book_id is omitted. Every word must appear on the page. Returns pages with short excerpts.",
 		searchText)
@@ -92,6 +95,8 @@ func toolError(err error) error {
 		return errors.New("the Glint library was saved by a different version of Glint: ask the user to open Glint once, then try again")
 	case errors.Is(err, library.ErrBookNotFound):
 		return errors.New("no book has this book_id: call list_books for the IDs")
+	case errors.Is(err, books.ErrNoOpenedBook):
+		return errors.New("the user has not opened a book in Glint yet: call list_books, or ask the user which book they mean")
 	case errors.Is(err, books.ErrChapterNotFound):
 		return errors.New("no heading has this path: call get_table_of_contents and pass one of its paths exactly")
 	case errors.Is(err, library.ErrInvalidBookSearchQuery):
