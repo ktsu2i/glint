@@ -36,7 +36,7 @@
 - **全文検索** — `⌘F` で、読んでいる本の中や本棚のすべての本を検索できます。
 - **ハイライトとブックマーク** — 4 色のハイライトを引き、ブックマークを付けて後から戻れます。
 - **読み上げ** — ページを読み上げ、終わると自動で次のページへ進みます。
-- **MCP サーバー** — Claude などの AI クライアントから、読み取り専用で本棚を読めます。
+- **MCP サーバー** — Claude などの AI エージェントから、読み取り専用で本棚を読めます。
 - **英語 / 日本語の UI**
 
 ## インストール
@@ -60,41 +60,14 @@ brew install --cask ktsu2i/tap/glint
 
 Glint は自動でアップデートを確認し、新しいバージョンがあればインストールを案内します。メニューバーの **Glint > Check for Updates…** から手動で確認するか、`brew upgrade --cask glint` を実行してアップデートすることもできます。
 
-## AI クライアントから使う（MCP）
+## MCP サーバー
 
-Glint には [MCP](https://modelcontextprotocol.io) サーバーが入っています。Claude Code、Claude Desktop、Codex などの AI クライアントから本棚を読み、本について話せます。読み取り専用で、本の一覧、今読んでいるページ、本文の検索、ページや章の読み込み、ハイライトとブックマークの取得ができ、何も書き換えません。Glint を起動しておく必要はありません。
+Glint には [MCP](https://modelcontextprotocol.io) サーバーが入っています。Claude Code、Claude Desktop、Codex などの AI エージェントから本棚を読み、本について話せます。読み取り専用で、本の一覧、今読んでいるページ、本文の検索、ページや章の読み込み、ハイライトとブックマークの取得ができ、何も書き換えません。Glint を起動しておく必要はありません。
 
-`/Applications/Glint.app/Contents/MacOS/Glint` を、引数 `mcp` を付けて登録します。**Glint > Settings… > MCP** に、今の Glint の場所に合わせた設定がコピーできる形で表示されます。AI クライアントからのアクセスはここでいつでもオフにできます。
-
-Claude Code:
-
-```bash
-claude mcp add --scope user glint -- /Applications/Glint.app/Contents/MacOS/Glint mcp
-```
-
-Claude Desktop（`~/Library/Application Support/Claude/claude_desktop_config.json`）や、同じ形式の設定を使うクライアント:
-
-```json
-{
-  "mcpServers": {
-    "glint": {
-      "command": "/Applications/Glint.app/Contents/MacOS/Glint",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-Codex（`~/.codex/config.toml`）:
-
-```toml
-[mcp_servers.glint]
-command = "/Applications/Glint.app/Contents/MacOS/Glint"
-args = ["mcp"]
-```
+AI エージェントに、コマンド `/Applications/Glint.app/Contents/MacOS/Glint`、引数 `mcp` の stdio MCP サーバーとして登録します。登録方法はエージェントごとに違うので、各エージェントのドキュメントを参照してください。**Glint > Settings… > MCP** に、今の Glint の場所に合わせた Claude Code、Claude Desktop、Codex 向けの設定がコピーできる形で表示されます。AI エージェントからのアクセスはここでいつでもオフにできます。
 
 本文は Glint が本を索引したあとで読めるようになります。追加した本は先に Glint で開いてください。Glint をアップデートした直後は、MCP サーバーを使う前に一度 Glint を起動してください。
 
 ## プライバシー
 
-本、読書位置、ハイライト、ブックマークはすべて Mac の中だけに保存されます。Glint が行う通信はアップデートの確認だけで、本の情報は送りません。MCP で AI クライアントをつないだ場合、そのクライアントが読んだ本文はクライアントの AI サービスに送られます。
+本、読書位置、ハイライト、ブックマークはすべて Mac の中だけに保存されます。Glint が行う通信はアップデートの確認だけで、本の情報は送りません。MCP で AI エージェントをつないだ場合、そのエージェントが読んだ本文はエージェントの AI サービスに送られます。
