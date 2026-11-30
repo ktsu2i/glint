@@ -71,3 +71,19 @@ func TestMigrateAppliesPendingMigrationsOnce(t *testing.T) {
 	require.NoError(t, db.QueryRowContext(t.Context(), "SELECT body FROM notes").Scan(&body))
 	assert.Equal(t, "kept", body)
 }
+
+func TestVersionsReportsAppliedAndLatestVersions(t *testing.T) {
+	db := openTestDB(t)
+	firstOnly := fstest.MapFS{"00001_init.sql": testMigrations["00001_init.sql"]}
+	require.NoError(t, sqlite.Migrate(t.Context(), db, firstOnly))
+
+	current, latest, err := sqlite.Versions(t.Context(), db, testMigrations)
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), current)
+	assert.Equal(t, int64(2), latest)
+
+	_, _, err = sqlite.Versions(t.Context(), db, fstest.MapFS{})
+	assert.ErrorContains(t, err, "load migrations:")
+	_, _, err = sqlite.Versions(t.Context(), openTestDB(t), testMigrations)
+	assert.ErrorContains(t, err, "read schema version:")
+}

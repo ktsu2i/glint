@@ -37,6 +37,7 @@ const (
 var (
 	ErrInvalidSegmentBatch    = errors.New("invalid book segment batch")
 	ErrInvalidBookSearchQuery = errors.New("invalid book search query")
+	ErrInvalidSegmentRange    = errors.New("invalid book segment range")
 )
 
 type BookSegment struct {
@@ -540,4 +541,56 @@ func searchExcerpt(text string, matchByteIndex int) string {
 		excerpt += "…"
 	}
 	return excerpt
+}
+
+// SegmentHeading is the heading path a segment was indexed under.
+type SegmentHeading struct {
+	Ordinal     int
+	HeadingPath string
+}
+
+// ListBookSegments returns the indexed segments of a book from first to last,
+// inclusive. Segments that have not been indexed yet are left out.
+func (store *Store) ListBookSegments(ctx context.Context, bookID string, first, last int) ([]BookSegment, error) {
+	if first < 1 || last < first {
+		return nil, ErrInvalidSegmentRange
+	}
+	if _, err := store.Get(ctx, bookID); err != nil {
+		return nil, err
+	}
+	rows, err := store.queries.ListBookSegmentRange(ctx, librarydb.ListBookSegmentRangeParams{
+		BookID:       bookID,
+		FirstOrdinal: int64(first),
+		LastOrdinal:  int64(last),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list book segments: %w", err)
+	}
+	segments := make([]BookSegment, len(rows))
+	for i, row := range rows {
+		segments[i] = BookSegment{
+			Ordinal:     int(row.Ordinal),
+			Kind:        row.Kind,
+			Location:    row.Location,
+			HeadingPath: row.HeadingPath,
+			Text:        row.Text,
+		}
+	}
+	return segments, nil
+}
+
+// ListSegmentHeadings returns the heading path of every indexed segment of a book in order.
+func (store *Store) ListSegmentHeadings(ctx context.Context, bookID string) ([]SegmentHeading, error) {
+	if _, err := store.Get(ctx, bookID); err != nil {
+		return nil, err
+	}
+	rows, err := store.queries.ListBookSegmentHeadings(ctx, bookID)
+	if err != nil {
+		return nil, fmt.Errorf("list segment headings: %w", err)
+	}
+	headings := make([]SegmentHeading, len(rows))
+	for i, row := range rows {
+		headings[i] = SegmentHeading{Ordinal: int(row.Ordinal), HeadingPath: row.HeadingPath}
+	}
+	return headings, nil
 }

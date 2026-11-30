@@ -187,6 +187,8 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 			_, err := service.SavePageLayoutSettings(app.PageLayoutSettings{DefaultLayout: "single"})
 			return err
 		}},
+		{"get MCP", func() error { _, err := service.GetMCPSettings(); return err }},
+		{"save MCP", func() error { _, err := service.SaveMCPSettings(app.MCPSettings{Enabled: false}); return err }},
 		{"get library", func() error { _, err := service.GetLibrarySettings(); return err }},
 		{"save library", func() error {
 			_, err := service.SaveLibrarySettings(app.LibrarySettings{SortOrder: "recent"})

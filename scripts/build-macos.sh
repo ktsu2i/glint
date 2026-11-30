@@ -12,12 +12,12 @@ fi
 name=Glint
 plist=build/darwin/Info.plist
 tags=production
-flags=(-trimpath -ldflags='-s -w')
+flags=(-trimpath -ldflags="-s -w -X main.version=$version")
 if [[ "${GLINT_DEV:-false}" == true ]]; then
   name=Glint.dev
   plist=build/darwin/Info.dev.plist
   tags=dev
-  flags=(-gcflags='all=-l' -ldflags="-X main.dataDirectoryName=$name")
+  flags=(-gcflags='all=-l' -ldflags="-X main.dataDirectoryName=$name -X main.version=$version")
 fi
 if [[ -n "${EXTRA_TAGS:-}" ]]; then
   tags="$tags,$EXTRA_TAGS"

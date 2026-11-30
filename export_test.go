@@ -5,6 +5,7 @@ var (
 	Main                 = main
 	ResolveDataDirectory = resolveDataDirectory
 	Run                  = run
+	RunMCP               = runMCP
 	RunMain              = runMain
 	SaveAndClose         = saveAndClose
 	StartUpdater         = startUpdater

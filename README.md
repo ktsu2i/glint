@@ -36,6 +36,7 @@
 - **Full-text search** — Search inside a book or across your whole library with `⌘F`.
 - **Highlights and bookmarks** — Highlight text in four colors and bookmark pages to come back to.
 - **Read aloud** — Have the page read to you, turning pages automatically.
+- **MCP server** — Let AI clients such as Claude read your library, read-only.
 - **English and Japanese UI**
 
 ## Installation
@@ -59,6 +60,41 @@ Or download the zip from [GitHub Releases](https://github.com/ktsu2i/glint/relea
 
 Glint checks for updates automatically and offers to install new versions. You can also choose **Glint > Check for Updates…** from the menu bar, or run `brew upgrade --cask glint`.
 
+## Use with AI clients (MCP)
+
+Glint includes an [MCP](https://modelcontextprotocol.io) server, so AI clients such as Claude Code, Claude Desktop, and Codex can read your library while you talk about a book. It is read-only: it can list books, see the page you are reading, search text, read pages or chapters, and see your highlights and bookmarks, but it never changes anything. Glint does not need to be running.
+
+Register `/Applications/Glint.app/Contents/MacOS/Glint` with the argument `mcp`. **Glint > Settings… > MCP** shows the exact setting for where your copy of Glint is, ready to copy, and lets you turn AI client access off at any time.
+
+Claude Code:
+
+```bash
+claude mcp add --scope user glint -- /Applications/Glint.app/Contents/MacOS/Glint mcp
+```
+
+Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`), and other clients that use the same format:
+
+```json
+{
+  "mcpServers": {
+    "glint": {
+      "command": "/Applications/Glint.app/Contents/MacOS/Glint",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.glint]
+command = "/Applications/Glint.app/Contents/MacOS/Glint"
+args = ["mcp"]
+```
+
+Text becomes available once Glint has indexed a book, so open new books in Glint first. If Glint was just updated, open it once before using the MCP server.
+
 ## Privacy
 
-Your books, reading positions, highlights, and bookmarks are stored only on your Mac. The only network request Glint makes is the update check, which sends nothing about your books.
+Your books, reading positions, highlights, and bookmarks are stored only on your Mac. The only network request Glint makes is the update check, which sends nothing about your books. If you connect an AI client through MCP, the text it reads is sent to that client's AI service.

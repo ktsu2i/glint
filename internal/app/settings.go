@@ -49,13 +49,19 @@ type eventEmitter interface {
 
 type SettingsService struct {
 	base
-	settings *settings.Manager
-	text     localizer
-	events   eventEmitter
+	settings   *settings.Manager
+	text       localizer
+	events     eventEmitter
+	executable func() (string, error)
 }
 
 func NewSettingsService(manager *settings.Manager, events eventEmitter) *SettingsService {
-	return &SettingsService{settings: manager, text: localizer{settings: manager}, events: events}
+	return &SettingsService{
+		settings:   manager,
+		text:       localizer{settings: manager},
+		events:     events,
+		executable: defaultExecutable,
+	}
 }
 
 func (s *SettingsService) emit(name string, data any) {

@@ -3,12 +3,16 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"log"
 	"log/slog"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
@@ -16,6 +20,7 @@ import (
 	"github.com/ktsu2i/glint/internal/assetserver"
 	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
+	"github.com/ktsu2i/glint/internal/mcp"
 	"github.com/ktsu2i/glint/internal/settings"
 	"github.com/ktsu2i/glint/internal/update"
 )
@@ -25,14 +30,46 @@ var assets embed.FS
 
 var dataDirectoryName = "Glint"
 
+// version is set at build time by scripts/build-macos.sh.
+var version = "dev"
+
 func main() {
 	runMain(log.Fatal)
 }
 
 func runMain(fatal func(...any)) {
-	if err := run(); err != nil {
+	var err error
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		err = serveMCP()
+	} else {
+		err = run()
+	}
+	if err != nil {
 		fatal(err)
 	}
+}
+
+// serveMCP answers MCP requests on stdin and stdout until the client disconnects.
+// It reads the library without starting the app.
+func serveMCP() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return runMCP(ctx, &mcpsdk.StdioTransport{})
+}
+
+func runMCP(ctx context.Context, transport mcpsdk.Transport) error {
+	dataDirectory, err := resolveDataDirectory()
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(dataDirectory, "library.sqlite3")
+	server := mcp.New(func(ctx context.Context) (*library.Store, error) {
+		return library.OpenReadOnly(ctx, path)
+	}, version)
+	if err := server.Run(ctx, transport); err != nil && !errors.Is(err, context.Canceled) {
+		return fmt.Errorf("serve MCP: %w", err)
+	}
+	return nil
 }
 
 func run() error {
