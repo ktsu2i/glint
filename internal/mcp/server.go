@@ -1,18 +1,21 @@
-// Package mcpserver exposes the library to MCP clients. Every tool is read-only:
+// Package mcp exposes the library to MCP clients. Every tool is read-only:
 // each call opens the library database read-only and never changes books,
 // highlights, bookmarks, or reading state.
-package mcpserver
+package mcp
 
 import (
 	"context"
 	"errors"
 	"fmt"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
+	"github.com/ktsu2i/glint/internal/settings"
 )
+
+var errDisabled = errors.New("the user turned off AI client access in Glint's settings: ask them to turn it on in Glint > Settings > MCP if they want you to read their books")
 
 const instructions = `Glint is the user's local PDF and EPUB library. These tools read it; none of them change anything.
 
@@ -27,10 +30,10 @@ const instructions = `Glint is the user's local PDF and EPUB library. These tool
 type Opener func(ctx context.Context) (*library.Store, error)
 
 // New returns an MCP server whose tools read the library opened by open.
-func New(open Opener, version string) *mcp.Server {
-	server := mcp.NewServer(
-		&mcp.Implementation{Name: "glint", Title: "Glint", Version: version},
-		&mcp.ServerOptions{Instructions: instructions},
+func New(open Opener, version string) *mcpsdk.Server {
+	server := mcpsdk.NewServer(
+		&mcpsdk.Implementation{Name: "glint", Title: "Glint", Version: version},
+		&mcpsdk.ServerOptions{Instructions: instructions},
 	)
 	addTool(server, open, "list_books", "List books",
 		"List the books in the user's Glint library with their IDs, formats, page counts, and how many pages are indexed.",
@@ -60,24 +63,31 @@ func New(open Opener, version string) *mcp.Server {
 }
 
 func addTool[In, Out any](
-	server *mcp.Server,
+	server *mcpsdk.Server,
 	open Opener,
 	name, title, description string,
 	handler func(context.Context, *books.Reader, In) (Out, error),
 ) {
-	tool := &mcp.Tool{
+	tool := &mcpsdk.Tool{
 		Name:        name,
 		Title:       title,
 		Description: description,
-		Annotations: &mcp.ToolAnnotations{Title: title, ReadOnlyHint: true, OpenWorldHint: new(false)},
+		Annotations: &mcpsdk.ToolAnnotations{Title: title, ReadOnlyHint: true, OpenWorldHint: new(false)},
 	}
-	mcp.AddTool(server, tool, func(ctx context.Context, _ *mcp.CallToolRequest, input In) (*mcp.CallToolResult, Out, error) {
+	mcpsdk.AddTool(server, tool, func(ctx context.Context, _ *mcpsdk.CallToolRequest, input In) (*mcpsdk.CallToolResult, Out, error) {
 		var output Out
 		store, err := open(ctx)
 		if err != nil {
 			return nil, output, toolError(err)
 		}
 		defer func() { _ = store.Close() }()
+		access, err := settings.NewManager(store).GetMCP(ctx)
+		if err != nil {
+			return nil, output, err
+		}
+		if !access.Enabled {
+			return nil, output, errDisabled
+		}
 		output, err = handler(ctx, books.NewReader(store), input)
 		if err != nil {
 			return nil, output, toolError(err)

@@ -84,7 +84,7 @@ Run the same checks as CI for whatever you changed.
 main.go                    Starts the Wails app, wires dependencies, binds services; `Glint mcp` runs the MCP server instead
 cmd/verify                 CLI that drives a server-mode build in WebKit for verification (`go tool verify`)
 internal/app               Services bound to Wails (BooksService, SettingsService), DTOs, native dialogs, error i18n
-internal/mcpserver         Read-only MCP tools over stdio, for AI clients (no Wails)
+internal/mcp               Read-only MCP tools over stdio, for AI clients (no Wails)
 internal/books             Book usecases (import, open, relink, search, covers, highlights, bookmarks) and PDF / EPUB parsing
 internal/library           SQLite store (books, reading position, book segments and full-text search, highlights, bookmarks, app settings)
 internal/library/queries   sqlc queries (`*.sql`)
@@ -121,7 +121,7 @@ The Go backend is split vertically into feature packages, with the Wails boundar
 main.go ─→ internal/app ─→ feature packages (books, settings, future repoindex / mapping) ─→ internal/library
    │            │                                                                          └→ internal/sqlite
    │            └→ internal/assetserver (platform adapter)
-   └→ internal/mcpserver ─→ internal/books (read-only Reader) ─→ internal/library
+   └→ internal/mcp ─→ internal/books (read-only Reader) ─→ internal/library
 ```
 
 - Reverse imports are forbidden. Feature packages must not import `internal/app`, and `internal/library` must not import feature packages.

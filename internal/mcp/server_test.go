@@ -1,4 +1,4 @@
-package mcpserver_test
+package mcp_test
 
 import (
 	"context"
@@ -10,18 +10,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ktsu2i/glint/internal/library"
-	"github.com/ktsu2i/glint/internal/mcpserver"
+	"github.com/ktsu2i/glint/internal/mcp"
+	"github.com/ktsu2i/glint/internal/settings"
 )
 
 type fixture struct {
 	t       *testing.T
 	store   *library.Store
-	session *mcp.ClientSession
+	session *mcpsdk.ClientSession
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -35,13 +36,13 @@ func newFixture(t *testing.T) *fixture {
 	})}
 }
 
-func connect(t *testing.T, open mcpserver.Opener) *mcp.ClientSession {
+func connect(t *testing.T, open mcp.Opener) *mcpsdk.ClientSession {
 	t.Helper()
-	serverTransport, clientTransport := mcp.NewInMemoryTransports()
-	serverSession, err := mcpserver.New(open, "test").Connect(t.Context(), serverTransport, nil)
+	serverTransport, clientTransport := mcpsdk.NewInMemoryTransports()
+	serverSession, err := mcp.New(open, "test").Connect(t.Context(), serverTransport, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = serverSession.Close() })
-	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "test"}, nil)
+	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client", Version: "test"}, nil)
 	session, err := client.Connect(t.Context(), clientTransport, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close() })
@@ -75,13 +76,13 @@ func (f *fixture) call(name string, args map[string]any, out any) string {
 	return call(f.t, f.session, name, args, out)
 }
 
-func call(t *testing.T, session *mcp.ClientSession, name string, args map[string]any, out any) string {
+func call(t *testing.T, session *mcpsdk.ClientSession, name string, args map[string]any, out any) string {
 	t.Helper()
-	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: name, Arguments: args})
+	result, err := session.CallTool(t.Context(), &mcpsdk.CallToolParams{Name: name, Arguments: args})
 	require.NoError(t, err)
 	if result.IsError {
 		require.Len(t, result.Content, 1)
-		text, ok := result.Content[0].(*mcp.TextContent)
+		text, ok := result.Content[0].(*mcpsdk.TextContent)
 		require.True(t, ok)
 		return text.Text
 	}
@@ -254,7 +255,7 @@ func TestTableOfContentsAndReadChapter(t *testing.T) {
 
 func TestReadChapterStopsAtTheSizeLimit(t *testing.T) {
 	f := newFixture(t)
-	long := strings.Repeat("a", mcpserver.MaxReadRunes/2+1)
+	long := strings.Repeat("a", mcp.MaxReadRunes/2+1)
 	f.addBook("book", "Book", library.BookFormatPDF,
 		page(1, "Long", long), page(2, "Long", long), page(3, "Long", "short"))
 
@@ -290,25 +291,25 @@ func TestReadPages(t *testing.T) {
 
 func TestReadPagesLimitsPagesAndSize(t *testing.T) {
 	f := newFixture(t)
-	pages := make([]library.BookSegment, 0, mcpserver.MaxPagesPerRead+5)
-	for ordinal := 1; ordinal <= mcpserver.MaxPagesPerRead+5; ordinal++ {
+	pages := make([]library.BookSegment, 0, mcp.MaxPagesPerRead+5)
+	for ordinal := 1; ordinal <= mcp.MaxPagesPerRead+5; ordinal++ {
 		pages = append(pages, page(ordinal, "", "page "+strconv.Itoa(ordinal)))
 	}
 	f.addBook("many", "Many", library.BookFormatPDF, pages...)
 	var capped pagesResult
 	require.Empty(t, f.call("read_pages", map[string]any{"book_id": "many", "first_page": 1, "last_page": 100}, &capped))
-	assert.Len(t, capped.Pages, mcpserver.MaxPagesPerRead)
-	assert.Equal(t, mcpserver.MaxPagesPerRead+1, capped.NextPage)
+	assert.Len(t, capped.Pages, mcp.MaxPagesPerRead)
+	assert.Equal(t, mcp.MaxPagesPerRead+1, capped.NextPage)
 
-	huge := strings.Repeat("あ", mcpserver.MaxReadRunes+10)
-	half := strings.Repeat("b", mcpserver.MaxReadRunes/2+1)
+	huge := strings.Repeat("あ", mcp.MaxReadRunes+10)
+	half := strings.Repeat("b", mcp.MaxReadRunes/2+1)
 	f.addBook("large", "Large", library.BookFormatPDF, page(1, "", huge), page(2, "", half), page(3, "", half))
 
 	var cut pagesResult
 	require.Empty(t, f.call("read_pages", map[string]any{"book_id": "large", "first_page": 1, "last_page": 3}, &cut))
 	require.Len(t, cut.Pages, 1)
 	assert.True(t, cut.Pages[0].Truncated)
-	assert.Len(t, []rune(cut.Pages[0].Text), mcpserver.MaxReadRunes)
+	assert.Len(t, []rune(cut.Pages[0].Text), mcp.MaxReadRunes)
 	assert.Equal(t, 2, cut.NextPage)
 	assert.Empty(t, cut.MissingPages, "pages after the stop are not reported missing")
 
@@ -465,11 +466,29 @@ func TestGetCurrentPage(t *testing.T) {
 	assert.False(t, empty.Indexed)
 	assert.Empty(t, empty.Text)
 
-	f.addBook("huge", "Huge", library.BookFormatPDF, page(1, "", strings.Repeat("x", mcpserver.MaxReadRunes+1)))
+	f.addBook("huge", "Huge", library.BookFormatPDF, page(1, "", strings.Repeat("x", mcp.MaxReadRunes+1)))
 	var huge current
 	require.Empty(t, f.call("get_current_page", map[string]any{"book_id": "huge"}, &huge))
 	assert.True(t, huge.Truncated)
-	assert.Len(t, huge.Text, mcpserver.MaxReadRunes)
+	assert.Len(t, huge.Text, mcp.MaxReadRunes)
 
 	assert.Contains(t, f.call("get_current_page", map[string]any{"book_id": "missing"}, nil), "call list_books")
+}
+
+func TestToolsRespectTheAccessSetting(t *testing.T) {
+	f := newFixture(t)
+	f.addBook("book", "Book", library.BookFormatPDF, page(1, "", "text"))
+	manager := settings.NewManager(f.store)
+
+	_, err := manager.SaveMCP(t.Context(), settings.MCPSettings{Enabled: false})
+	require.NoError(t, err)
+	assert.Contains(t, f.call("list_books", nil, nil), "turned off AI client access")
+	assert.Contains(t, f.call("read_pages", map[string]any{"book_id": "book", "first_page": 1}, nil), "turned off AI client access")
+
+	_, err = manager.SaveMCP(t.Context(), settings.MCPSettings{Enabled: true})
+	require.NoError(t, err)
+	assert.Empty(t, f.call("list_books", nil, nil), "turning access back on takes effect on the next call")
+
+	require.NoError(t, f.store.SaveSetting(t.Context(), "mcp.enabled", "garbage"))
+	assert.Contains(t, f.call("list_books", nil, nil), "invalid saved MCP setting")
 }

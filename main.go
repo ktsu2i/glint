@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
@@ -20,7 +20,7 @@ import (
 	"github.com/ktsu2i/glint/internal/assetserver"
 	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
-	"github.com/ktsu2i/glint/internal/mcpserver"
+	"github.com/ktsu2i/glint/internal/mcp"
 	"github.com/ktsu2i/glint/internal/settings"
 	"github.com/ktsu2i/glint/internal/update"
 )
@@ -54,16 +54,16 @@ func runMain(fatal func(...any)) {
 func serveMCP() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return runMCP(ctx, &mcp.StdioTransport{})
+	return runMCP(ctx, &mcpsdk.StdioTransport{})
 }
 
-func runMCP(ctx context.Context, transport mcp.Transport) error {
+func runMCP(ctx context.Context, transport mcpsdk.Transport) error {
 	dataDirectory, err := resolveDataDirectory()
 	if err != nil {
 		return err
 	}
 	path := filepath.Join(dataDirectory, "library.sqlite3")
-	server := mcpserver.New(func(ctx context.Context) (*library.Store, error) {
+	server := mcp.New(func(ctx context.Context) (*library.Store, error) {
 		return library.OpenReadOnly(ctx, path)
 	}, version)
 	if err := server.Run(ctx, transport); err != nil && !errors.Is(err, context.Canceled) {

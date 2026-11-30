@@ -16,6 +16,15 @@ const settingsEvents = vi.hoisted(() => ({
 }));
 
 vi.mock("../../shared/api/settings", () => backend);
+vi.mock("./api", () => ({
+  getMcpSettings: async () => ({ enabled: true }),
+  saveMcpSettings: async (enabled: boolean) => ({ enabled }),
+  getMcpCommand: async () => ({
+    path: "/Applications/Glint.app/Contents/MacOS/Glint",
+    args: ["mcp"],
+  }),
+  copyText: async () => {},
+}));
 vi.mock("../../shared/api/events", () => ({
   onAppearanceChanged: (callback: (theme: string) => void) => {
     settingsEvents.appearance.push(callback);
@@ -252,5 +261,19 @@ describe("SettingsWindow", () => {
     await act(async () => answers.forEach((answer) => settle(answer)));
 
     expect(document.documentElement.dataset.theme).toBe(theme);
+  });
+  it("switches to the MCP tab", async () => {
+    render(<SettingsWindowApp />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "MCP" }));
+
+    expect(screen.getByRole("tab", { name: "MCP" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("heading", { name: "MCP", level: 1 })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "AIクライアントからのアクセス" }),
+    ).toBeTruthy();
+    expect((await screen.findByLabelText("Codex", { selector: "pre" })).textContent).toContain(
+      "[mcp_servers.glint]",
+    );
   });
 });

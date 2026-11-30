@@ -9,7 +9,9 @@ The settings window: the display theme (Light, Dark, System), the interface lang
 - language: "English" or "Japanese" under "Interface language"; stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
 - page-layout: "Single page" or "Spread" under "Default page layout" in the "Reading" tab, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book, so they all follow it; picking the value already selected saves nothing
 - reader-bars: "Show" or "Hide" under "Toolbars when a book opens" in the "Reading" tab; stored as `reader.showBarsOnOpen` (`true` / `false`, shown when unset). With "Hide", PDFs and EPUBs open with the top and bottom bars hidden; clicking the page or `Escape` still toggles them. The bars stay hidden until the setting loads, so they never flash in
-- tabs: "Appearance", "Language", and "Reading" in the "Settings sections" tab list
+- mcp-access: "Allow" or "Don't allow" under "Access from AI clients" in the "MCP" tab; stored as `mcp.enabled` (`true` / `false`, allowed when unset). With "Don't allow", every MCP tool answers with an error telling the model access is off. The MCP server reads the setting on each call, so no restart is needed
+- mcp-setup: "Add Glint to an AI client" in the "MCP" tab shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
+- tabs: "Appearance", "Language", "Reading", and "MCP" in the "Settings sections" tab list
 - persistence: all settings survive restarts and apply to every window
 
 ## How to get to it (user POV)
@@ -59,6 +61,17 @@ go tool verify eval "document.querySelector('.reader').className"     # no is-ch
 go tool verify press Escape
 go tool verify eval "document.querySelector('.reader').className"     # is-chrome-visible
 
+# MCP access and setup
+go tool verify click tab "MCP"
+go tool verify wait "pre"
+go tool verify click button "/^Don.t allow/"
+go tool verify sql "select value from app_settings where key = 'mcp.enabled'"   # false
+go tool verify click button "Copy the Codex setting"
+go tool verify snapshot                  # the button reads "Copied"; code blocks show the verify binary's path
+# to prove the effect, run a binary built from the same tree as `<binary> mcp` with HOME set to the
+# verify home (the database path from `info` without "/Library/Application Support/Glint/library.sqlite3")
+# and call list_books: it fails with "turned off AI client access" until "Allow" is picked again
+
 # the main window follows after a reload (it is a separate window in the app)
 go tool verify open "/"
 go tool verify reload
@@ -81,7 +94,7 @@ To check translated errors, switch to Japanese and run the error paths in [libra
 - `open "/#settings"` from `/` is a same-document navigation and does not switch screens. Always `reload` after `open` when changing between `/` and `/#settings`.
 - In the app the settings window tells the main window about changes through Wails events. The driver has one page, so it checks the main window after a reload instead. Live updates across two windows are a gap; check them in the real app.
 - Once the UI is in Japanese, every label changes ("Add Book" → "本を追加", "Library" → "本棚"). Use the Japanese names, or switch back to English before running other feature files.
-- Button names include their description ("English Use Glint in English"), so match them with `/^English/` or `/^Japanese/`. In Japanese the theme buttons are "ライト", "ダーク", and "システム".
+- Button names include their description ("English Use Glint in English"), so match them with `/^English/` or `/^Japanese/`. The driver's selector parser rejects `'` inside a name regex, so match "Don't allow" with `/^Don.t allow/`. In Japanese the theme buttons are "ライト", "ダーク", and "システム".
 - The driver's emulated OS appearance starts as light. It only matters while the theme is "System".
 - With no saved language, Glint uses English regardless of the OS or browser locale.
 - The application menu and ⌘, are native and out of reach.

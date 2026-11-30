@@ -1,4 +1,4 @@
-package mcpserver
+package mcp
 
 const (
 	MaxPagesPerRead = maxPagesPerRead

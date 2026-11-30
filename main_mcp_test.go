@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -13,15 +13,15 @@ import (
 
 func TestRunMCPServesTheLibraryUntilTheClientLeaves(t *testing.T) {
 	testConfigDirectory(t)
-	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	serverTransport, clientTransport := mcpsdk.NewInMemoryTransports()
 	done := make(chan error, 1)
 	go func() { done <- glint.RunMCP(t.Context(), serverTransport) }()
 
-	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "test"}, nil)
+	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "test-client", Version: "test"}, nil)
 	session, err := client.Connect(t.Context(), clientTransport, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "glint", session.InitializeResult().ServerInfo.Name)
-	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "list_books"})
+	result, err := session.CallTool(t.Context(), &mcpsdk.CallToolParams{Name: "list_books"})
 	require.NoError(t, err)
 	assert.True(t, result.IsError, "no library exists before the app first runs")
 
@@ -32,7 +32,7 @@ func TestRunMCPServesTheLibraryUntilTheClientLeaves(t *testing.T) {
 func TestRunMCPStopsWhenCancelled(t *testing.T) {
 	testConfigDirectory(t)
 	ctx, cancel := context.WithCancel(t.Context())
-	serverTransport, _ := mcp.NewInMemoryTransports()
+	serverTransport, _ := mcpsdk.NewInMemoryTransports()
 	done := make(chan error, 1)
 	go func() { done <- glint.RunMCP(ctx, serverTransport) }()
 	cancel()
@@ -42,6 +42,6 @@ func TestRunMCPStopsWhenCancelled(t *testing.T) {
 func TestRunMCPReportsUnavailableConfigurationDirectory(t *testing.T) {
 	t.Setenv("HOME", "")
 	t.Setenv("XDG_CONFIG_HOME", "")
-	serverTransport, _ := mcp.NewInMemoryTransports()
+	serverTransport, _ := mcpsdk.NewInMemoryTransports()
 	assert.ErrorContains(t, glint.RunMCP(t.Context(), serverTransport), "resolve user config directory")
 }

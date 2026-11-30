@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpenIcon, CheckIcon, PaletteIcon, TranslateIcon } from "@phosphor-icons/react";
+import {
+  BookOpenIcon,
+  CheckIcon,
+  PaletteIcon,
+  PlugsConnectedIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react";
 import type { PageLayout } from "../../shared/api/books";
 import {
   getAppearanceSettings,
@@ -14,10 +20,11 @@ import {
 } from "../../shared/api/settings";
 import { onAppearanceChanged } from "../../shared/api/events";
 import { I18nProvider, useLanguageSettings } from "../../shared/i18n/i18n";
+import { McpSettingsPanel } from "./McpSettingsPanel";
 import { syncDocumentTheme } from "./theme";
 import "./settings.css";
 
-type SettingsTab = "appearance" | "language" | "reading";
+type SettingsTab = "appearance" | "language" | "reading" | "mcp";
 
 const themeOptions: ThemePreference[] = ["light", "dark", "system"];
 const languageOptions: LanguagePreference[] = ["en", "ja"];
@@ -195,11 +202,13 @@ export function SettingsWindow() {
     appearance: t("settings.appearance"),
     language: t("settings.language"),
     reading: t("settings.reading"),
+    mcp: t("settings.mcp"),
   };
   const tabs: Array<{ id: SettingsTab; icon: typeof PaletteIcon }> = [
     { id: "appearance", icon: PaletteIcon },
     { id: "language", icon: TranslateIcon },
     { id: "reading", icon: BookOpenIcon },
+    { id: "mcp", icon: PlugsConnectedIcon },
   ];
 
   return (
@@ -272,6 +281,8 @@ export function SettingsWindow() {
             })}
           </div>
         </section>
+      ) : tab === "mcp" ? (
+        <McpSettingsPanel />
       ) : tab === "reading" ? (
         <section
           className="settings-panel"

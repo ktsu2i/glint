@@ -54,7 +54,7 @@ linters:
         mcp-server:
           list-mode: lax
           files:
-            - "**/internal/mcpserver/**"
+            - "**/internal/mcp/**"
           deny:
             - pkg: github.com/wailsapp/wails
               desc: the MCP server runs without the app and must not depend on Wails

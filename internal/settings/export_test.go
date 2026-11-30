@@ -6,6 +6,7 @@ const (
 	LanguageSettingKey             = languageSettingKey
 	LibrarySortOrderSettingKey     = librarySortOrderSettingKey
 	MainWindowSettingKey           = mainWindowSettingKey
+	MCPEnabledSettingKey           = mcpEnabledSettingKey
 	ReaderEPUBFontScaleSettingKey  = readerEPUBFontScaleSettingKey
 	ReaderBarsShowOnOpenSettingKey = readerBarsShowOnOpenSettingKey
 )

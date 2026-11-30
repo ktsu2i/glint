@@ -13,6 +13,11 @@ var (
 	ToHighlightLocation = toHighlightLocation
 )
 
+// SetExecutable replaces how the service finds the running binary.
+func (s *SettingsService) SetExecutable(executable func() (string, error)) {
+	s.executable = executable
+}
+
 type Confirmation struct {
 	Title       string
 	Message     string
