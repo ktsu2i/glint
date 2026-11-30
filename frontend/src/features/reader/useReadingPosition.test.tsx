@@ -50,4 +50,35 @@ describe("useReadingPosition", () => {
 
     await waitFor(() => expect(warn).toHaveBeenCalledWith("disk full"));
   });
+
+  it("retries a place whose save failed", async () => {
+    backend.saveReadingPosition.mockRejectedValueOnce(new Error("disk full"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = renderHook(() => useReadingPosition(book));
+
+    result.current.save(1, 10);
+    await waitFor(() => expect(warn).toHaveBeenCalledWith("disk full"));
+
+    result.current.save(1, 10);
+    expect(backend.saveReadingPosition).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a later place when an earlier save fails", async () => {
+    const pending: { fail?: (reason: Error) => void } = {};
+    backend.saveReadingPosition.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        pending.fail = reject;
+      }),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = renderHook(() => useReadingPosition(book));
+
+    result.current.save(1, 10);
+    result.current.save(2, 10);
+    pending.fail?.(new Error("disk full"));
+    await waitFor(() => expect(warn).toHaveBeenCalledWith("disk full"));
+
+    result.current.save(2, 10);
+    expect(backend.saveReadingPosition).toHaveBeenCalledTimes(2);
+  });
 });

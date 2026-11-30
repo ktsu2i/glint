@@ -19,6 +19,11 @@ export function useReadingPosition(book: BookFile | null) {
       }
       lastSaved.current = positionKey;
       void saveReadingPosition(book.id, pageNumber, pageCount, cfi).catch((reason) => {
+        // Forget the failed place so the next save at the same place retries it,
+        // unless a later place has been saved since.
+        if (lastSaved.current === positionKey) {
+          lastSaved.current = "";
+        }
         console.warn(errorMessage(reason, t("error.savePosition")));
       });
     },
