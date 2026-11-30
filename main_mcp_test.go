@@ -2,6 +2,8 @@ package main_test
 
 import (
 	"context"
+	"errors"
+	"os"
 	"testing"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -44,4 +46,33 @@ func TestRunMCPReportsUnavailableConfigurationDirectory(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "")
 	serverTransport, _ := mcpsdk.NewInMemoryTransports()
 	assert.ErrorContains(t, glint.RunMCP(t.Context(), serverTransport), "resolve user config directory")
+}
+
+type failingTransport struct{ err error }
+
+func (t failingTransport) Connect(context.Context) (mcpsdk.Connection, error) { return nil, t.err }
+
+func TestRunMCPReportsTransportFailure(t *testing.T) {
+	testConfigDirectory(t)
+	transportErr := errors.New("stdio unavailable")
+	err := glint.RunMCP(t.Context(), failingTransport{err: transportErr})
+	require.ErrorIs(t, err, transportErr)
+	assert.ErrorContains(t, err, "serve MCP")
+}
+
+func TestRunMainServesMCPOnStandardIO(t *testing.T) {
+	testConfigDirectory(t)
+	stdin, args := os.Stdin, os.Args
+	t.Cleanup(func() { os.Stdin, os.Args = stdin, args })
+	reader, writer, err := os.Pipe()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = reader.Close() })
+	// The client leaves at once, so the server stops at the end of its input.
+	require.NoError(t, writer.Close())
+	os.Stdin = reader
+	os.Args = []string{"Glint", "mcp"}
+
+	var reported []any
+	glint.RunMain(func(args ...any) { reported = args })
+	assert.Empty(t, reported)
 }

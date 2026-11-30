@@ -49,14 +49,17 @@ func TestLocalCommandsReportErrors(t *testing.T) {
 	assert.ErrorContains(t, err, "read rows:")
 }
 
-func TestLocalCommandsReportMissingWorkingDirectory(t *testing.T) {
+func TestLocalCommandsReportUnresolvableWorkingDirectory(t *testing.T) {
 	p := testPaths(t)
 	require.NoError(t, os.MkdirAll(p.Dialogs(), 0o700))
 	cwd := t.TempDir()
 	t.Chdir(cwd)
-	require.NoError(t, os.Remove(cwd))
+	// Without search permission, "." cannot be resolved. Removing the directory
+	// instead is not enough on macOS, which still resolves it.
+	require.NoError(t, os.Chmod(cwd, 0))
+	t.Cleanup(func() { _ = os.Chmod(cwd, 0o700) })
 	if _, err := os.Getwd(); err == nil {
-		t.Skip("the OS still resolves a working directory after it has been removed")
+		t.Skip("the working directory still resolves without permission (running as root)")
 	}
 
 	_, err := verify.FindRepository()
@@ -64,7 +67,7 @@ func TestLocalCommandsReportMissingWorkingDirectory(t *testing.T) {
 	assert.ErrorContains(t, verify.Dialog(p, []string{"open-file", "book.pdf"}), "resolve book.pdf")
 	h, _ := actionHost()
 	_, err = h.Run(t.Context(), "screenshot", []string{"relative.png"})
-	assert.ErrorIs(t, err, os.ErrNotExist)
+	assert.ErrorIs(t, err, os.ErrPermission)
 }
 
 type failedQueryRows struct {
