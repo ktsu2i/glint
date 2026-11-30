@@ -64,34 +64,7 @@ Glint は自動でアップデートを確認し、新しいバージョンが�
 
 Glint には [MCP](https://modelcontextprotocol.io) サーバーが入っています。Claude Code、Claude Desktop、Codex などの AI クライアントから本棚を読み、本について話せます。読み取り専用で、本の一覧、今読んでいるページ、本文の検索、ページや章の読み込み、ハイライトとブックマークの取得ができ、何も書き換えません。Glint を起動しておく必要はありません。
 
-`/Applications/Glint.app/Contents/MacOS/Glint` を、引数 `mcp` を付けて登録します。**Glint > Settings… > MCP** に、今の Glint の場所に合わせた設定がコピーできる形で表示されます。AI クライアントからのアクセスはここでいつでもオフにできます。
-
-Claude Code:
-
-```bash
-claude mcp add --scope user glint -- /Applications/Glint.app/Contents/MacOS/Glint mcp
-```
-
-Claude Desktop（`~/Library/Application Support/Claude/claude_desktop_config.json`）や、同じ形式の設定を使うクライアント:
-
-```json
-{
-  "mcpServers": {
-    "glint": {
-      "command": "/Applications/Glint.app/Contents/MacOS/Glint",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-Codex（`~/.codex/config.toml`）:
-
-```toml
-[mcp_servers.glint]
-command = "/Applications/Glint.app/Contents/MacOS/Glint"
-args = ["mcp"]
-```
+AI クライアントに、コマンド `/Applications/Glint.app/Contents/MacOS/Glint`、引数 `mcp` の stdio MCP サーバーとして登録します。登録方法はクライアントごとに違うので、各クライアントのドキュメントを参照してください。**Glint > Settings… > MCP** に、今の Glint の場所に合わせた Claude Code、Claude Desktop、Codex 向けの設定がコピーできる形で表示されます。AI クライアントからのアクセスはここでいつでもオフにできます。
 
 本文は Glint が本を索引したあとで読めるようになります。追加した本は先に Glint で開いてください。Glint をアップデートした直後は、MCP サーバーを使う前に一度 Glint を起動してください。
 

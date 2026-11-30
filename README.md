@@ -64,34 +64,7 @@ Glint checks for updates automatically and offers to install new versions. You c
 
 Glint includes an [MCP](https://modelcontextprotocol.io) server, so AI clients such as Claude Code, Claude Desktop, and Codex can read your library while you talk about a book. It is read-only: it can list books, see the page you are reading, search text, read pages or chapters, and see your highlights and bookmarks, but it never changes anything. Glint does not need to be running.
 
-Register `/Applications/Glint.app/Contents/MacOS/Glint` with the argument `mcp`. **Glint > Settings… > MCP** shows the exact setting for where your copy of Glint is, ready to copy, and lets you turn AI client access off at any time.
-
-Claude Code:
-
-```bash
-claude mcp add --scope user glint -- /Applications/Glint.app/Contents/MacOS/Glint mcp
-```
-
-Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`), and other clients that use the same format:
-
-```json
-{
-  "mcpServers": {
-    "glint": {
-      "command": "/Applications/Glint.app/Contents/MacOS/Glint",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-Codex (`~/.codex/config.toml`):
-
-```toml
-[mcp_servers.glint]
-command = "/Applications/Glint.app/Contents/MacOS/Glint"
-args = ["mcp"]
-```
+Add Glint to your AI client as a stdio MCP server, with the command `/Applications/Glint.app/Contents/MacOS/Glint` and the argument `mcp`. How to add a server differs by client, so see your client's documentation. **Glint > Settings… > MCP** shows ready-to-copy settings for Claude Code, Claude Desktop, and Codex that match where your copy of Glint is, and lets you turn AI client access off at any time.
 
 Text becomes available once Glint has indexed a book, so open new books in Glint first. If Glint was just updated, open it once before using the MCP server.
 
