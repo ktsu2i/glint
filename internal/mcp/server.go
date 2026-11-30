@@ -15,7 +15,7 @@ import (
 	"github.com/ktsu2i/glint/internal/settings"
 )
 
-var errDisabled = errors.New("the user turned off AI client access in Glint's settings: ask them to turn it on in Glint > Settings > MCP if they want you to read their books")
+var errDisabled = errors.New("the user turned off AI agent access in Glint's settings: ask them to turn it on in Glint > Settings > MCP if they want you to read their books")
 
 const instructions = `Glint is the user's local PDF and EPUB library. These tools read it; none of them change anything.
 

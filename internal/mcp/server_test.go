@@ -482,8 +482,8 @@ func TestToolsRespectTheAccessSetting(t *testing.T) {
 
 	_, err := manager.SaveMCP(t.Context(), settings.MCPSettings{Enabled: false})
 	require.NoError(t, err)
-	assert.Contains(t, f.call("list_books", nil, nil), "turned off AI client access")
-	assert.Contains(t, f.call("read_pages", map[string]any{"book_id": "book", "first_page": 1}, nil), "turned off AI client access")
+	assert.Contains(t, f.call("list_books", nil, nil), "turned off AI agent access")
+	assert.Contains(t, f.call("read_pages", map[string]any{"book_id": "book", "first_page": 1}, nil), "turned off AI agent access")
 
 	_, err = manager.SaveMCP(t.Context(), settings.MCPSettings{Enabled: true})
 	require.NoError(t, err)
