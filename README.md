@@ -60,7 +60,7 @@ Or download the zip from [GitHub Releases](https://github.com/ktsu2i/glint/relea
 
 Glint checks for updates automatically and offers to install new versions. You can also choose **Glint > Check for Updates…** from the menu bar, or run `brew upgrade --cask glint`.
 
-## Use with AI clients (MCP)
+## MCP server
 
 Glint includes an [MCP](https://modelcontextprotocol.io) server, so AI clients such as Claude Code, Claude Desktop, and Codex can read your library while you talk about a book. It is read-only: it can list books, see the page you are reading, search text, read pages or chapters, and see your highlights and bookmarks, but it never changes anything. Glint does not need to be running.
 
