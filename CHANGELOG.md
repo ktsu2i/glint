@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.8.0](https://github.com/ktsu2i/glint/compare/v0.7.1...v0.8.0) - 2026-11-30
+
+### New Features
+- feat: add a read-only MCP server by @ktsu2i in https://github.com/ktsu2i/glint/pull/123
+### Other Changes
+- fix: retry saving the reading position after a failed save by @ktsu2i in https://github.com/ktsu2i/glint/pull/121
+- test: bring Go test coverage to 100% and require it by @ktsu2i in https://github.com/ktsu2i/glint/pull/125
+
 ## [v0.7.1](https://github.com/ktsu2i/glint/compare/v0.7.0...v0.7.1) - 2026-11-29
 
 ### Other Changes
