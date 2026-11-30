@@ -225,4 +225,8 @@ func TestNormalizeStoredSegmentsReportsFailures(t *testing.T) {
 	assert.Empty(t, marker)
 	execSQL(t, store.DB(), "DROP TABLE book_segments")
 	assert.ErrorContains(t, store.NormalizeStoredSegmentTexts(ctx), "list segment texts")
+	_, err = store.ListBookSegments(ctx, book.ID, 1, 1)
+	assert.ErrorContains(t, err, "list book segments")
+	_, err = store.ListSegmentHeadings(ctx, book.ID)
+	assert.ErrorContains(t, err, "list segment headings")
 }

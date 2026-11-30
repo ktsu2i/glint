@@ -34,3 +34,11 @@ func (store *Store) NormalizeStoredSegmentTexts(ctx context.Context) error {
 }
 
 func (rect HighlightRect) Valid() bool { return rect.valid() }
+
+// SealLocations calls the marker methods that seal the location interfaces.
+func SealLocations() {
+	PDFBookmarkLocation{}.bookmarkLocation()
+	EPUBBookmarkLocation{}.bookmarkLocation()
+	PDFHighlightLocation{}.highlightLocation()
+	EPUBHighlightLocation{}.highlightLocation()
+}
