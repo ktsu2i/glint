@@ -27,11 +27,13 @@ describe("mcpSnippet", () => {
   });
 
   it("quotes paths with spaces and quotes", () => {
-    const moved = { path: `/Users/me/My "Apps"/Kai's/Glint`, args: ["mcp"] };
+    const moved = { path: `/Volumes/Shared "Apps"/It's here/Glint`, args: ["mcp"] };
     expect(mcpSnippet("claudeCode", moved)).toBe(
-      `claude mcp add --scope user glint -- '/Users/me/My "Apps"/Kai'\\''s/Glint' mcp`,
+      `claude mcp add --scope user glint -- '/Volumes/Shared "Apps"/It'\\''s here/Glint' mcp`,
     );
-    expect(mcpSnippet("codex", moved)).toContain(`command = "/Users/me/My \\"Apps\\"/Kai's/Glint"`);
+    expect(mcpSnippet("codex", moved)).toContain(
+      `command = "/Volumes/Shared \\"Apps\\"/It's here/Glint"`,
+    );
     expect(JSON.parse(mcpSnippet("claudeDesktop", moved)).mcpServers.glint.command).toBe(
       moved.path,
     );
