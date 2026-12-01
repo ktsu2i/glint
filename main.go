@@ -72,6 +72,8 @@ func runMCP(ctx context.Context, transport mcpsdk.Transport) error {
 	return nil
 }
 
+var _ settings.SettingStore = (*library.Store)(nil)
+
 func run() error {
 	dataDirectory, err := resolveDataDirectory()
 	if err != nil {

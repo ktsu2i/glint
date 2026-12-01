@@ -28,6 +28,11 @@ type trackedWindow interface {
 	OnWindowEvent(events.WindowEventType, func(*application.WindowEvent)) func()
 }
 
+var (
+	_ mainWindowStore = (*settings.Manager)(nil)
+	_ trackedWindow   = (*application.WebviewWindow)(nil)
+)
+
 type MainWindowState struct {
 	store mainWindowStore
 

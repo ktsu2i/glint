@@ -12,6 +12,8 @@ type browser interface {
 	openURL(ctx context.Context, url string) error
 }
 
+var _ browser = wailsBrowser{}
+
 type wailsBrowser struct {
 	open func(url string) error
 }

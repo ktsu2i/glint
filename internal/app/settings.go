@@ -3,6 +3,8 @@ package app
 import (
 	"errors"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
+
 	"github.com/ktsu2i/glint/internal/settings"
 )
 
@@ -46,6 +48,8 @@ const (
 type eventEmitter interface {
 	Emit(name string, data ...any) bool
 }
+
+var _ eventEmitter = (*application.EventManager)(nil)
 
 type SettingsService struct {
 	base

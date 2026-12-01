@@ -4,6 +4,8 @@ type windowControls interface {
 	SetVisible(visible bool)
 }
 
+var _ windowControls = (*NativeWindowControls)(nil)
+
 type WindowService struct {
 	controls windowControls
 }
