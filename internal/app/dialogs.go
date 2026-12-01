@@ -22,6 +22,8 @@ type confirmation struct {
 	destructive bool
 }
 
+var _ dialogs = wailsDialogs{}
+
 type wailsDialogs struct {
 	app    *application.App
 	prompt func(*application.OpenFileDialogStruct) (string, error)
