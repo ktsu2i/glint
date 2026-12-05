@@ -31,6 +31,7 @@ var (
 	ReadInstance       = readInstance
 	RemoveRunData      = removeRunData
 	ResolvePaths       = resolvePaths
+	UserConfigDir      = userConfigDir
 	RoleSelector       = roleSelector
 	RunCLI             = runCLI
 	RunQuery           = runQuery

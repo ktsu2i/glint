@@ -48,7 +48,7 @@ func resolvePaths() (paths, error) {
 		state = filepath.Join(os.TempDir(), "glint-verify-"+hex.EncodeToString(sum[:4]))
 	}
 	home := filepath.Join(state, "home")
-	config := userConfigDir(home)
+	config := userConfigDir(runtime.GOOS, home)
 	return paths{
 		repo:     repo,
 		state:    state,
@@ -63,11 +63,11 @@ func resolvePaths() (paths, error) {
 	}, nil
 }
 
-// userConfigDir is what os.UserConfigDir returns to the app under home. The
-// host also sets XDG_CONFIG_HOME to it, so a value inherited from the caller
+// userConfigDir is what os.UserConfigDir returns to the app under home on goos.
+// The host also sets XDG_CONFIG_HOME to it, so a value inherited from the caller
 // cannot point the app at the real config directory on Linux.
-func userConfigDir(home string) string {
-	if runtime.GOOS == "darwin" {
+func userConfigDir(goos, home string) string {
+	if goos == "darwin" {
 		return filepath.Join(home, "Library", "Application Support")
 	}
 	return filepath.Join(home, ".config")

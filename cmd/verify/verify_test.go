@@ -35,16 +35,13 @@ func TestResolvePathsFindsRepositoryFromSubdirectory(t *testing.T) {
 	p, err := verify.ResolvePaths()
 	require.NoError(t, err)
 	assert.Equal(t, root, p.Repo())
-	assert.Equal(t, filepath.Join(appConfigDir(p.State()), "Glint", "library.sqlite3"), p.Database())
+	assert.Equal(t, filepath.Join(verify.UserConfigDir(runtime.GOOS, filepath.Join(p.State(), "home")), "Glint", "library.sqlite3"), p.Database())
 }
 
-// appConfigDir is os.UserConfigDir of the app started on the instance at state.
-func appConfigDir(state string) string {
-	home := filepath.Join(state, "home")
-	if runtime.GOOS == "darwin" {
-		return filepath.Join(home, "Library", "Application Support")
-	}
-	return filepath.Join(home, ".config")
+func TestUserConfigDirMatchesTheApp(t *testing.T) {
+	home := t.TempDir()
+	assert.Equal(t, filepath.Join(home, "Library", "Application Support"), verify.UserConfigDir("darwin", home))
+	assert.Equal(t, filepath.Join(home, ".config"), verify.UserConfigDir("linux", home))
 }
 
 func TestResolvePathsOutsideRepository(t *testing.T) {
