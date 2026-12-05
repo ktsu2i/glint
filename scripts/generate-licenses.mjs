@@ -1,4 +1,4 @@
-// Writes the licenses of the third-party software bundled into Glint.app to one text file.
+// Writes the licenses of the third-party software bundled into Glint.app to one HTML file.
 // Usage: node scripts/generate-licenses.mjs <output> [go build tags]
 // Run it after `pnpm build`, which writes the frontend's bundled licenses to frontend/dist/.vite/licenses.json.
 import { execFileSync } from "node:child_process";
@@ -106,15 +106,26 @@ if (missing.length > 0) {
   throw new Error(`No license text found for: ${missing.join(", ")}`);
 }
 
-const rule = "=".repeat(80);
-const lines = ["Glint includes the following third-party software.", ""];
+const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// The macOS About panel shows Contents/Resources/Credits.html in its credits area.
+const html = [
+  '<!DOCTYPE html>',
+  '<html><head><meta charset="utf-8"><style>',
+  "body { font: 11px -apple-system, sans-serif; }",
+  "h2 { font-size: 12px; margin: 16px 0 4px; }",
+  "h3 { font-size: 11px; margin: 12px 0 4px; }",
+  "pre { font: 10px ui-monospace, Menlo, monospace; white-space: pre-wrap; margin: 0; }",
+  "</style></head><body>",
+  "<p>Glint includes the following third-party software.</p>",
+];
 for (const [title, packages] of sections) {
   if (packages.length === 0) continue;
-  lines.push(rule, title, rule, "");
+  html.push(`<h2>${escape(title)}</h2>`);
   for (const pkg of packages.sort((a, b) => a.name.localeCompare(b.name))) {
     const heading = [pkg.name, pkg.version].filter(Boolean).join(" ");
-    lines.push("-".repeat(80), pkg.license ? `${heading} (${pkg.license})` : heading, "-".repeat(80), "");
-    lines.push(pkg.text, "");
+    html.push(`<h3>${escape(pkg.license ? `${heading} (${pkg.license})` : heading)}</h3>`);
+    html.push(`<pre>${escape(pkg.text)}</pre>`);
   }
 }
-writeFileSync(output, lines.join("\n"));
+html.push("</body></html>", "");
+writeFileSync(output, html.join("\n"));
