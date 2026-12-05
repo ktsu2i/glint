@@ -74,4 +74,4 @@ Your books, reading positions, highlights, and bookmarks are stored only on your
 
 ## License
 
-Glint is released under the [MIT License](LICENSE).
+Glint is released under the [MIT License](LICENSE). The licenses of the third-party software bundled with the app are in `Glint.app/Contents/Resources/ThirdPartyLicenses.txt`.
