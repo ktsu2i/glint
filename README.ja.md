@@ -74,4 +74,4 @@ AI エージェントに、コマンド `/Applications/Glint.app/Contents/MacOS/
 
 ## ライセンス
 
-Glint は [MIT License](LICENSE) で公開しています。
+Glint は [MIT License](LICENSE) で公開しています。アプリに同梱しているサードパーティ製ソフトウェアのライセンスは `Glint.app/Contents/Resources/ThirdPartyLicenses.txt` にあります。

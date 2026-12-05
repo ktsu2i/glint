@@ -582,7 +582,7 @@ export default defineConfig({
   build: {
     // PDF.js's prebuilt worker (about 1.2 MB) cannot be split.
     chunkSizeWarningLimit: 1300,
-    // Bundled dependency licenses, collected into the About panel credits by scripts/generate-licenses.mjs.
+    // Bundled dependency licenses, collected into the app by scripts/generate-licenses.mjs.
     license: { fileName: ".vite/licenses.json" },
   },
   test: {

@@ -51,7 +51,7 @@ plutil -replace CFBundleVersion -string "$version" "$bundle/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$version" "$bundle/Contents/Info.plist"
 go tool wails3 generate icons -input build/appicon.png \
   -macfilename "$bundle/Contents/Resources/icons.icns" -windowsfilename "$stage/icon.ico"
-node scripts/generate-licenses.mjs "$bundle/Contents/Resources/Credits.html" "$tags"
+node scripts/generate-licenses.mjs "$bundle/Contents/Resources/ThirdPartyLicenses.txt" "$tags"
 
 if [[ ",$tags," == *,sparkle,* ]]; then
   mkdir -p "$bundle/Contents/Frameworks"
