@@ -29,10 +29,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up lint tools (aqua.yaml)
-        uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
+      - name: Set up lint tools (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          aqua_version: v2.66.1
+          version: 2026.12.3
+          install_args: aqua:jdx/jactionlint aqua:suzuki-shunsuke/ghalint aqua:zizmorcore/zizmor
 
       - name: Run jactionlint
         run: jactionlint

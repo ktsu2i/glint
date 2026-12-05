@@ -1,0 +1,17 @@
+# Development tools. CI installs the same versions with jdx/mise-action.
+# Run `mise install` once per clone; `mise lock` after changing a version.
+# mise.lock is lockfile version 5, which older mise cannot read.
+min_version = "2026.12.3"
+
+[tools]
+"aqua:golangci/golangci-lint" = "2.15.0"
+"aqua:jdx/hk" = "2.15.0"
+"aqua:jdx/jactionlint" = "2.6.0"
+"aqua:koalaman/shellcheck" = "0.11.0"
+"aqua:pressly/goose" = "3.30.2"
+"aqua:suzuki-shunsuke/ghalint" = "1.6.0"
+"aqua:zizmorcore/zizmor" = "1.33.1"
+
+[settings]
+lockfile = true
+locked = true

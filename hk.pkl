@@ -1,19 +1,13 @@
 amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
-// Tools pinned in aqua.yaml run through `aqua exec`, so the hooks work even
-// when aqua's bin directory is not on PATH. Frontend tools run through pnpm.
-// hk needs an argv prefix for argv commands and a shell prefix for shell ones.
-local aqua = List("aqua", "exec", "--")
-local aquaShell = "aqua exec --"
+// Tools pinned in mise.toml are found on PATH through mise (shims or
+// `mise activate`). Frontend tools run through pnpm.
 
 local linters = new Mapping<String, Step> {
     // Go
-    ["golangci_lint_fmt"] = (Builtins.golangci_lint_fmt) {
-        prefix = aqua
-    }
+    ["golangci_lint_fmt"] = Builtins.golangci_lint_fmt
     ["golangci_lint"] = (Builtins.golangci_lint) {
-        prefix = aquaShell
         // Both write Go files, so lint after formatting.
         depends = "golangci_lint_fmt"
     }
@@ -46,13 +40,10 @@ local linters = new Mapping<String, Step> {
     // GitHub Actions
     ["jactionlint"] {
         glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml")
-        check = "\(aquaShell) jactionlint {{files}}"
+        check = "jactionlint {{files}}"
     }
-    ["ghalint"] = (Builtins.ghalint_workflow) {
-        prefix = aquaShell
-    }
+    ["ghalint"] = Builtins.ghalint_workflow
     ["zizmor"] = (Builtins.zizmor) {
-        prefix = aqua
         // Fix findings by hand rather than letting the hook rewrite workflows.
         fix = null
     }
@@ -64,10 +55,7 @@ local linters = new Mapping<String, Step> {
     }
 
     // Misc
-    ["shellcheck"] = (Builtins.shellcheck) {
-        prefix = aqua
-    }
-    ["aqua_update_checksum"] = Builtins.aqua_update_checksum
+    ["shellcheck"] = Builtins.shellcheck
 }
 
 hooks {
