@@ -71,3 +71,7 @@ Text becomes available once Glint has indexed a book, so open new books in Glint
 ## Privacy
 
 Your books, reading positions, highlights, and bookmarks are stored only on your Mac. The only network request Glint makes is the update check, which sends nothing about your books. If you connect an AI agent through MCP, the text it reads is sent to that agent's AI service.
+
+## License
+
+Glint is released under the [MIT License](LICENSE).
