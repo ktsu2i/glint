@@ -38,7 +38,14 @@ pnpm run build
 go tool wails3 dev     # run with live reload
 go tool wails3 build   # build build/bin/Glint.app
 go tool verify help   # drive a server-mode build for verification (see the verify skill in .claude/skills/verify)
+
+# Git hooks (hk, pinned in aqua.yaml; config in hk.pkl)
+aqua i && hk install   # once per clone: install the pre-commit hook
+hk check --all         # run every lint and format check on the whole repo
+hk fix --all           # apply every fixer on the whole repo
 ```
+
+- The hk pre-commit hook formats and lints staged files (golangci-lint, oxfmt, oxlint, typecheck, sqlc, workflow linters, aqua checksums) and stages the fixes. It does not run tests, knip, or `gh actions-lock --verify`; run those yourself.
 
 - `frontend/bindings` is generated and not committed. In a fresh checkout, generate bindings before running frontend tests or checks.
 - Migrations use goose. The app applies them on startup; the CLI is only for creating files and checking a local database, e.g. `goose -dir migrations sqlite3 ~/Library/Application\ Support/Glint.dev/library.sqlite3 status` (or `down` to roll back the last one while iterating).
