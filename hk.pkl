@@ -1,0 +1,86 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+// Tools pinned in aqua.yaml run through `aqua exec`, so the hooks work even
+// when aqua's bin directory is not on PATH. Frontend tools run through pnpm.
+// hk needs an argv prefix for argv commands and a shell prefix for shell ones.
+local aqua = List("aqua", "exec", "--")
+local aquaShell = "aqua exec --"
+
+local linters = new Mapping<String, Step> {
+    // Go
+    ["golangci_lint_fmt"] = (Builtins.golangci_lint_fmt) {
+        prefix = aqua
+    }
+    ["golangci_lint"] = (Builtins.golangci_lint) {
+        prefix = aquaShell
+        // Both write Go files, so lint after formatting.
+        depends = "golangci_lint_fmt"
+    }
+    ["sqlc"] {
+        glob = List("sqlc.yaml", "migrations/*.sql", "internal/library/queries/*.sql")
+        check = "go tool sqlc diff"
+        fix = "go tool sqlc generate"
+        stage = "internal/library/librarydb/*.go"
+    }
+
+    // Frontend
+    ["oxfmt"] = (Builtins.oxfmt) {
+        dir = "frontend"
+        prefix = List("pnpm", "exec")
+    }
+    ["oxlint"] {
+        dir = "frontend"
+        glob = List("**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs")
+        // oxfmt also writes these files.
+        depends = "oxfmt"
+        check = "pnpm exec oxlint --type-aware --deny-warnings --report-unused-disable-directives {{files}}"
+        fix = "pnpm exec oxlint --type-aware --fix {{files}}"
+    }
+    ["typecheck"] {
+        dir = "frontend"
+        glob = List("**/*.ts", "**/*.tsx", "tsconfig*.json")
+        check = "pnpm typecheck"
+    }
+
+    // GitHub Actions
+    ["jactionlint"] {
+        glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml")
+        check = "\(aquaShell) jactionlint {{files}}"
+    }
+    ["ghalint"] = (Builtins.ghalint_workflow) {
+        prefix = aquaShell
+    }
+    ["zizmor"] = (Builtins.zizmor) {
+        prefix = aqua
+        // Fix findings by hand rather than letting the hook rewrite workflows.
+        fix = null
+    }
+    // The builtin gh_actions_lock narrows refs; this repository locks with
+    // `gh actions-lock --no-narrow` and verifies with `gh actions-lock --verify`.
+    ["gh_actions_lock"] {
+        glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/actions.lock")
+        check = "gh actions-lock --verify-local"
+    }
+
+    // Misc
+    ["shellcheck"] = (Builtins.shellcheck) {
+        prefix = aqua
+    }
+    ["aqua_update_checksum"] = Builtins.aqua_update_checksum
+}
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = linters
+    }
+    ["check"] {
+        steps = linters
+    }
+    ["fix"] {
+        fix = true
+        steps = linters
+    }
+}
