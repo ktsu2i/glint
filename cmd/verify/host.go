@@ -498,6 +498,7 @@ func (h *host) startApp(ctx context.Context) error {
 	cmd.Dir = h.paths.state
 	cmd.Env = append(os.Environ(),
 		"HOME="+h.paths.home,
+		"XDG_CONFIG_HOME="+h.paths.config,
 		"WAILS_SERVER_PORT="+strconv.Itoa(h.appPort),
 		"GLINT_VERIFY_DIALOGS="+h.paths.dialogs,
 	)

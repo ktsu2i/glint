@@ -309,6 +309,35 @@ func TestRestartAppReportsProcessAndReloadErrors(t *testing.T) {
 	assert.ErrorContains(t, h.StartApp(t.Context()), "exited during startup")
 }
 
+func TestStartAppPointsConfigAtTheInstance(t *testing.T) {
+	state := t.TempDir()
+	t.Setenv("GLINT_VERIFY_STATE", state)
+	// A caller's XDG_CONFIG_HOME must not leak into the app and expose the real library.
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(t.TempDir(), "real-config"))
+	p, err := verify.ResolvePaths()
+	require.NoError(t, err)
+	require.NoError(t, os.MkdirAll(filepath.Dir(p.Binary()), 0o700))
+	env := filepath.Join(state, "env")
+	writeScript(t, p.Binary(), `printf '%s\n%s\n' "$HOME" "$XDG_CONFIG_HOME" > "`+env+`"
+exec sleep 60`)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	h := verify.NewHost(p, serverPort(t, server), "", nil)
+	require.NoError(t, h.StartApp(t.Context()))
+	t.Cleanup(func() { h.App().Stop() })
+
+	var data []byte
+	require.Eventually(t, func() bool {
+		data, err = os.ReadFile(env)
+		return err == nil && strings.Count(string(data), "\n") == 2
+	}, 5*time.Second, 10*time.Millisecond)
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	assert.Equal(t, p.Home(), lines[0])
+	assert.Equal(t, filepath.Dir(filepath.Dir(p.Database())), lines[1])
+}
+
 func TestStopAppForcesExitAfterTimeout(t *testing.T) {
 	dir := t.TempDir()
 	ready := filepath.Join(dir, "ready")
