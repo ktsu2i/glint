@@ -72,7 +72,7 @@ Run the same checks as CI for whatever you changed.
 - Stay within the requested scope. Avoid unnecessary abstractions and large refactors.
 - Match the existing style of code and config files.
 - Write all comments in English: code, config files, workflows, scripts, and lint suppression reasons. User-facing strings and translations stay in their language.
-- Write Markdown docs in Japanese, except this file, `CONTRIBUTING.md`, skills under `.claude/skills/` (`SKILL.md` and references), and `frontend/testdata/README.md`, which are in English. A skill's human-facing `README.md` (English) has a Japanese `README.ja.md`; update both together. When changing the README, update both `README.md` (English) and `README.ja.md` (Japanese).
+- Write Markdown docs in Japanese, except this file, `CONTRIBUTING.md`, `SECURITY.md`, skills under `.claude/skills/` (`SKILL.md` and references), and `frontend/testdata/README.md`, which are in English. A skill's human-facing `README.md` (English) has a Japanese `README.ja.md`; update both together. When changing the README, update both `README.md` (English) and `README.ja.md` (Japanese).
 
 ### Git / PRs
 
