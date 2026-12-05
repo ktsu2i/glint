@@ -1,7 +1,5 @@
 # Contributing to Glint
 
-[日本語](CONTRIBUTING.ja.md)
-
 Bug fixes and small improvements are welcome. For a new feature or a change in behavior, open an [issue](https://github.com/ktsu2i/glint/issues) to discuss it before you start. Glint focuses on reading, so a change that does not fit may be declined. For architecture and repository conventions, see [AGENTS.md](AGENTS.md).
 
 ## Report a bug
