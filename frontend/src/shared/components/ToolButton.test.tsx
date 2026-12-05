@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ToolButton } from "./ToolButton";
 
 describe("ToolButton", () => {

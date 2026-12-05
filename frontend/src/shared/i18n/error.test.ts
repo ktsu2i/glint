@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { LocalizedError, errorMessage, translateLocalizedError } from "./error";
 import { resources } from "./i18n";

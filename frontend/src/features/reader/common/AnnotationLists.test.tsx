@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { I18nProvider } from "../../../shared/i18n/i18n";
 import { BookmarkList, HighlightList } from "./AnnotationLists";
 

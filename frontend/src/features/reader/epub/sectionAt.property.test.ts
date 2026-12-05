@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { sectionIndexAt } from "./sectionAt";
 
 // Section start fractions as foliate-js reports them: from 0 to 1, never decreasing, and equal

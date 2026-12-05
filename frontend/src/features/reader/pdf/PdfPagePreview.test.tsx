@@ -1,6 +1,6 @@
 import { act, render, renderHook } from "@testing-library/react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PdfPagePreview } from "./PdfPagePreview";
 import { usePdfPagePreview, usePdfPreviewCache, type PreviewCache } from "./usePdfPagePreview";
 

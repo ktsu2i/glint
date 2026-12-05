@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { mcpClients, mcpSnippet, shellQuote } from "./mcpSnippets";
 
 const command = { path: "/Applications/Glint.app/Contents/MacOS/Glint", args: ["mcp"] };

@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BookFile } from "../../shared/api/books";
 
 const backend = vi.hoisted(() => ({ saveReadingPosition: vi.fn() }));

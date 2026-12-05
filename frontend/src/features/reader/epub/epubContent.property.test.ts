@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { compare as compareCFI } from "foliate-js/epubcfi.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { EpubBookmark, EpubHighlight } from "../api";
 import { isCFIOnPage, pageStartCFI, sortEpubBookmarks, sortEpubHighlights } from "./epubContent";
 

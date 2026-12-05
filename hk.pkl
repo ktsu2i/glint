@@ -19,17 +19,21 @@ local linters = new Mapping<String, Step> {
     }
 
     // Frontend
+    // Oxfmt and Oxlint run through Vite+ (`vp`), which reads their config
+    // from the fmt and lint blocks in frontend/vite.config.ts.
     ["oxfmt"] = (Builtins.oxfmt) {
         dir = "frontend"
-        prefix = List("pnpm", "exec")
+        check = "pnpm exec vp fmt --check --no-error-on-unmatched-pattern {{files}}"
+        check_diff = "hk util format-diff {{files}} -- pnpm exec vp fmt --stdin-filepath {}"
+        fix = "pnpm exec vp fmt --write --no-error-on-unmatched-pattern {{files}}"
     }
     ["oxlint"] {
         dir = "frontend"
         glob = List("**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs")
         // oxfmt also writes these files.
         depends = "oxfmt"
-        check = "pnpm exec oxlint --type-aware --deny-warnings --report-unused-disable-directives {{files}}"
-        fix = "pnpm exec oxlint --type-aware --fix {{files}}"
+        check = "pnpm exec vp lint --type-aware --deny-warnings --report-unused-disable-directives {{files}}"
+        fix = "pnpm exec vp lint --type-aware --fix {{files}}"
     }
     ["typecheck"] {
         dir = "frontend"
