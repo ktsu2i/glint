@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.8.1](https://github.com/ktsu2i/glint/compare/v0.8.0...v0.8.1) - 2026-12-05
+
+### Other Changes
+- docs: drop client-specific MCP setup from the README by @ktsu2i in https://github.com/ktsu2i/glint/pull/126
+- fix: shorten the MCP settings copy and say AI agents by @ktsu2i in https://github.com/ktsu2i/glint/pull/127
+- refactor: assert interface implementations at compile time by @ktsu2i in https://github.com/ktsu2i/glint/pull/129
+- chore: add hk git hooks by @ktsu2i in https://github.com/ktsu2i/glint/pull/130
+- chore: replace aqua with mise by @ktsu2i in https://github.com/ktsu2i/glint/pull/131
+- chore: migrate frontend toolchain to Vite+ by @ktsu2i in https://github.com/ktsu2i/glint/pull/133
+- fix(verify): find the database on Linux by @ktsu2i in https://github.com/ktsu2i/glint/pull/134
+
 ## [v0.8.0](https://github.com/ktsu2i/glint/compare/v0.7.1...v0.8.0) - 2026-11-30
 
 ### New Features
