@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"time"
 )
@@ -23,6 +24,7 @@ type paths struct {
 	binary   string
 	file     string
 	home     string
+	config   string
 	dialogs  string
 	appLog   string
 	hostLog  string
@@ -46,17 +48,29 @@ func resolvePaths() (paths, error) {
 		state = filepath.Join(os.TempDir(), "glint-verify-"+hex.EncodeToString(sum[:4]))
 	}
 	home := filepath.Join(state, "home")
+	config := userConfigDir(home)
 	return paths{
 		repo:     repo,
 		state:    state,
 		binary:   filepath.Join(state, "bin", "glint-verify"),
 		file:     filepath.Join(state, "state.json"),
 		home:     home,
+		config:   config,
 		dialogs:  filepath.Join(state, "dialogs"),
 		appLog:   filepath.Join(state, "app.log"),
 		hostLog:  filepath.Join(state, "host.log"),
-		database: filepath.Join(home, "Library", "Application Support", "Glint", "library.sqlite3"),
+		database: filepath.Join(config, "Glint", "library.sqlite3"),
 	}, nil
+}
+
+// userConfigDir is what os.UserConfigDir returns to the app under home. The
+// host also sets XDG_CONFIG_HOME to it, so a value inherited from the caller
+// cannot point the app at the real config directory on Linux.
+func userConfigDir(home string) string {
+	if runtime.GOOS == "darwin" {
+		return filepath.Join(home, "Library", "Application Support")
+	}
+	return filepath.Join(home, ".config")
 }
 
 // findRepository walks up to the Glint module root, so the tool works anywhere in the checkout.
