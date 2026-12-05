@@ -1,0 +1,37 @@
+name: Bug report
+description: "A problem you ran into while using Glint."
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do when you hit this?
+      description: "Bug reports are only for problems you ran into while using Glint."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "What you did, step by step. Do not attach copyrighted books; if the problem only happens with one file, describe the file (PDF or EPUB, size, where it came from) instead."
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Glint version
+      description: "**Glint > About Glint**"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+    validations:
+      required: true
