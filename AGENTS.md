@@ -19,7 +19,7 @@ go test ./...
 golangci-lint run ./...
 golangci-lint fmt ./...
 go tool sqlc generate                     # after changing queries / migrations
-goose -dir migrations -s create <name> sql   # add a migration (goose is pinned in aqua.yaml)
+goose -dir migrations -s create <name> sql   # add a migration (goose is pinned in mise.toml)
 go tool sqlc diff                         # check that generated code is up to date
 go tool wails3 generate bindings -ts -i   # after changing exported methods of a Go service
 
@@ -39,13 +39,14 @@ go tool wails3 dev     # run with live reload
 go tool wails3 build   # build build/bin/Glint.app
 go tool verify help   # drive a server-mode build for verification (see the verify skill in .claude/skills/verify)
 
-# Git hooks (hk, pinned in aqua.yaml; config in hk.pkl)
-aqua i && hk install   # once per clone: install the pre-commit hook
-hk check --all         # run every lint and format check on the whole repo
-hk fix --all           # apply every fixer on the whole repo
+# Tools and git hooks (versions in mise.toml and mise.lock; hook config in hk.pkl)
+mise install && hk install   # once per clone: install tools and the pre-commit hook
+hk check --all               # run every lint and format check on the whole repo
+hk fix --all                 # apply every fixer on the whole repo
 ```
 
-- The hk pre-commit hook formats and lints staged files (golangci-lint, oxfmt, oxlint, typecheck, sqlc, workflow linters, aqua checksums) and stages the fixes. It does not run tests, knip, or `gh actions-lock --verify`; run those yourself.
+- CLI tools (golangci-lint, goose, hk, and the workflow linters) are pinned in `mise.toml` with checksums in `mise.lock`; CI installs them with `jdx/mise-action`. After changing a version, run `mise lock --platform linux-x64,linux-arm64,macos-arm64,macos-x64`. mise 2026.12.3 or later is required.
+- The hk pre-commit hook formats and lints staged files (golangci-lint, oxfmt, oxlint, typecheck, sqlc, workflow linters, shellcheck) and stages the fixes. It does not run tests, knip, or `gh actions-lock --verify`; run those yourself.
 
 - `frontend/bindings` is generated and not committed. In a fresh checkout, generate bindings before running frontend tests or checks.
 - Migrations use goose. The app applies them on startup; the CLI is only for creating files and checking a local database, e.g. `goose -dir migrations sqlite3 ~/Library/Application\ Support/Glint.dev/library.sqlite3 status` (or `down` to roll back the last one while iterating).
@@ -60,7 +61,7 @@ Run the same checks as CI for whatever you changed.
 - Exported methods of a Go service: regenerate bindings, then run the frontend checks
 - Frontend: `pnpm check`, `pnpm test:coverage` (not just `pnpm test`: CI requires 100% coverage), `pnpm run build`
 - User flows across the UI, the Wails boundary, and SQLite: `pnpm test:e2e`
-- `.github/workflows`: `jactionlint`, `ghalint run`, `zizmor .` (versions pinned in `aqua.yaml`). Pin `uses:` to a full-length commit SHA with the version in a comment (`actions/checkout@<sha> # v6.0.2`), and also lock it in the workflow lockfile `.github/workflows/actions.lock`. After adding a workflow or changing any `uses:`, run `gh actions-lock --no-narrow` (the `github/gh-actions-lock` gh extension) to update the lockfile; without `--no-narrow` it rewrites SHA pins to tags. Then run `gh actions-lock --verify`, which CI also runs. The `sha-as-ref` warnings are expected. Never edit `actions.lock` by hand.
+- `.github/workflows`: `jactionlint`, `ghalint run`, `zizmor .` (versions pinned in `mise.toml`). Pin `uses:` to a full-length commit SHA with the version in a comment (`actions/checkout@<sha> # v6.0.2`), and also lock it in the workflow lockfile `.github/workflows/actions.lock`. After adding a workflow or changing any `uses:`, run `gh actions-lock --no-narrow` (the `github/gh-actions-lock` gh extension) to update the lockfile; without `--no-narrow` it rewrites SHA pins to tags. Then run `gh actions-lock --verify`, which CI also runs. The `sha-as-ref` warnings are expected. Never edit `actions.lock` by hand.
 - Dialogs in `internal/app`: also `go test -tags verify ./internal/app/...` (the `verify` build answers dialogs from files)
 - UI or persisted behavior: drive the running app with the `verify` skill (`.claude/skills/verify/SKILL.md`) and report the evidence: screenshots, SQL rows, and state after `restart-app`
 
