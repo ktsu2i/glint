@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({ searchLibrary: vi.fn() }));
 vi.mock("./api", () => ({ searchLibrary: backend.searchLibrary }));

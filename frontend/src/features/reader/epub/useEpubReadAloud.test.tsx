@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import type { View } from "foliate-js/view.js";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../../shared/i18n/i18n";
 import { stubSpeech } from "../../../test/speech";
 import { useEpubReadAloud } from "./useEpubReadAloud";

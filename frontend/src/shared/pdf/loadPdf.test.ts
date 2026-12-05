@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import generatedReaderPdf from "../../../testdata/generated-reader.pdf?raw";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import {

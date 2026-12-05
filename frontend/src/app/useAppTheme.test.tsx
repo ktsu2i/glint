@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({ getAppearanceSettings: vi.fn() }));
 vi.mock("../shared/api/settings", () => backend);

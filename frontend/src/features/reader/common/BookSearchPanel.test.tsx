@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../../shared/i18n/i18n";
 import { BookSearchPanel } from "./BookSearchPanel";
 

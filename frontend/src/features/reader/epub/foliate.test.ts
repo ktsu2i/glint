@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 const foliate = vi.hoisted(() => ({
   View: vi.fn(function View() {}),

@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../../shared/i18n/i18n";
 import { stubSpeech } from "../../../test/speech";
 import { usePdfReadAloud } from "./usePdfReadAloud";

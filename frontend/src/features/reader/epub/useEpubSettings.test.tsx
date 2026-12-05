@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({ getReaderSettings: vi.fn(), saveReaderSettings: vi.fn() }));
 vi.mock("../api", () => backend);

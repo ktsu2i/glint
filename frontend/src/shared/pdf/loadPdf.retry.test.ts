@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 const worker = vi.hoisted(() => ({ attempts: 0 }));
 vi.mock("pdfjs-dist/build/pdf.worker.min.mjs", () => {

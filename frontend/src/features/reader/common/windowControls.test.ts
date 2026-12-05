@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 const api = vi.hoisted(() => ({ setWindowControlsVisible: vi.fn() }));
 vi.mock("../api", () => api);

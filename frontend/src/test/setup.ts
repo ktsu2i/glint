@@ -1,4 +1,4 @@
-import { afterEach, vi } from "vitest";
+import { afterEach, vi } from "vite-plus/test";
 import { cleanup } from "@testing-library/react";
 
 // @wailsio/runtime starts an interval on import that throws after jsdom is torn down.

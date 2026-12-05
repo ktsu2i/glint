@@ -1,5 +1,5 @@
 import type { View } from "foliate-js/view.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { sectionIndexAt, tocLabelAt } from "./sectionAt";
 
 describe("sectionIndexAt", () => {

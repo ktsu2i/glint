@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 describe("PDF compatibility polyfills", () => {
   it("installs and exercises PDF.js compatibility methods", async () => {

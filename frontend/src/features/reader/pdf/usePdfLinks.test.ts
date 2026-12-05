@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { loadPdfLinks, usePdfLinks } from "./usePdfLinks";
 
 // A 200 x 100 page whose PDF y axis points up, as in a real PDF.

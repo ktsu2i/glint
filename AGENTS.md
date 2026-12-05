@@ -29,7 +29,7 @@ pnpm install --frozen-lockfile
 pnpm test
 pnpm test:coverage  # same as CI; fails below 100% coverage
 pnpm test:e2e       # Playwright WebKit against a server-mode build (builds it first)
-pnpm check          # typecheck + oxlint + oxfmt --check + knip
+pnpm check          # typecheck + vp lint + vp fmt --check + knip
 pnpm lint:fix
 pnpm format
 pnpm run build
@@ -189,7 +189,7 @@ src/main.tsx ─→ src/app ─→ src/features/* (library, reader, settings) �
 - Features must not import each other or `src/app`, and `src/shared` must not import features or `src/app`. When two features need the same thing, move it to `src/shared` or combine them in `src/app`.
 - Only `api.ts` in a feature and `src/shared/api` call the generated bindings. They cast binding types to the frontend types and turn `null` slices into empty arrays.
 - Calls and types used by one feature go in its `api.ts`. Types several features share (`BookFile`, `BookSummary`) go in `src/shared/api/books.ts`, and app-wide settings in `src/shared/api/settings.ts`.
-- oxlint `no-restricted-imports` in `.oxlintrc.json` enforces these rules. When adding a feature directory, add it to those patterns.
+- oxlint `no-restricted-imports` in the `lint` block of `frontend/vite.config.ts` enforces these rules. When adding a feature directory, add it to those patterns.
 - Import modules directly; do not add barrel `index.ts` files.
 - The reader is split into `features/reader/pdf`, `features/reader/epub`, and `features/reader/common`. UI and hooks both readers share (bars, side sheet, lists, highlight toolbars, view menu, search, saved bookmarks and highlights, read aloud) live in `common`; change them there rather than in one reader. `pdf` and `epub` must not import each other, and `common` imports neither.
 - Keep components focused on wiring and markup. Put stateful logic (loading, saving, timers, DOM listeners) in `use*` hooks next to the component, and test hooks with generic logic directly.
@@ -209,7 +209,7 @@ For example, to add repo connection, build it in this order:
 ## Tech stack and gotchas
 
 - Desktop shell: Wails v3 (macOS 13+). The Wails CLI and sqlc are `go.mod` tool dependencies, run with `go tool`.
-- Frontend: React 19 + TypeScript + Vite, pnpm. Lint with oxlint, format with oxfmt, detect unused code with knip.
+- Frontend: React 19 + TypeScript + Vite+ (`vite-plus`), pnpm. Vite+ bundles Vite, Vitest, Oxlint, and Oxfmt under the `vp` command, pinned together by the `vite-plus` version in the pnpm catalog (`frontend/pnpm-workspace.yaml`); `pnpm exec vp toolchain` shows the bundled versions. Lint and format config lives in the `lint` and `fmt` blocks of `frontend/vite.config.ts`. Import test APIs from `vite-plus/test`. Detect unused code with knip.
 - Backend: Go. Lint and format with golangci-lint (`.golangci.yml`).
 - Store: SQLite (`glebarez/go-sqlite`, the pure Go modernc SQLite, via `database/sql`). Schema changes go in a new numbered file in `migrations/`.
 - **Migrations:** goose SQL files (`NNNNN_name.sql`, sequential, created with `goose create -s`). Each file needs `-- +goose Up` and a `-- +goose Down` that undoes it (`migrations_test.go` rolls every migration back and reapplies it). Wrap triggers and other statements containing `;` in `-- +goose StatementBegin` / `-- +goose StatementEnd`. Each migration runs in a transaction; use `-- +goose NO TRANSACTION` only when a statement cannot run in one, such as `PRAGMA foreign_keys` around a table rebuild.
