@@ -1,6 +1,9 @@
 package app_test
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"testing/synctest"
 
@@ -15,7 +18,7 @@ import (
 func TestSettingsWindowReusesOpenWindowAndReopensAfterClose(t *testing.T) {
 	desktop := application.New(application.Options{Name: "Glint tests"})
 	settings := app.NewSettingsWindow(desktop)
-	menu := app.ApplicationMenu("Glint", settings.Show)
+	menu := app.ApplicationMenu("Glint", settings.Show, nil)
 	item := menu.FindByLabel("Settings…")
 	require.NotNil(t, item)
 	assert.NotEmpty(t, item.GetAccelerator())
@@ -51,4 +54,22 @@ func TestWindowAdaptersWithoutNativeHandle(t *testing.T) {
 		window.HandleWindowEvent(uint(events.Mac.WindowWillExitFullScreen))
 		synctest.Wait()
 	})
+}
+
+func TestOpenLicensesOpensBundledFile(t *testing.T) {
+	executable, err := os.Executable()
+	require.NoError(t, err)
+	want := filepath.Join(filepath.Dir(filepath.Dir(executable)), "Resources", "ThirdPartyLicenses.txt")
+
+	var opened []string
+	openLicenses := app.OpenLicenses(func(path string) error {
+		opened = append(opened, path)
+		return nil
+	})
+	menu := app.ApplicationMenu("Glint", nil, openLicenses)
+	require.NotNil(t, menu.FindByLabel("View Dependency Licenses"))
+	openLicenses(nil)
+	assert.Equal(t, []string{want}, opened)
+
+	app.OpenLicenses(func(string) error { return errors.New("open failed") })(nil)
 }

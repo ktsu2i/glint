@@ -55,7 +55,7 @@ func (w *SettingsWindow) onClose(window *application.WebviewWindow) func(*applic
 	}
 }
 
-func ApplicationMenu(name string, openSettings func(*application.Context)) *application.Menu {
+func ApplicationMenu(name string, openSettings, openLicenses func(*application.Context)) *application.Menu {
 	menu := application.NewMenu()
 	appMenu := menu.AddSubmenu(name)
 	appMenu.AddRole(application.About)
@@ -73,5 +73,7 @@ func ApplicationMenu(name string, openSettings func(*application.Context)) *appl
 	menu.AddRole(application.EditMenu)
 	menu.AddRole(application.ViewMenu)
 	menu.AddRole(application.WindowMenu)
+	helpMenu := menu.AddSubmenu("Help")
+	helpMenu.Add("View Dependency Licenses").OnClick(openLicenses)
 	return menu
 }
