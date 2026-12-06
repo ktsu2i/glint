@@ -3,9 +3,7 @@ import { ContextMenu } from "@base-ui/react/context-menu";
 import {
   ArrowCounterClockwiseIcon,
   BookOpenTextIcon,
-  BooksIcon,
   PencilSimpleIcon,
-  PlusIcon,
   TrashIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
@@ -123,19 +121,18 @@ export function Library({
           {t("library.loading")}
         </div>
       ) : books.length === 0 ? (
-        <div className="library-empty glass">
-          <div className="empty-shelf-mark" aria-hidden="true">
-            <BooksIcon size={37} weight="thin" />
-          </div>
+        <div className="library-empty">
           <h2>{t("library.emptyTitle")}</h2>
+          <p>{t("library.emptyBody")}</p>
           <button
             type="button"
-            className="solid-button"
+            className="solid-button library-empty-button"
+            aria-keyshortcuts="Meta+O"
             onClick={() => void onImport()}
             disabled={opening}
           >
-            <PlusIcon size={14} weight="bold" />
-            {t("library.chooseBook")}
+            {t("app.addBook")}
+            <kbd aria-hidden="true">⌘O</kbd>
           </button>
         </div>
       ) : (

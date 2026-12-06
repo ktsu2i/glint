@@ -2,10 +2,13 @@ import { expect } from "@playwright/test";
 import type { Frame, Locator, Page } from "@playwright/test";
 import type { GlintApp } from "./glintApp";
 
-/** Imports a book through "Add Book" and the file dialog, which opens it in the reader. */
+/**
+ * Imports a book through the top bar's "Add Book" (the first one; the empty library repeats it)
+ * and the file dialog, which opens it in the reader.
+ */
 export async function importBook(glint: GlintApp, page: Page, path: string): Promise<void> {
   await glint.answerOpenFile(path);
-  await page.getByRole("button", { name: "Add Book", exact: true }).click();
+  await page.getByRole("button", { name: "Add Book", exact: true }).first().click();
 }
 
 export function pdfText(page: Page, pageNumber: number): Locator {

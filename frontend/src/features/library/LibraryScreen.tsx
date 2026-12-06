@@ -52,6 +52,21 @@ export function LibraryScreen({
     return () => window.removeEventListener("keydown", openLibrarySearch);
   }, [onOpenSearch]);
 
+  const { importBook, opening } = actions;
+  useEffect(() => {
+    function importFromShortcut(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "o") {
+        return;
+      }
+      event.preventDefault();
+      if (!opening) {
+        void importBook();
+      }
+    }
+    window.addEventListener("keydown", importFromShortcut);
+    return () => window.removeEventListener("keydown", importFromShortcut);
+  }, [importBook, opening]);
+
   useEffect(() => {
     if (mode !== "search") {
       return;

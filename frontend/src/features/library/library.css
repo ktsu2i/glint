@@ -341,29 +341,42 @@
 }
 
 .library-empty {
-  max-width: 520px;
+  min-height: 100%;
   display: grid;
+  place-content: center;
   justify-items: center;
-  margin: min(12vh, 120px) auto 0;
-  padding: 40px 36px;
+  padding-bottom: 64px;
+  color: var(--ambient-ink);
   text-align: center;
 }
 
-.empty-shelf-mark {
-  width: 72px;
-  height: 72px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 18px;
-  border-radius: 18px;
-  background: var(--glass-track);
-  color: var(--accent);
+.library-empty h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.library-empty h2 {
-  margin: 0 0 22px;
-  font-size: 22px;
-  font-weight: 700;
+.library-empty p {
+  margin: 0 0 24px;
+  color: var(--ambient-muted);
+  font-size: 13px;
+}
+
+.library-empty-button {
+  height: 36px;
+  gap: 10px;
+  padding: 0 8px 0 14px;
+}
+
+.library-empty-button kbd {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
 }
 
 .library-hero {
