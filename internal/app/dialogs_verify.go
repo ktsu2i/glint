@@ -36,24 +36,35 @@ func (d scriptedDialogs) chooseBookFile(ctx context.Context, title string) (stri
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if err := d.record("open-file", title); err != nil {
-		return "", err
-	}
-	return d.take("open-file")
+	return d.answer("open-file", title)
 }
 
 func (d scriptedDialogs) confirm(ctx context.Context, request confirmation) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if err := d.record("confirm", request.title); err != nil {
-		return false, err
-	}
-	answer, err := d.take("confirm")
+	answer, err := d.answer("confirm", request.title)
 	if err != nil {
 		return false, err
 	}
 	return answer == "accept", nil
+}
+
+// answer consumes the answer before recording the dialog, so once a driver
+// sees the dialog in last-dialog, it can write the answer for the next one
+// without the current dialog reading it.
+func (d scriptedDialogs) answer(kind, title string) (string, error) {
+	if d.dir == "" {
+		return "", fmt.Errorf("%s is not set", verifyDialogsEnv)
+	}
+	answer, err := d.take(kind)
+	if err != nil {
+		return "", err
+	}
+	if err := d.record(kind, title); err != nil {
+		return "", err
+	}
+	return answer, nil
 }
 
 // openURL writes the link to opened-url instead of opening it.
