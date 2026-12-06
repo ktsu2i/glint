@@ -30,7 +30,8 @@ import { useEpubReadAloud } from "./useEpubReadAloud";
 import { useEpubSettings } from "./useEpubSettings";
 import { useFoliateView, type FoliateHandlers } from "./useFoliateView";
 import { usePlaceLabels } from "./usePlaceLabels";
-import "../reader.css";
+import "../common/reader.css";
+import "./epub.css";
 
 type PendingSelection = FloatingAnchor & {
   cfi: string;

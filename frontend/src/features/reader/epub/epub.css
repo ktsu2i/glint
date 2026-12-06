@@ -1,0 +1,23 @@
+.epub-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--white);
+  transition: opacity 160ms ease;
+}
+
+.epub-stage.is-loading {
+  opacity: 0;
+}
+
+.epub-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Outranks .page-count in common/reader.css, whatever order the bundle puts them in. */
+.page-count.epub-page-count {
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
