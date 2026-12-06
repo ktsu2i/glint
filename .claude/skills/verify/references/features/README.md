@@ -29,6 +29,7 @@ For a broad regression, walk this list top to bottom. Keep new entries behavior-
 - [highlights](highlights.md): create from a selection, change color, remove, jump from the list
 - [bookmarks](bookmarks.md): save and remove a page, jump and remove from the list
 - [settings](settings.md): display theme and interface language, and translated messages
+- [mcp-server](mcp-server.md): the read-only MCP tools over the app's data, access turned off in settings, and tool errors
 
 Not written yet: read-aloud and multi-feature journeys.
 

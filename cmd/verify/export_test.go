@@ -17,6 +17,7 @@ const (
 var (
 	AppAnswers         = appAnswers
 	Build              = build
+	CallMCP            = callMCP
 	Dialog             = dialog
 	Doctor             = doctor
 	ErrNotRunning      = errNotRunning
@@ -34,6 +35,7 @@ var (
 	UserConfigDir      = userConfigDir
 	RoleSelector       = roleSelector
 	RunCLI             = runCLI
+	RunMCPTool         = runMCPTool
 	RunQuery           = runQuery
 	SendToHost         = sendToHost
 	StaleReason        = staleReason
