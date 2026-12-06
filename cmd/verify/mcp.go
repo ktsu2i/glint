@@ -55,10 +55,8 @@ func runMCPTool(ctx context.Context, p paths, tool string, arguments map[string]
 	if result.StructuredContent == nil {
 		return contentText(result.Content), nil
 	}
-	data, err := json.MarshalIndent(result.StructuredContent, "", "  ")
-	if err != nil {
-		return "", fmt.Errorf("encode the result of %s: %w", tool, err)
-	}
+	// StructuredContent was decoded from JSON, so encoding it again cannot fail.
+	data, _ := json.MarshalIndent(result.StructuredContent, "", "  ")
 	return string(data), nil
 }
 
