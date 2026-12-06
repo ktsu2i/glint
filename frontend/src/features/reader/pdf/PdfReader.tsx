@@ -34,7 +34,8 @@ import { usePdfPreviewCache } from "./usePdfPagePreview";
 import { usePdfPageRender } from "./usePdfPageRender";
 import { usePdfReadAloud } from "./usePdfReadAloud";
 import { usePdfStage } from "./usePdfStage";
-import "../reader.css";
+import "../common/reader.css";
+import "./pdf.css";
 
 const manualZoomStep = 0.1;
 
