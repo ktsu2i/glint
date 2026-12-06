@@ -46,6 +46,17 @@ func TestScriptedDialogsConfirm(t *testing.T) {
 	assert.False(t, accepted)
 }
 
+func TestScriptedDialogsConsumeTheAnswerBeforeRecordingTheDialog(t *testing.T) {
+	dir := t.TempDir()
+	dialog := app.NewScriptedDialogs(dir)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "confirm"), []byte("accept"), 0o600))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "last-dialog"), 0o700))
+
+	_, err := dialog.Confirm(t.Context(), app.Confirmation{Title: "Remove"})
+	require.ErrorContains(t, err, "record dialog:")
+	assert.NoFileExists(t, filepath.Join(dir, "confirm"), "the answer is taken before last-dialog is written")
+}
+
 func TestScriptedDialogsRequireDirectory(t *testing.T) {
 	_, err := app.NewScriptedDialogs("").ChooseBookFile(t.Context(), "Add a book")
 	assert.ErrorContains(t, err, app.VerifyDialogsEnv)
