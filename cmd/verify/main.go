@@ -47,6 +47,8 @@ Inspection and evidence
   eval <expression>           Evaluate a read-only expression in the page and print JSON
   console                     Print and clear page console messages and errors
   sql <query>                 Query the app's SQLite database read-only
+  mcp <tool> [json]           Call a tool of the built binary's MCP server (Glint mcp) on the
+                              app's data and print its result, e.g. mcp list_books
   logs                        Print the end of the app log
 
 EPUB content
@@ -128,6 +130,8 @@ func (v verifier) run(ctx context.Context, args []string) error {
 		return dialog(paths, args)
 	case "sql":
 		return query(ctx, paths, args)
+	case "mcp":
+		return callMCP(ctx, paths, args)
 	case "logs":
 		return printLogs(paths)
 	case hostCommand:

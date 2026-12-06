@@ -84,6 +84,7 @@ func TestVerifierDispatchesCommands(t *testing.T) {
 	require.NoError(t, v.Run(ctx, []string{"dialog", "last"}))
 	require.NoError(t, v.Run(ctx, []string{"stop"}))
 	assert.ErrorIs(t, v.Run(ctx, []string{"sql", "select 1"}), verify.ErrNotRunning)
+	assert.ErrorIs(t, v.Run(ctx, []string{"mcp", "list_books"}), verify.ErrNotRunning)
 	assert.ErrorIs(t, v.Run(ctx, []string{"logs"}), verify.ErrNotRunning)
 	assert.ErrorContains(t, v.Run(ctx, []string{"start", "--wrong"}), "unknown flag")
 	assert.ErrorContains(t, v.Run(ctx, []string{"wrong"}), "unknown command")
