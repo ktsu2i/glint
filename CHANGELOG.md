@@ -1,5 +1,31 @@
 # Changelog
 
+## [v0.8.1](https://github.com/ktsu2i/glint/compare/v0.8.0...v0.8.1) - 2026-12-06
+
+### Other Changes
+- docs: drop client-specific MCP setup from the README by @ktsu2i in https://github.com/ktsu2i/glint/pull/126
+- fix: shorten the MCP settings copy and say AI agents by @ktsu2i in https://github.com/ktsu2i/glint/pull/127
+- refactor: assert interface implementations at compile time by @ktsu2i in https://github.com/ktsu2i/glint/pull/129
+- chore: add hk git hooks by @ktsu2i in https://github.com/ktsu2i/glint/pull/130
+- chore: replace aqua with mise by @ktsu2i in https://github.com/ktsu2i/glint/pull/131
+- chore: migrate frontend toolchain to Vite+ by @ktsu2i in https://github.com/ktsu2i/glint/pull/133
+- fix(verify): find the database on Linux by @ktsu2i in https://github.com/ktsu2i/glint/pull/134
+- chore: add MIT license by @ktsu2i in https://github.com/ktsu2i/glint/pull/135
+- chore: remove frontend-design skill by @ktsu2i in https://github.com/ktsu2i/glint/pull/136
+- feat: bundle third-party licenses with the app by @ktsu2i in https://github.com/ktsu2i/glint/pull/137
+- docs: add contributing guide by @ktsu2i in https://github.com/ktsu2i/glint/pull/139
+- chore(deps): bump github.com/google/cel-go from 0.28.0 to 0.29.0 by @dependabot[bot] in https://github.com/ktsu2i/glint/pull/138
+- docs: add security policy by @ktsu2i in https://github.com/ktsu2i/glint/pull/140
+- chore: add issue and pull request templates by @ktsu2i in https://github.com/ktsu2i/glint/pull/141
+- chore: add create-pr skill by @ktsu2i in https://github.com/ktsu2i/glint/pull/142
+- chore: bump pnpm to 12.26.0 by @ktsu2i in https://github.com/ktsu2i/glint/pull/143
+- chore: add commit skill by @ktsu2i in https://github.com/ktsu2i/glint/pull/144
+- feat: call MCP tools on the verify instance with go tool verify mcp by @ktsu2i in https://github.com/ktsu2i/glint/pull/145
+- fix: keep Remove on the right in the Japanese remove-book alert by @ktsu2i in https://github.com/ktsu2i/glint/pull/146
+- fix: consume a scripted dialog answer before recording the dialog by @ktsu2i in https://github.com/ktsu2i/glint/pull/149
+- refactor: split reader.css into common, pdf, and epub stylesheets by @ktsu2i in https://github.com/ktsu2i/glint/pull/147
+- feat: simplify the empty library and add Command-O to add a book by @ktsu2i in https://github.com/ktsu2i/glint/pull/148
+
 ## [v0.8.0](https://github.com/ktsu2i/glint/compare/v0.7.1...v0.8.0) - 2026-11-30
 
 ### New Features
