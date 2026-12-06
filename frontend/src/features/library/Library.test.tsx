@@ -48,7 +48,7 @@ describe("Library", () => {
     const onImport = vi.fn();
     render(<Library {...defaultProps} onImport={onImport} />);
 
-    expect(screen.getByText("最初の一冊を、本棚へ。")).toBeTruthy();
+    expect(screen.getByText("まだ本がありません")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "本を選ぶ" }));
     expect(onImport).toHaveBeenCalledOnce();
   });

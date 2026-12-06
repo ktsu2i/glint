@@ -4,7 +4,7 @@ The bookshelf screen: importing books, sorting, renaming, removing, covers, and 
 
 ## Sub-features
 
-- import: choose a file from "Add Book" (also "Choose Book" when the library is empty), import it, and open it in the reader right away
+- import: choose a file from "Add Book" (also "Choose Book" when the library is empty, or ⌘O anywhere in the library), import it, and open it in the reader right away
 - recently-opened: the last opened book appears under "Recently opened"; "Continue" opens it where it was left
 - book-card: each card under "Imported books". Clicking opens the book. Shows progress such as `2 / 3 pages`
 - sort: the "Sort books: …" menu switches between Recently Opened, Date Added, Title, and Reading Progress
@@ -32,6 +32,9 @@ go tool verify sql "select count(*) from book_segments"
 
 # import cancelled: click without writing an answer. No book is added
 go tool verify click button "Add Book"
+
+# import with the keyboard shortcut (same dialog as "Add Book")
+go tool verify press Meta+o
 
 # continue reading
 go tool verify click button "Library"
