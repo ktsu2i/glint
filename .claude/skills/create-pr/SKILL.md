@@ -18,11 +18,9 @@ git log --oneline origin/main..HEAD
 git diff --stat origin/main...HEAD
 ```
 
-- If you are on `main`, create a branch first: `feat/...`, `fix/...`, `docs/...`, `chore/...`, or `refactor/...`, matching the kind of change.
+- If you are on `main`, create a branch first, following the `commit` skill (`.claude/skills/commit/SKILL.md`).
 - If the branch already has a pull request (`gh pr view --json url,state`), and it is open, update it instead of creating another (step 5). If it was merged or closed, start a new branch from `origin/main` rather than reusing it.
-- Commit uncommitted work that belongs to the change. Leave unrelated changes, and anything the user did not ask to include, out of the pull request and mention them.
-- Commit messages are English Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`), ending with the attribution lines the session gives.
-- Never commit `docs/` (local-only, gitignored), secrets, `.env` files, generated code (`frontend/bindings`), or hand edits to the version or `CHANGELOG.md` (tagpr manages releases).
+- Commit uncommitted work that belongs to the change with the `commit` skill: English Conventional Commits, only the files that belong to the change. Leave unrelated changes, and anything the user did not ask to include, out of the pull request and mention them.
 - Keep one change per pull request. If the diff mixes unrelated changes, ask the user before splitting or continuing.
 - If `main` has moved and the branch conflicts with it, rebase onto `origin/main` before pushing. Do not rewrite a branch someone else has pushed to without asking.
 
