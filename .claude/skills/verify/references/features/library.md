@@ -4,7 +4,7 @@ The bookshelf screen: importing books, sorting, renaming, removing, covers, and 
 
 ## Sub-features
 
-- import: choose a file from "Add Book" (also "Choose Book" when the library is empty, or ⌘O anywhere in the library), import it, and open it in the reader right away
+- import: choose a file from "Add Book" (the empty library shows a second "Add Book"; `click` picks the top bar one, which comes first. ⌘O also works anywhere in the library), import it, and open it in the reader right away
 - recently-opened: the last opened book appears under "Recently opened"; "Continue" opens it where it was left
 - book-card: each card under "Imported books". Clicking opens the book. Shows progress such as `2 / 3 pages`
 - sort: the "Sort books: …" menu switches between Recently Opened, Date Added, Title, and Reading Progress

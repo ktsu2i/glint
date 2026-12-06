@@ -29,7 +29,6 @@ export const ja: Record<TranslationKey, string> = {
   "library.loading": "本棚を読み込んでいます…",
   "library.emptyTitle": "まだ本がありません",
   "library.emptyBody": "PDF や EPUB を追加すると、ここに並びます。",
-  "library.chooseBook": "本を選ぶ",
   "library.importedBooks": "import済みの本",
   "library.neverOpened": "まだ開いていません",
   "library.recentlyOpened": "最近開いた本",

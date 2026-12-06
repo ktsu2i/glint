@@ -49,7 +49,7 @@ describe("Library", () => {
     render(<Library {...defaultProps} onImport={onImport} />);
 
     expect(screen.getByText("まだ本がありません")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "本を選ぶ" }));
+    fireEvent.click(screen.getByRole("button", { name: "本を追加" }));
     expect(onImport).toHaveBeenCalledOnce();
   });
 

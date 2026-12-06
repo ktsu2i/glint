@@ -7,7 +7,7 @@ test("imports a PDF, opens it, and keeps the reading position after a restart", 
   page,
 }) => {
   await glint.answerOpenFile(pdf);
-  await page.getByRole("button", { name: "Add Book", exact: true }).click();
+  await page.getByRole("button", { name: "Add Book", exact: true }).first().click();
 
   await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
   expect(await glint.lastDialog()).toEqual({
@@ -35,7 +35,7 @@ test("imports a PDF, opens it, and keeps the reading position after a restart", 
 
 test("adds nothing when the file dialog is cancelled", async ({ glint, page }) => {
   // No answer is written, so the scripted dialog is cancelled.
-  await page.getByRole("button", { name: "Add Book", exact: true }).click();
+  await page.getByRole("button", { name: "Add Book", exact: true }).first().click();
 
   await expect.poll(() => glint.lastDialog()).toMatchObject({ kind: "open-file" });
   await expect(page.locator("article")).toHaveCount(0);
@@ -44,7 +44,7 @@ test("adds nothing when the file dialog is cancelled", async ({ glint, page }) =
 
 test("removes a book only after the confirmation is accepted", async ({ glint, page }) => {
   await glint.answerOpenFile(pdf);
-  await page.getByRole("button", { name: "Add Book", exact: true }).click();
+  await page.getByRole("button", { name: "Add Book", exact: true }).first().click();
   await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
 

@@ -27,7 +27,6 @@ export const en = {
   "library.loading": "Loading your library…",
   "library.emptyTitle": "No books yet",
   "library.emptyBody": "Add a PDF or EPUB and it will show up here.",
-  "library.chooseBook": "Choose Book",
   "library.importedBooks": "Imported books",
   "library.neverOpened": "Not opened yet",
   "library.recentlyOpened": "Recently opened",

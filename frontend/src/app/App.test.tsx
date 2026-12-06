@@ -162,6 +162,15 @@ beforeEach(() => {
   settingsEvents.language = [];
 });
 
+// The top bar's button comes first; the empty library repeats it.
+function addBookButton(): HTMLElement {
+  const [button] = screen.getAllByRole("button", { name: "本を追加" });
+  if (!button) {
+    throw new Error("Add Book button not found");
+  }
+  return button;
+}
+
 describe("App", () => {
   it("resumes unfinished PDF indexing one book at a time on startup", async () => {
     const first = { id: "book-1", url: "/book/1", nextSegment: 3, total: 5 };
@@ -219,13 +228,13 @@ describe("App", () => {
       "visually-hidden",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "本を追加" }));
+    fireEvent.click(addBookButton());
     expect(screen.getByText("選択しています…")).toBeTruthy();
     resolveEmpty({ ...openedBook, id: "", url: "" });
-    await waitFor(() => expect(screen.getByRole("button", { name: "本を追加" })).toBeTruthy());
+    await waitFor(() => expect(addBookButton()).toBeTruthy());
 
     mocks.openBookFile.mockResolvedValueOnce(openedBook);
-    fireEvent.click(screen.getByRole("button", { name: "本を追加" }));
+    fireEvent.click(addBookButton());
     await waitFor(() => expect(screen.getByText("initial-3")).toBeTruthy());
 
     fireEvent.click(screen.getByRole("button", { name: "set-page" }));
@@ -260,7 +269,10 @@ describe("App", () => {
 
     act(() => resolveOpen({ ...openedBook, url: "" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "本を選ぶ" })).toHaveProperty("disabled", false),
+      expect(screen.getAllByRole("button", { name: "本を追加" })[1]).toHaveProperty(
+        "disabled",
+        false,
+      ),
     );
   });
 
@@ -388,7 +400,7 @@ describe("App", () => {
     render(<App />);
     await screen.findByText("まだ本がありません");
 
-    fireEvent.click(screen.getByRole("button", { name: "本を追加" }));
+    fireEvent.click(addBookButton());
     await waitFor(() =>
       expect(mocks.saveBookCover).toHaveBeenCalledWith("book-1", "data:image/png;base64,cover"),
     );
@@ -403,7 +415,7 @@ describe("App", () => {
     render(<App />);
     await screen.findByText("まだ本がありません");
 
-    fireEvent.click(screen.getByRole("button", { name: "本を追加" }));
+    fireEvent.click(addBookButton());
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
       expect.stringContaining(message),
@@ -415,7 +427,7 @@ describe("App", () => {
     render(<App />);
     await screen.findByText("まだ本がありません");
 
-    fireEvent.click(screen.getByRole("button", { name: "本を追加" }));
+    fireEvent.click(addBookButton());
 
     expect((await screen.findByTestId("epub-reader")).textContent).toBe("Guide.epub section-3");
     expect(mocks.generateCoverThumbnail).not.toHaveBeenCalled();

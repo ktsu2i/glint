@@ -131,7 +131,7 @@ export function Library({
             onClick={() => void onImport()}
             disabled={opening}
           >
-            {t("library.chooseBook")}
+            {t("app.addBook")}
             <kbd aria-hidden="true">⌘O</kbd>
           </button>
         </div>
