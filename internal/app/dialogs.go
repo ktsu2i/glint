@@ -64,8 +64,11 @@ func (d wailsDialogs) confirm(ctx context.Context, request confirmation) (bool, 
 	}
 	dialog.SetTitle(request.title).SetMessage(request.message)
 	// macOS lays buttons out from the last one added, so adding cancel first
-	// puts it on the left and the action on the right.
-	dialog.AddButton(request.cancel).SetAsDefault().SetAsCancel().OnClick(func() { response <- false })
+	// puts it on the left and the action on the right. Cancel answers Escape
+	// only: NSAlert moves the Return button to the right edge unless its
+	// title matches "Cancel" in the system language, which a translated
+	// label may not.
+	dialog.AddButton(request.cancel).SetAsCancel().OnClick(func() { response <- false })
 	accept := dialog.AddButton(request.accept).OnClick(func() { response <- true })
 	var destructive *application.Button
 	if request.destructive {
