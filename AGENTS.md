@@ -79,6 +79,7 @@ Run the same checks as CI for whatever you changed.
 - Work on branches named `feat/...`, `fix/...`, `docs/...`, `chore/...`, `refactor/...`. Do not commit directly to `main`.
 - Write commit messages in English using Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, etc.).
 - Write PR titles and descriptions in English. Releases are managed by tagpr, so do not edit the version or `CHANGELOG.md` by hand.
+- Open pull requests with the `create-pr` skill (`.claude/skills/create-pr/SKILL.md`): it runs the checks for what changed and follows `.github/pull_request_template.md`.
 
 ### Boundaries
 
