@@ -68,9 +68,7 @@ go tool verify click button "/^Don.t allow/"
 go tool verify sql "select value from app_settings where key = 'mcp.enabled'"   # false
 go tool verify click button "Copy the Codex setting"
 go tool verify snapshot                  # the button reads "Copied"; code blocks show the verify binary's path
-# to prove the effect, run a binary built from the same tree as `<binary> mcp` with HOME set to the
-# verify home (the database path from `info` without "/Library/Application Support/Glint/library.sqlite3")
-# and call list_books: it fails with "turned off AI agent access" until "Allow" is picked again
+go tool verify mcp list_books            # error: "… turned off AI agent access …" until "Allow" is picked again (see mcp-server.md)
 
 # the main window follows after a reload (it is a separate window in the app)
 go tool verify open "/"

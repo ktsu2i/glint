@@ -36,7 +36,7 @@ go tool verify stop
 
 - Lifecycle: `build`, `start`, `stop`, `doctor`, `info`, `restart-app`
 - Navigation and input: `open`, `reload`, `color-scheme`, `click`, `click-css`, `mouse-click`, `right-click`, `press`, `type`, `select-text`, `hover`
-- Inspection and evidence: `snapshot`, `screenshot`, `wait`, `eval`, `console`, `sql`, `logs`
+- Inspection and evidence: `snapshot`, `screenshot`, `wait`, `eval`, `console`, `sql`, `mcp`, `logs`
 - Dialogs: `dialog open-file <path>`, `dialog confirm <accept|cancel>`, `dialog last`
 - EPUB content: `--in-book` as the first argument of `click-css`, `mouse-click`, `right-click`, `hover`, `select-text`, `snapshot`, `wait`, and `eval` acts inside the frame of the current section
 

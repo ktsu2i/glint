@@ -93,6 +93,7 @@ The loop is: read names with `snapshot`, act with `click`, wait for the result w
 | `eval <expr>` | Fine DOM details: current page text, the selection, attributes | Read-only. Never call app functions in place of the user action |
 | `console` | No JS errors or warnings during the actions | Wails, PDF.js, and post-restart WebSocket warnings are expected |
 | `sql <query>` | **Persisted data is right**: rows exist, values (color, page, exactly one of `rects` and `cfi`), cascading deletes, cover and index status | Read-only |
+| `mcp <tool> [json]` | **What AI clients read**: the MCP server's answer to one tool call on the app's data, including errors such as access turned off | Runs the last built binary |
 | `logs` | Errors on the Go side: failed binding calls, parse errors | |
 
 ### Dialogs
