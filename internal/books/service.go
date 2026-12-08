@@ -40,13 +40,16 @@ type LibraryHit struct {
 	Segments     []library.SegmentSearchResult
 }
 
+// Service handles the app's book usecases. Its read-only lookups go through
+// Reader, so the app and the MCP server answer them the same way.
 type Service struct {
 	library       *library.Store
+	reader        *Reader
 	dataDirectory string
 }
 
 func New(lib *library.Store, dataDirectory string) *Service {
-	return &Service{library: lib, dataDirectory: dataDirectory}
+	return &Service{library: lib, reader: NewReader(lib), dataDirectory: dataDirectory}
 }
 
 func (s *Service) Import(ctx context.Context, filePath string) (OpenedBook, error) {
@@ -204,7 +207,7 @@ func (s *Service) finishImport(ctx context.Context, book library.Book, pkg *epub
 }
 
 func (s *Service) Get(ctx context.Context, id string) (library.Book, error) {
-	return s.library.Get(ctx, id)
+	return s.reader.Book(ctx, id)
 }
 
 func (s *Service) Rename(ctx context.Context, id, name string) (Entry, error) {
@@ -281,7 +284,7 @@ func (s *Service) SavePageLayout(ctx context.Context, bookID, layout string) err
 }
 
 func (s *Service) ListBookmarks(ctx context.Context, bookID string) ([]library.BookBookmark, error) {
-	return s.library.ListBookmarks(ctx, bookID)
+	return s.reader.Bookmarks(ctx, bookID)
 }
 
 func (s *Service) AddBookmark(ctx context.Context, bookID string, input library.NewBookmark) (library.BookBookmark, error) {
@@ -301,7 +304,7 @@ func (s *Service) RemoveBookmark(ctx context.Context, bookID string, location li
 }
 
 func (s *Service) ListHighlights(ctx context.Context, bookID string) ([]library.BookHighlight, error) {
-	return s.library.ListHighlights(ctx, bookID)
+	return s.reader.Highlights(ctx, bookID)
 }
 
 func (s *Service) AddHighlight(ctx context.Context, bookID string, input library.NewHighlight) (library.BookHighlight, error) {
@@ -364,29 +367,17 @@ func (s *Service) PendingIndexTargets(ctx context.Context) ([]IndexTarget, error
 }
 
 func (s *Service) SearchBook(ctx context.Context, bookID, query string) ([]library.SegmentSearchResult, error) {
-	return s.library.SearchBookSegments(ctx, bookID, query, 50)
+	return s.reader.SearchBook(ctx, bookID, query, 50)
 }
 
 func (s *Service) SearchLibrary(ctx context.Context, query string) ([]LibraryHit, error) {
-	hits, err := s.library.SearchLibrarySegments(ctx, query, 0, 0)
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]string, len(hits))
-	for i, hit := range hits {
-		ids[i] = hit.BookID
-	}
-	books, err := s.library.GetMany(ctx, ids)
+	hits, err := s.reader.SearchLibrary(ctx, query, 0, 0)
 	if err != nil {
 		return nil, err
 	}
 	output := make([]LibraryHit, 0, len(hits))
 	for _, hit := range hits {
-		book, ok := books[hit.BookID]
-		if !ok {
-			continue
-		}
-		entry, err := s.entry(ctx, book)
+		entry, err := s.entry(ctx, hit.Book)
 		if err != nil {
 			return nil, err
 		}
