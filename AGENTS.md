@@ -4,10 +4,9 @@ A guide for agents working on Glint. Human-facing docs (feature list, installati
 
 ## Project overview
 
-Glint is a macOS desktop app that makes PDFs and EPUBs easier to read. It is not limited to technical books. Reading, not chat, is the core. The long-term goal is book-to-repo mapping: connecting the chapter, section, or code block being read to the user's local repository, and helping them understand it with evidence from both the book and the code.
+Glint is a macOS desktop app that makes PDFs and EPUBs easier to read. It is not limited to technical books. Reading, not chat, is the core.
 
 - Implemented: PDF / EPUB readers and the library, full-text search within a book and across the library, highlights, bookmarks, read aloud, appearance and UI language settings, auto-update via Sparkle, and a read-only MCP server (`Glint mcp`). See the README for details.
-- Not implemented yet: connecting and indexing a local repository, book-to-repo mapping.
 - AI / LLM features were intentionally removed in #23, along with the chat sidebar, LLM gateway, and provider settings. Do not build chat UI or LLM integrations unless explicitly asked.
 - The MCP server lets external AI clients read the library. Glint itself never calls an LLM. Keep every MCP tool read-only: the server opens the database with `library.OpenReadOnly` and reads through `books.Reader`.
 
@@ -126,8 +125,8 @@ The Go backend is split vertically into feature packages, with the Wails boundar
 ### Dependency direction
 
 ```text
-main.go ─→ internal/app ─→ feature packages (books, settings, future repoindex / mapping) ─→ internal/library
-   │            │                                                                          └→ internal/sqlite
+main.go ─→ internal/app ─→ feature packages (books, settings) ─→ internal/library
+   │            │                                             └→ internal/sqlite
    │            └→ internal/assetserver (platform adapter)
    └→ internal/mcp ─→ internal/books (read-only Reader) ─→ internal/library
 ```
@@ -151,7 +150,7 @@ Every exported method of a bound struct is exposed to the frontend as a TypeScri
 
 ### Feature packages (usecases and domain)
 
-`internal/books`, `internal/settings`, and the future repo index and mapping packages.
+`internal/books`, `internal/settings`, and any feature package added later.
 
 - Do not depend on Wails, `internal/app`, or `internal/assetserver`.
 - Take `ctx context.Context` as the first argument. Do not store a context in a struct.
@@ -168,11 +167,11 @@ Every exported method of a bound struct is exposed to the frontend as a TypeScri
 
 - Define interfaces in the consuming package, and only when needed. Do not create an interface per repository.
 - Limit them to things you want to fake in tests (native dialogs, external processes, clocks, etc.) or implementations that need to be swappable. Examples: `dialogs` in `internal/app`, `SettingStore` in `internal/settings`.
-- If LLM providers, embedding providers, or vector stores are introduced, use them from retrieval logic through interfaces, never coupled to a concrete implementation.
+- If LLM providers, embedding providers, or vector stores are introduced, use them through interfaces, never coupled to a concrete implementation or to the UI.
 
 ### Long-running work
 
-Build long-running work such as repo indexing as follows:
+Build long-running work as follows:
 
 - The usecase takes `ctx` and stops midway when it is cancelled.
 - Start and stop it from the service's `ServiceStartup` / `ServiceShutdown` and `OnShutdown` in `main.go`, and stop it on exit.
@@ -198,7 +197,7 @@ src/main.tsx ─→ src/app ─→ src/features/* (library, reader, settings) �
 
 ### Adding a new feature
 
-For example, to add repo connection, build it in this order:
+Build a new feature in this order:
 
 1. Write the usecase, domain types, and sentinel errors in `internal/<feature>`, with tests.
 2. If persistence is needed, add a new numbered migration in `migrations/`, write queries in `internal/library/queries`, and run `go tool sqlc generate`.
@@ -214,7 +213,6 @@ For example, to add repo connection, build it in this order:
 - Store: SQLite (`glebarez/go-sqlite`, the pure Go modernc SQLite, via `database/sql`). Schema changes go in a new numbered file in `migrations/`.
 - **Migrations:** goose SQL files (`NNNNN_name.sql`, sequential, created with `goose create -s`). Each file needs `-- +goose Up` and a `-- +goose Down` that undoes it (`migrations_test.go` rolls every migration back and reapplies it). Wrap triggers and other statements containing `;` in `-- +goose StatementBegin` / `-- +goose StatementEnd`. Each migration runs in a transaction; use `-- +goose NO TRANSACTION` only when a statement cannot run in one, such as `PRAGMA foreign_keys` around a table rebuild.
 - Search: SQLite FTS5 (trigram tokenizer). To improve full-text search, stay in SQLite; do not add a separate search engine.
-- Code parsing (for repo connection): Tree-sitter.
 - **sqlc SQLite parser limits:** write FTS5 `MATCH` against a column, not the table name (`book_segments_fts.text MATCH ?`), order by the `rank` column instead of `bm25()`, and alias every table in nested subqueries.
 - **EPUB CSP:** the foliate-js iframe needs `allow-scripts` because of WebKit. Scripts inside EPUBs are therefore blocked by the production CSP (`script-src 'self'` in `frontend/vite.config.ts`) and stripped on load (`guardEpubContent` in `epubContent.ts`). Do not loosen the CSP. The dev server does not apply the CSP, so working in dev does not mean it is safe.
 
@@ -227,19 +225,14 @@ For example, to add repo connection, build it in this order:
 - `internal/app`: use fake dialogs and check DTO conversion, asset URL serving, error translation, and handling of dialog cancellation and failure.
 - Frontend: Vitest and Testing Library. Put tests next to the file under test as `*.test.ts(x)`.
 - End-to-end: Playwright (`@playwright/test`) in `frontend/e2e/*.e2e.ts`, run with `pnpm test:e2e`. `globalSetup` builds bindings, the frontend, and a `-tags 'server verify'` binary; set `GLINT_E2E_BINARY` to reuse an existing build. The `glint` fixture starts a fresh app per test on a temporary `HOME`, and offers `answerOpenFile`, `answerConfirm`, `lastDialog`, `sql`, and `restart`. Run `pnpm exec playwright install webkit` once. Add an e2e test for a user flow that must not regress; keep one-off proof in the `verify` skill.
-- Do not write tests that depend on copyrighted books or private repos. Use the committable generated PDF and EPUB (`frontend/testdata`, `pnpm fixture:pdf`, `pnpm fixture:epub`) and toy repo fixtures.
-- When implementing repo connection, focus tests on file discovery and exclusion rules, Tree-sitter symbol extraction, and fusion of retrieval results.
+- Do not write tests that depend on copyrighted books or private files. Use the committable generated PDF and EPUB (`frontend/testdata`, `pnpm fixture:pdf`, `pnpm fixture:epub`).
 
 ## Product principles
 
 - Reading first: the reader is the main screen; everything else supports reading.
-- Local first: books, indexes, reading state, and future repo indexes and mapping records are stored locally. The only network traffic is the update check.
-- Evidence first: every book-to-repo mapping result includes a book location and a repo path / symbol.
-- Explainable retrieval: show why each file or symbol was chosen.
-- LLM as a later layer: retrieval must work without an LLM. Do not couple LLM providers, embedding providers, or vector stores directly to the UI or retrieval logic.
+- Local first: books, search indexes, and reading state are stored locally. The only network traffic is the update check.
 
 ## Security / privacy
 
 - Treat book content as copyrighted material provided by the user. Do not generate long verbatim quotes.
-- When indexing a repo, exclude `.env`, private keys, credential files, dependency caches, and similar files.
 - If LLM features are reintroduced, show the user what will be sent externally, redact before sending, and store API keys in the OS credential store.
