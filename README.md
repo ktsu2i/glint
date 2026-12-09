@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <strong>A macOS app that makes PDFs and EPUBs easier to read.</strong>
+  <strong>A PDF and EPUB ebook reader for macOS.</strong>
   <br>
   Open PDFs and EPUBs, keep them on a local shelf, and search across everything you've read.
   <br>
