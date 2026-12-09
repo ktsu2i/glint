@@ -576,10 +576,13 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
 
       {activeHighlight && highlightedText && (
         <HighlightActionsToolbar
-          style={floatingStyle(activeHighlight)}
+          key={highlightedText.id}
+          anchor={activeHighlight}
           color={highlightedText.color}
+          note={highlightedText.note}
           busy={highlights.busy}
           onRecolor={(color) => void highlights.recolor(highlightedText.id, color)}
+          onSaveNote={(note) => highlights.saveNote(highlightedText.id, note)}
           onRemove={() => void deleteHighlight(highlightedText.id)}
         />
       )}
@@ -642,6 +645,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
                 active: renderedPages.includes(highlight.location.page),
                 place: t("reader.bookmarkPage", { page: highlight.location.page }),
                 text: highlight.text,
+                note: highlight.note,
                 goLabel: t("reader.goToHighlight", { page: highlight.location.page }),
                 removeLabel: t("reader.removeHighlightOnPage", { page: highlight.location.page }),
                 onGo: () => jumpToOutlinePage(highlight.location.page),

@@ -4,6 +4,7 @@ import {
   addBookmark,
   addHighlight,
   changeHighlightColor,
+  changeHighlightNote,
   listBookmarks,
   listHighlights,
   removeBookmark,
@@ -140,6 +141,21 @@ export function usePdfHighlights(book: BookFile, document: PDFDocumentProxy | nu
     }, "error.saveHighlight");
   }
 
+  async function saveNote(id: number, note: string): Promise<boolean> {
+    if (busy) {
+      return false;
+    }
+    const bookId = book.id;
+    return change(async () => {
+      const saved = await changeHighlightNote(bookId, id, note);
+      setHighlights((current) =>
+        current.map((highlight) =>
+          highlight.id === id ? { ...highlight, note: saved } : highlight,
+        ),
+      );
+    }, "error.saveHighlight");
+  }
+
   async function remove(id: number): Promise<boolean> {
     if (busy) {
       return false;
@@ -159,6 +175,7 @@ export function usePdfHighlights(book: BookFile, document: PDFDocumentProxy | nu
     error: list.error,
     saveSelection,
     recolor,
+    saveNote,
     remove,
   };
 }

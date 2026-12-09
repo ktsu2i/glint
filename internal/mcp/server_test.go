@@ -342,6 +342,8 @@ func TestHighlightsAndBookmarks(t *testing.T) {
 		Text:      "pdf passage",
 	}, time.Now())
 	require.NoError(t, err)
+	_, err = f.store.UpdateHighlightNote(t.Context(), "pdf", 1, "pdf note")
+	require.NoError(t, err)
 	_, err = f.store.SaveHighlight(t.Context(), "epub", library.NewHighlight{
 		Location:  library.EPUBHighlightLocation{Section: 2, CFI: "epubcfi(/6/4!/4/2)"},
 		PageCount: 5,
@@ -364,19 +366,21 @@ func TestHighlightsAndBookmarks(t *testing.T) {
 			Page      int    `json:"page"`
 			Color     string `json:"color"`
 			Text      string `json:"text"`
+			Note      string `json:"note"`
 			CreatedAt string `json:"created_at"`
 		} `json:"highlights"`
 	}
 	for _, tc := range []struct {
-		bookID, color, text string
-		page                int
-	}{{"pdf", "yellow", "pdf passage", 3}, {"epub", "pink", "epub passage", 2}} {
+		bookID, color, text, note string
+		page                      int
+	}{{"pdf", "yellow", "pdf passage", "pdf note", 3}, {"epub", "pink", "epub passage", "", 2}} {
 		var result highlights
 		require.Empty(t, f.call("get_highlights", map[string]any{"book_id": tc.bookID}, &result))
 		require.Len(t, result.Highlights, 1)
 		assert.Equal(t, tc.page, result.Highlights[0].Page)
 		assert.Equal(t, tc.color, result.Highlights[0].Color)
 		assert.Equal(t, tc.text, result.Highlights[0].Text)
+		assert.Equal(t, tc.note, result.Highlights[0].Note)
 		assert.NotEmpty(t, result.Highlights[0].CreatedAt)
 	}
 

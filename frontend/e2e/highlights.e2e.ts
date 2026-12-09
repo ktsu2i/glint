@@ -37,6 +37,39 @@ test("highlights PDF text, changes its color, and keeps it after a restart", asy
   expect(glint.sql("select count(*) as count from book_highlights")).toEqual([{ count: 0 }]);
 });
 
+test("writes a note on a PDF highlight and keeps it after a restart", async ({ glint, page }) => {
+  await importBook(glint, page, fixture("generated-reader.pdf"));
+  await selectText(page, pdfText(page, 1));
+  await page.getByRole("button", { name: "Highlight in yellow", exact: true }).click();
+  await mouseClick(page, page.locator(".highlight-mark.is-yellow").first());
+
+  await page.getByRole("button", { name: "Add note", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "Note", exact: true });
+  await expect(editor).toBeFocused();
+  await editor.fill("  Compare with page 2.\nRevisit later.  ");
+  await editor.press("Meta+Enter");
+
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByLabel("Note", { exact: true })).toHaveText(
+    "Compare with page 2.\nRevisit later.",
+  );
+  expect(glint.sql("select note from book_highlights")).toEqual([
+    { note: "Compare with page 2.\nRevisit later." },
+  ]);
+
+  await restartAndContinue(glint, page);
+
+  await page.getByRole("button", { name: "Open highlights", exact: true }).click();
+  await expect(page.locator(".reader-highlight-list-note")).toContainText("Compare with page 2.");
+  await mouseClick(page, page.locator(".highlight-mark.is-yellow").first());
+  await page.getByRole("button", { name: "Edit note", exact: true }).click();
+  await page.getByRole("textbox", { name: "Note", exact: true }).fill("");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(page.getByRole("button", { name: "Add note", exact: true })).toBeVisible();
+  expect(glint.sql("select note from book_highlights")).toEqual([{ note: "" }]);
+});
+
 test("highlights EPUB text by CFI and keeps it after a restart", async ({ glint, page }) => {
   await importBook(glint, page, fixture("generated-reader.epub"));
   const frame = await chapterFrame(page, "Chapter 1: Context Budgets");

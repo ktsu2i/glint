@@ -214,6 +214,14 @@ func (s *BooksService) ChangeHighlightColor(bookID string, id int64, color strin
 	return toBookHighlight(highlight), nil
 }
 
+func (s *BooksService) ChangeHighlightNote(bookID string, id int64, note string) (BookHighlight, error) {
+	highlight, err := s.books.ChangeHighlightNote(s.context(), bookID, id, note)
+	if err != nil {
+		return BookHighlight{}, s.bookError(err)
+	}
+	return toBookHighlight(highlight), nil
+}
+
 func (s *BooksService) RemoveHighlight(bookID string, id int64) error {
 	if err := s.books.RemoveHighlight(s.context(), bookID, id); err != nil {
 		return s.bookError(err)
@@ -395,6 +403,11 @@ func (s *BooksService) bookError(err error) error {
 		return s.text.error(ctx,
 			"The highlight could not be saved. Select up to 10,000 characters.",
 			"ハイライトを保存できませんでした。10,000文字以内で選択してください。",
+		)
+	case errors.Is(err, library.ErrInvalidHighlightNote):
+		return s.text.error(ctx,
+			"The note could not be saved. Write up to 10,000 characters.",
+			"メモを保存できませんでした。10,000文字以内で入力してください。",
 		)
 	case errors.Is(err, library.ErrHighlightNotFound):
 		return s.text.error(ctx,

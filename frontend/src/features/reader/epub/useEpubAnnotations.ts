@@ -4,6 +4,7 @@ import {
   addBookmark,
   addHighlight,
   changeHighlightColor,
+  changeHighlightNote,
   listBookmarks,
   listHighlights,
   removeBookmark,
@@ -106,6 +107,18 @@ export function useEpubHighlights(
     }, "error.saveHighlight");
   }
 
+  async function saveNote(id: number, note: string): Promise<boolean> {
+    if (busy) {
+      return false;
+    }
+    return change(async () => {
+      const saved = await changeHighlightNote(bookId, id, note);
+      store(
+        highlightsRef.current.map((entry) => (entry.id === id ? { ...entry, note: saved } : entry)),
+      );
+    }, "error.saveHighlight");
+  }
+
   async function remove(id: number, onRemoved: () => void) {
     const highlight = highlightsRef.current.find((entry) => entry.id === id);
     if (!view || !highlight || busy) {
@@ -126,6 +139,7 @@ export function useEpubHighlights(
     error: list.error,
     save,
     recolor,
+    saveNote,
     remove,
   };
 }

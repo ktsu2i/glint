@@ -308,8 +308,20 @@ func TestHighlightsRoundTripAsDTOs(t *testing.T) {
 	assert.Equal(t, "green", changed.Color)
 	assert.Equal(t, location, changed.Location)
 
+	noted, err := h.service.ChangeHighlightNote(book.ID, saved.ID, " a note ")
+	require.NoError(t, err)
+	assert.Equal(t, "a note", noted.Note)
+	assert.Equal(t, "green", noted.Color)
+	listed, err = h.service.ListHighlights(book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []app.BookHighlight{noted}, listed)
+	_, err = h.service.ChangeHighlightNote(book.ID, saved.ID, strings.Repeat("x", 10_001))
+	assert.EqualError(t, err, "The note could not be saved. Write up to 10,000 characters.")
+
 	require.NoError(t, h.service.RemoveHighlight(book.ID, saved.ID))
 	_, err = h.service.ChangeHighlightColor(book.ID, saved.ID, "green")
+	assert.EqualError(t, err, "The highlight no longer exists.")
+	_, err = h.service.ChangeHighlightNote(book.ID, saved.ID, "note")
 	assert.EqualError(t, err, "The highlight no longer exists.")
 	listed, err = h.service.ListHighlights(book.ID)
 	require.NoError(t, err)
@@ -320,6 +332,8 @@ func TestHighlightsRoundTripAsDTOs(t *testing.T) {
 		Location: app.HighlightLocation{PDF: &app.PDFHighlightLocation{Page: 1}}, PageCount: 5, Color: "pink", Text: "x",
 	})
 	assert.EqualError(t, err, "ハイライトを保存できませんでした。10,000文字以内で選択してください。")
+	_, err = h.service.ChangeHighlightNote(book.ID, 1, strings.Repeat("x", 10_001))
+	assert.EqualError(t, err, "メモを保存できませんでした。10,000文字以内で入力してください。")
 }
 
 func TestEPUBHighlightsRoundTripAsDTOs(t *testing.T) {

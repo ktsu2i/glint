@@ -13,6 +13,7 @@ const backend = vi.hoisted(() => ({
   addBookmark: vi.fn(),
   addHighlight: vi.fn(),
   changeHighlightColor: vi.fn(),
+  changeHighlightNote: vi.fn(),
   getReaderSettings: vi.fn(),
   saveReaderSettings: vi.fn(),
   savePageLayout: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock("../api", () => ({
   addBookmark: backend.addBookmark,
   addHighlight: backend.addHighlight,
   changeHighlightColor: backend.changeHighlightColor,
+  changeHighlightNote: backend.changeHighlightNote,
   getReaderSettings: backend.getReaderSettings,
   saveReaderSettings: backend.saveReaderSettings,
   savePageLayout: backend.savePageLayout,
@@ -194,6 +196,7 @@ describe("EpubReader", () => {
     backend.removeBookmark.mockReset().mockResolvedValue(undefined);
     backend.addHighlight.mockReset();
     backend.changeHighlightColor.mockReset();
+    backend.changeHighlightNote.mockReset();
     backend.removeHighlight.mockReset().mockResolvedValue(undefined);
     backend.searchBook.mockReset();
     backend.getReaderSettings.mockReset().mockResolvedValue({
@@ -530,6 +533,15 @@ describe("EpubReader", () => {
     fireEvent.click(await screen.findByRole("button", { name: "紫に変更" }));
     await waitFor(() => expect(view.drawn.get(saved.location.cfi)).toBe("#9664ff"));
     expect(backend.changeHighlightColor).toHaveBeenCalledWith("epub-1", 3, "purple");
+
+    backend.changeHighlightNote.mockResolvedValue("見返す");
+    fireEvent.click(screen.getByRole("button", { name: "メモを追加" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "メモ" }), {
+      target: { value: "見返す" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() => expect(screen.getByLabelText("メモ").textContent).toBe("見返す"));
+    expect(backend.changeHighlightNote).toHaveBeenCalledWith("epub-1", 3, "見返す");
 
     fireEvent.click(screen.getByRole("button", { name: "ハイライトを削除" }));
     await waitFor(() => expect(view.drawn.has(saved.location.cfi)).toBe(false));
@@ -1084,6 +1096,7 @@ function highlight({
     id,
     color,
     text: "first",
+    note: "",
     location: { kind: "epub", section, cfi },
     createdAt: "2026-11-25T00:00:00Z",
   };

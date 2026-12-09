@@ -1,4 +1,4 @@
-import { BookmarkSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { BookmarkSimpleIcon, NotePencilIcon, XIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { HighlightColor } from "../api";
 
@@ -61,7 +61,12 @@ export function BookmarkList({ loaded, error, busy, entries, emptyMessage }: Boo
   );
 }
 
-export type HighlightEntry = ListEntry & { color: HighlightColor; place: string; text: string };
+export type HighlightEntry = ListEntry & {
+  color: HighlightColor;
+  place: string;
+  text: string;
+  note: string;
+};
 
 type HighlightListProps = ListState & { entries: HighlightEntry[] };
 
@@ -89,6 +94,12 @@ export function HighlightList({ loaded, error, busy, entries }: HighlightListPro
                 >
                   <small>{entry.place}</small>
                   <span>{entry.text}</span>
+                  {entry.note && (
+                    <span className="reader-highlight-list-note">
+                      <NotePencilIcon size={12} aria-hidden="true" />
+                      <span>{entry.note}</span>
+                    </span>
+                  )}
                 </button>
                 <RemoveButton label={entry.removeLabel} busy={busy} onRemove={entry.onRemove} />
               </li>

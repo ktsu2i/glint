@@ -100,6 +100,7 @@ type BookHighlight struct {
 	ID        int64             `json:"id"`
 	Color     string            `json:"color"`
 	Text      string            `json:"text"`
+	Note      string            `json:"note"`
 	Location  HighlightLocation `json:"location"`
 	CreatedAt string            `json:"createdAt"`
 }
@@ -202,6 +203,7 @@ func toBookHighlight(highlight library.BookHighlight) BookHighlight {
 		ID:        highlight.ID,
 		Color:     highlight.Color,
 		Text:      highlight.Text,
+		Note:      highlight.Note,
 		Location:  toHighlightLocation(highlight.Location),
 		CreatedAt: highlight.CreatedAt,
 	}

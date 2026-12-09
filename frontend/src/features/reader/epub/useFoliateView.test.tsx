@@ -41,6 +41,7 @@ function highlightIn(
     id: section,
     color,
     text: "",
+    note: "",
     location: { kind: "epub", section, cfi },
     createdAt: "",
   };

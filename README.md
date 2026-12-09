@@ -34,7 +34,7 @@
 - **Local library** — Add PDFs and EPUBs and pick up where you left off.
 - **Comfortable reading** — Single pages or two-page spreads, left or right binding, zoom, and light / dark mode.
 - **Full-text search** — Search inside a book or across your whole library with `⌘F`.
-- **Highlights and bookmarks** — Highlight text in four colors and bookmark pages to come back to.
+- **Highlights and bookmarks** — Highlight text in four colors, add notes to highlights, and bookmark pages to come back to.
 - **Read aloud** — Have the page read to you, turning pages automatically.
 - **MCP server** — Let AI agents such as Claude read your library, read-only.
 - **English and Japanese UI**

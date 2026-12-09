@@ -7,6 +7,7 @@ const backend = vi.hoisted(() => ({
   addBookmark: vi.fn(),
   addHighlight: vi.fn(),
   changeHighlightColor: vi.fn(),
+  changeHighlightNote: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
   removeBookmark: vi.fn(),
@@ -27,6 +28,7 @@ function highlight(id: number, cfi: string): EpubHighlight {
     id,
     color: "yellow",
     text: `text ${id}`,
+    note: "",
     location: { kind: "epub", section: 1, cfi },
     createdAt: "",
   };
@@ -134,6 +136,25 @@ describe("useEpubHighlights", () => {
     expect(result.current.highlights.map((entry) => entry.color)).toEqual(["yellow", "pink"]);
   });
 
+  it("saves a note on only the chosen highlight", async () => {
+    backend.listHighlights.mockResolvedValue([
+      highlight(1, "epubcfi(/6/2!/4/2)"),
+      highlight(2, "epubcfi(/6/2!/4/4)"),
+    ]);
+    backend.changeHighlightNote.mockResolvedValue("revisit");
+    const { result } = renderHighlights(fakeView(), location);
+    await waitFor(() => expect(result.current.highlights).toHaveLength(2));
+
+    let saved: boolean | undefined;
+    await act(async () => {
+      saved = await result.current.saveNote(2, "revisit");
+    });
+
+    expect(saved).toBe(true);
+    expect(backend.changeHighlightNote).toHaveBeenCalledWith("book-1", 2, "revisit");
+    expect(result.current.highlights.map((entry) => entry.note)).toEqual(["", "revisit"]);
+  });
+
   it("ignores changes while another one is saving", async () => {
     backend.listHighlights.mockResolvedValue([highlight(1, "epubcfi(/6/2!/4/2)")]);
     const removing = pending<undefined>();
@@ -143,14 +164,18 @@ describe("useEpubHighlights", () => {
 
     act(() => void result.current.remove(1, vi.fn()));
     let saved: boolean | undefined;
+    let noteSaved: boolean | undefined;
     await act(async () => {
       saved = await result.current.save({ cfi: "a", text: "a", section: 1 }, "yellow");
       await result.current.recolor(1, "pink");
+      noteSaved = await result.current.saveNote(1, "note");
     });
     await act(async () => removing.resolve(undefined));
 
     expect(saved).toBe(false);
+    expect(noteSaved).toBe(false);
     expect(backend.changeHighlightColor).not.toHaveBeenCalled();
+    expect(backend.changeHighlightNote).not.toHaveBeenCalled();
   });
 });
 

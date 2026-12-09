@@ -167,6 +167,49 @@ func TestStoreChangesHighlightColor(t *testing.T) {
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
 }
 
+func TestStoreChangesHighlightNote(t *testing.T) {
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	now := time.Now()
+	first, err := store.Import(t.Context(), "book-1", "/tmp/A.pdf", "hash-1", "pdf", 10, now)
+	require.NoError(t, err)
+	second, err := store.Import(t.Context(), "book-2", "/tmp/B.pdf", "hash-2", "pdf", 10, now)
+	require.NoError(t, err)
+	saved, err := store.SaveHighlight(t.Context(), first.ID, sampleHighlight(2), now)
+	require.NoError(t, err)
+	assert.Empty(t, saved.Note, "a new highlight has no note")
+
+	updated, err := store.UpdateHighlightNote(t.Context(), first.ID, saved.ID, "  compare with chapter 3\nlater  ")
+	require.NoError(t, err)
+	saved.Note = "compare with chapter 3\nlater"
+	assert.Equal(t, saved, updated, "the note is trimmed and keeps inner line breaks")
+	highlights, err := store.ListHighlights(t.Context(), first.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []library.BookHighlight{saved}, highlights)
+
+	longest := strings.Repeat("あ", library.MaxHighlightNoteRunes)
+	updated, err = store.UpdateHighlightNote(t.Context(), first.ID, saved.ID, longest)
+	require.NoError(t, err)
+	assert.Equal(t, longest, updated.Note)
+	cleared, err := store.UpdateHighlightNote(t.Context(), first.ID, saved.ID, " \n ")
+	require.NoError(t, err)
+	assert.Empty(t, cleared.Note, "a blank note removes it")
+
+	_, err = store.UpdateHighlightNote(t.Context(), first.ID, saved.ID, longest+"あ")
+	assert.ErrorIs(t, err, library.ErrInvalidHighlightNote)
+	_, err = store.UpdateHighlightNote(t.Context(), first.ID, saved.ID, "\xff")
+	assert.ErrorIs(t, err, library.ErrInvalidHighlightNote)
+	_, err = store.UpdateHighlightNote(t.Context(), " ", saved.ID, "note")
+	assert.ErrorIs(t, err, library.ErrInvalidHighlight)
+	_, err = store.UpdateHighlightNote(t.Context(), first.ID, 0, "note")
+	assert.ErrorIs(t, err, library.ErrInvalidHighlight)
+	_, err = store.UpdateHighlightNote(t.Context(), second.ID, saved.ID, "note")
+	assert.ErrorIs(t, err, library.ErrHighlightNotFound, "a highlight is changed only through its own book")
+	_, err = store.UpdateHighlightNote(t.Context(), "missing", saved.ID, "note")
+	assert.ErrorIs(t, err, library.ErrBookNotFound)
+}
+
 func TestStorePersistsEPUBHighlightsByCFI(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
 	now := time.Date(2026, 11, 25, 9, 0, 0, 0, time.UTC)

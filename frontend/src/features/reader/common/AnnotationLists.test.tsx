@@ -38,4 +38,31 @@ describe("HighlightList", () => {
 
     expect(screen.getByText("load failed").className).toContain("is-error");
   });
+
+  it("shows a note under the highlighted text", () => {
+    const entry = {
+      color: "yellow" as const,
+      active: false,
+      place: "Page 2",
+      goLabel: "Go",
+      removeLabel: "Remove",
+      onGo: () => {},
+      onRemove: () => {},
+    };
+    renderInEnglish(
+      <HighlightList
+        loaded
+        error=""
+        busy={false}
+        entries={[
+          { ...entry, key: 1, text: "noted passage", note: "my thought" },
+          { ...entry, key: 2, text: "plain passage", note: "" },
+        ]}
+      />,
+    );
+
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]?.textContent).toContain("my thought");
+    expect(items[1]?.querySelector(".reader-highlight-list-note")).toBeNull();
+  });
 });

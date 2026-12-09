@@ -4,6 +4,7 @@ const bindings = vi.hoisted(() => ({
   addBookmark: vi.fn(),
   addHighlight: vi.fn(),
   changeHighlightColor: vi.fn(),
+  changeHighlightNote: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
   openLink: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/booksservice", (
   AddBookmark: bindings.addBookmark,
   AddHighlight: bindings.addHighlight,
   ChangeHighlightColor: bindings.changeHighlightColor,
+  ChangeHighlightNote: bindings.changeHighlightNote,
   ListBookmarks: bindings.listBookmarks,
   ListHighlights: bindings.listHighlights,
   OpenLink: bindings.openLink,
@@ -46,6 +48,7 @@ import {
   addBookmark,
   addHighlight,
   changeHighlightColor,
+  changeHighlightNote,
   getReaderSettings,
   listBookmarks,
   listHighlights,
@@ -142,6 +145,7 @@ describe("reader api", () => {
       id: 3,
       color: "green",
       text: "keep this",
+      note: "",
       location: { pdf: { page: 2, rects } },
       createdAt,
     };
@@ -149,6 +153,7 @@ describe("reader api", () => {
       id: 4,
       color: "pink",
       text: "and this",
+      note: "a thought",
       location: { epub: { section: 1, cfi: "epubcfi(/6/4!/4/2,/1:0,/1:4)" } },
       createdAt,
     };
@@ -164,7 +169,7 @@ describe("reader api", () => {
 
     await expect(listHighlights("book-1", "pdf")).resolves.toEqual([]);
     await expect(listHighlights("book-1", "pdf")).resolves.toEqual([
-      { id: 3, color: "green", text: "keep this", location: pdfLocation, createdAt },
+      { id: 3, color: "green", text: "keep this", note: "", location: pdfLocation, createdAt },
     ]);
     await expect(listHighlights("book-1", "pdf")).rejects.toThrow("Unknown highlight color: red");
     await expect(
@@ -178,11 +183,14 @@ describe("reader api", () => {
       id: 3,
       color: "green",
       text: "keep this",
+      note: "",
       location: pdfLocation,
       createdAt,
     });
     bindings.changeHighlightColor.mockResolvedValue({ ...pdfHighlight, color: "purple" });
     await expect(changeHighlightColor("book-1", 3, "purple")).resolves.toBe("purple");
+    bindings.changeHighlightNote.mockResolvedValue({ ...pdfHighlight, note: "saved note" });
+    await expect(changeHighlightNote("book-1", 3, " saved note ")).resolves.toBe("saved note");
     await removeHighlight("book-1", 3);
 
     expect(bindings.addHighlight).toHaveBeenCalledWith("book-1", {
@@ -192,6 +200,7 @@ describe("reader api", () => {
       text: "keep this",
     });
     expect(bindings.changeHighlightColor).toHaveBeenCalledWith("book-1", 3, "purple");
+    expect(bindings.changeHighlightNote).toHaveBeenCalledWith("book-1", 3, " saved note ");
     expect(bindings.removeHighlight).toHaveBeenCalledWith("book-1", 3);
   });
 

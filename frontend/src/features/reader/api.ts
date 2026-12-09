@@ -2,6 +2,7 @@ import {
   AddBookmark,
   AddHighlight,
   ChangeHighlightColor,
+  ChangeHighlightNote,
   ListBookmarks,
   ListHighlights,
   OpenLink,
@@ -61,6 +62,7 @@ export type BookHighlight<L extends HighlightLocation = HighlightLocation> = {
   id: number;
   color: HighlightColor;
   text: string;
+  note: string;
   location: L;
   createdAt: string;
 };
@@ -156,6 +158,7 @@ function toBookHighlight(dto: BookHighlightDto): BookHighlight {
     id: dto.id,
     color: toHighlightColor(dto.color),
     text: dto.text,
+    note: dto.note,
     location: toHighlightLocation(dto.location),
     createdAt: dto.createdAt,
   };
@@ -216,6 +219,14 @@ export async function changeHighlightColor(
   color: HighlightColor,
 ): Promise<HighlightColor> {
   return toHighlightColor((await ChangeHighlightColor(bookId, id, color)).color);
+}
+
+export async function changeHighlightNote(
+  bookId: string,
+  id: number,
+  note: string,
+): Promise<string> {
+  return (await ChangeHighlightNote(bookId, id, note)).note;
 }
 
 export async function removeHighlight(bookId: string, id: number): Promise<void> {
