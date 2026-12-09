@@ -1078,13 +1078,13 @@ button.page-count:disabled {
 }
 
 .reader-slider-history-dot {
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
   box-sizing: border-box;
-  border: 3px solid var(--accent);
+  border: 2px solid var(--accent);
   border-radius: 50%;
   background: var(--glass-solid);
-  box-shadow: 0 0 0 1.5px var(--glass-solid);
+  box-shadow: 0 0 0 1px var(--glass-solid);
   transition: transform 100ms ease;
 }
 
