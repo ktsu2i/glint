@@ -345,6 +345,45 @@ describe("EpubReader", () => {
     expect(view.goTo).toHaveBeenCalledWith("c1.xhtml#a");
   });
 
+  it("goes back to where a jump started and forward again", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.1, "Chapter One", { cfi: "epubcfi(/6/2!/4/2)" });
+    expect(screen.queryByRole("button", { name: /に戻る/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "目次を開く" }));
+    fireEvent.click(screen.getByRole("button", { name: "Chapter Two" }));
+    view.relocate(1, 0.6, "Chapter Two", { cfi: "epubcfi(/6/4!/4/2)" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Chapter Oneに戻る" }));
+    expect(view.goTo).toHaveBeenLastCalledWith("epubcfi(/6/2!/4/2)");
+    view.relocate(0, 0.1, "Chapter One", { cfi: "epubcfi(/6/2!/4/2)" });
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "]", metaKey: true }));
+    });
+    expect(view.goTo).toHaveBeenLastCalledWith("epubcfi(/6/4!/4/2)");
+    view.relocate(1, 0.6, "Chapter Two", { cfi: "epubcfi(/6/4!/4/2)" });
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "[", metaKey: true }));
+    });
+    expect(view.goTo).toHaveBeenLastCalledWith("epubcfi(/6/2!/4/2)");
+    view.relocate(0, 0.1, "Chapter One", { cfi: "epubcfi(/6/2!/4/2)" });
+    expect(screen.getByRole("button", { name: "Chapter Twoに進む" })).toBeTruthy();
+  });
+
+  it("records a link inside the book as a jump, named by progress outside a section", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.1, "", { cfi: "epubcfi(/6/2!/4/2)" });
+
+    act(() => {
+      view.dispatchEvent(new CustomEvent("link", { detail: { href: "c2.xhtml" } }));
+    });
+    view.relocate(1, 0.6, "Chapter Two", { cfi: "epubcfi(/6/4!/4/2)" });
+
+    expect(screen.getByRole("button", { name: "10%に戻る" })).toBeTruthy();
+  });
+
   it("searches the book and lands on the match", async () => {
     backend.searchBook.mockResolvedValue([
       {

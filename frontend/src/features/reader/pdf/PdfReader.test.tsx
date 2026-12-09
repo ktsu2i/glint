@@ -372,6 +372,46 @@ describe("PdfReader", () => {
     expect(stage.scrollLeft).toBe(0);
   });
 
+  it("goes back to where a jump started and forward again", async () => {
+    const pdfDocument = makeDocument();
+    pdfDocument.numPages = 12;
+    resolveDocument(pdfDocument);
+    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
+    const slider = screen.getByRole<HTMLInputElement>("slider", { name: "ページスライダー" });
+
+    fireEvent.click(screen.getByRole("button", { name: "ページ番号を指定" }));
+    const input = screen.getByLabelText<HTMLInputElement>("ページ番号");
+    fireEvent.change(input, { target: { value: "1" } });
+    fireEvent.submit(input);
+    fireEvent.click(screen.getByRole("button", { name: "次のページ" }));
+    expect(screen.queryByRole("button", { name: /に戻る/ })).toBeNull();
+
+    fireEvent.change(slider, { target: { value: "5" } });
+    fireEvent.change(slider, { target: { value: "8" } });
+    expect(slider.value).toBe("8");
+
+    fireEvent.click(screen.getByRole("button", { name: "2ページに戻る" }));
+    expect(slider.value).toBe("2");
+    expect(screen.queryByRole("button", { name: /に戻る/ })).toBeNull();
+
+    fireEvent.keyDown(window, { key: "]", metaKey: true });
+    expect(slider.value).toBe("8");
+    fireEvent.keyDown(window, { key: "[", metaKey: true });
+    expect(slider.value).toBe("2");
+    fireEvent.click(screen.getByRole("button", { name: "8ページに進む" }));
+    expect(slider.value).toBe("8");
+
+    vi.spyOn(slider.parentElement!, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 218, 30),
+    );
+    fireEvent.pointerDown(slider, { clientX: 209, clientY: 10 });
+    fireEvent.pointerUp(slider, { clientX: 209, clientY: 10 });
+    expect(slider.value).toBe("12");
+    expect(screen.getByRole("button", { name: "8ページに戻る" })).toBeTruthy();
+  });
+
   it("shows bookmarks on the page slider and jumps from their markers", async () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 12;

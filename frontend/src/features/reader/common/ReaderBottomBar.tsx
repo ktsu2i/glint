@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import {
+  ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ToolButton } from "../../../shared/components/ToolButton";
 import { useSliderHover } from "./useSliderHover";
@@ -24,6 +29,9 @@ export type SliderSeek = {
   renderHover: (value: number) => ReactNode;
 };
 
+/** Goes back to, or forward to, a place left by a jump; its label names the place. */
+export type HistoryButton = { label: string; onClick: () => void };
+
 type ReaderBottomBarProps = {
   left: TurnButton;
   right: TurnButton;
@@ -32,6 +40,8 @@ type ReaderBottomBarProps = {
   slider: ReactNode;
   markers: SliderMarker[];
   seek: SliderSeek;
+  back: HistoryButton | null;
+  forward: HistoryButton | null;
 };
 
 export function ReaderBottomBar({
@@ -42,6 +52,8 @@ export function ReaderBottomBar({
   slider,
   markers,
   seek,
+  back,
+  forward,
 }: ReaderBottomBarProps) {
   const { t } = useTranslation();
   const hover = useSliderHover({ min: seek.min, max: seek.max, rtl, onSeek: seek.onSeek });
@@ -105,6 +117,18 @@ export function ReaderBottomBar({
           </div>
         </div>
       </div>
+      {back && (
+        <button type="button" className="reader-history-button" onClick={back.onClick}>
+          <ArrowUUpLeftIcon size={14} weight="bold" aria-hidden="true" />
+          <span>{back.label}</span>
+        </button>
+      )}
+      {forward && (
+        <button type="button" className="reader-history-button" onClick={forward.onClick}>
+          <span>{forward.label}</span>
+          <ArrowUUpRightIcon size={14} weight="bold" aria-hidden="true" />
+        </button>
+      )}
     </footer>
   );
 }

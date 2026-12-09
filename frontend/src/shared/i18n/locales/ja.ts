@@ -199,6 +199,8 @@ export const ja: Record<TranslationKey, string> = {
   "reader.pageSlider": "ページスライダー",
   "reader.pageOfTotal": "{total}ページ中{current}ページ",
   "reader.nextPage": "次のページ",
+  "reader.backTo": "{place}に戻る",
+  "reader.forwardTo": "{place}に進む",
   "reader.view": "表示",
   "reader.layoutHeading": "ページ",
   "reader.layoutSingle": "片開き",

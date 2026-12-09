@@ -17,6 +17,7 @@ import { ReaderTopBar, useReaderPanel } from "../common/ReaderTopBar";
 import { LayoutSection, ReaderViewMenu, ScaleSection } from "../common/ReaderViewMenu";
 import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
+import { historyKey, useJumpHistory } from "../common/useJumpHistory";
 import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { useSearchShortcut } from "../common/useSearchShortcut";
@@ -87,6 +88,11 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     onLoaded: (_loaded, startPage) => setPageNumber(startPage),
   });
   const previewCache = usePdfPreviewCache();
+  const history = useJumpHistory<number>({
+    current: document ? pageNumber : null,
+    same: (a, b) => a === b,
+    go: setPageNumber,
+  });
 
   const {
     stageRef,
@@ -132,6 +138,17 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   });
 
   const numPages = document?.numPages ?? 0;
+
+  /** Moves to a page by a jump rather than a page turn, so the history can return. */
+  function jumpTo(target: number, group?: string) {
+    const next = Math.min(numPages, Math.max(1, target));
+    if (next === pageNumber) {
+      return;
+    }
+    history.record(group);
+    setPageNumber(next);
+  }
+
   const {
     value: pageInputValue,
     setValue: setPageInputValue,
@@ -140,7 +157,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     start: startEditingPage,
     finish: finishEditingPage,
     cancel: cancelEditingPage,
-  } = usePageInput(pageNumber, numPages, setPageNumber);
+  } = usePageInput(pageNumber, numPages, (page) => jumpTo(page));
 
   const layout = { bookId: book.id, pageNumber, viewMode, zoomMode, stageSize };
   const [placedLayout, setPlacedLayout] = useState(layout);
@@ -172,6 +189,16 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
       const pageCount = document.numPages;
       const step = viewMode === "spread" ? 2 : 1;
       if (handleSearchShortcut(event)) {
+        return;
+      }
+      const travel = historyKey(event);
+      if (travel) {
+        event.preventDefault();
+        if (travel === "back") {
+          history.goBack();
+        } else {
+          history.goForward();
+        }
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) {
@@ -216,6 +243,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
       setOpenPanel,
       setChromeVisible,
       handleSearchShortcut,
+      history,
     ],
   );
 
@@ -317,11 +345,6 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
       console.warn("Saving the binding direction failed", reason);
     });
   }
-
-  const jumpToOutlinePage = useCallback(
-    (target: number) => setPageNumber(Math.min(numPages, Math.max(1, target))),
-    [numPages, setPageNumber],
-  );
 
   const step = viewMode === "spread" ? 2 : 1;
   const showRightCanvas = viewMode === "spread" && pageNumber + 1 <= numPages;
@@ -611,7 +634,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
                   parentPath=""
                   depth={0}
                   activeKey={outline.activeKey}
-                  onSelect={jumpToOutlinePage}
+                  onSelect={(page) => jumpTo(page, "toc")}
                 />
               )}
             </div>
@@ -631,7 +654,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
                 label: t("reader.goToResult", { page: result.pageNumber }),
                 active: result.pageNumber === pageNumber,
               })}
-              onSelectResult={(result) => jumpToOutlinePage(result.pageNumber)}
+              onSelectResult={(result) => jumpTo(result.pageNumber, "search")}
             />
           )}
           {openPanel === "highlights" && (
@@ -648,7 +671,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
                 note: highlight.note,
                 goLabel: t("reader.goToHighlight", { page: highlight.location.page }),
                 removeLabel: t("reader.removeHighlightOnPage", { page: highlight.location.page }),
-                onGo: () => jumpToOutlinePage(highlight.location.page),
+                onGo: () => jumpTo(highlight.location.page, "highlights"),
                 onRemove: () => void deleteHighlight(highlight.id),
               }))}
             />
@@ -666,7 +689,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
                 detail: t("reader.bookmarkSaved"),
                 goLabel: t("reader.goToBookmark", { page: bookmark.location.page }),
                 removeLabel: t("reader.removePageBookmark", { page: bookmark.location.page }),
-                onGo: () => jumpToOutlinePage(bookmark.location.page),
+                onGo: () => jumpTo(bookmark.location.page, "bookmarks"),
                 onRemove: () => void bookmarks.remove(bookmark.location.page),
               }))}
             />
@@ -744,7 +767,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
             disabled={!document}
             dir={isRtlBinding ? "rtl" : "ltr"}
             style={{ "--page-progress": `${sliderProgress}%` }}
-            onChange={(event) => setPageNumber(Number(event.target.value))}
+            onChange={(event) => jumpTo(Number(event.target.value), "slider")}
           />
         }
         markers={
@@ -755,14 +778,14 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
                 current: bookmark.location.page === pageNumber,
                 label: t("reader.sliderBookmark", { page: bookmark.location.page }),
                 tooltip: t("reader.bookmarkPage", { page: bookmark.location.page }),
-                onGo: () => jumpToOutlinePage(bookmark.location.page),
+                onGo: () => jumpTo(bookmark.location.page),
               }))
             : []
         }
         seek={{
           min: 1,
           max: sliderMaximum,
-          onSeek: setPageNumber,
+          onSeek: (page) => jumpTo(page, "slider"),
           renderHover: (page) => (
             <PdfPagePreview
               document={document}
@@ -772,6 +795,26 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
             />
           ),
         }}
+        back={
+          history.back === null
+            ? null
+            : {
+                label: t("reader.backTo", {
+                  place: t("reader.bookmarkPage", { page: history.back }),
+                }),
+                onClick: history.goBack,
+              }
+        }
+        forward={
+          history.forward === null
+            ? null
+            : {
+                label: t("reader.forwardTo", {
+                  place: t("reader.bookmarkPage", { page: history.forward }),
+                }),
+                onClick: history.goForward,
+              }
+        }
       />
     </section>
   );

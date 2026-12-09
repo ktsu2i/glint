@@ -34,6 +34,8 @@ type FoliateViewOptions = {
   initialLayout: Promise<PageLayout>;
   onSettingsLoaded: (settings: ReaderSettings) => void;
   onRelocate: (location: ReaderLocation, pageRange: Range | null) => void;
+  /** A link inside the book is about to move the reader. */
+  onLink: () => void;
 };
 
 export function useFoliateView({
@@ -46,15 +48,16 @@ export function useFoliateView({
   initialLayout,
   onSettingsLoaded,
   onRelocate,
+  onLink,
 }: FoliateViewOptions) {
   const { t } = useTranslation();
   const [view, setView] = useState<View | null>(null);
   const [toc, setToc] = useState<EpubTocLine[]>([]);
   const [location, setLocation] = useState<ReaderLocation | null>(null);
   const [error, setError] = useState("");
-  const latest = useRef({ t, onSettingsLoaded, onRelocate });
+  const latest = useRef({ t, onSettingsLoaded, onRelocate, onLink });
   useEffect(() => {
-    latest.current = { t, onSettingsLoaded, onRelocate };
+    latest.current = { t, onSettingsLoaded, onRelocate, onLink };
   });
 
   useEffect(() => {
@@ -123,6 +126,8 @@ export function useFoliateView({
       foliate.addEventListener("show-annotation", ({ detail }) =>
         handlersRef.current?.handleAnnotation(detail),
       );
+      // foliate-js follows a link inside the book after this event, from where the reader is.
+      foliate.addEventListener("link", () => latest.current.onLink());
       // foliate-js would open external links in a new window; open web and email links
       // in the default app instead, and ignore the rest.
       foliate.addEventListener("external-link", (event) => {

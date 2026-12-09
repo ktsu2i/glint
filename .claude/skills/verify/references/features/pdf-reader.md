@@ -8,6 +8,7 @@ The reader that renders PDFs with PDF.js: page turns, going to a page number, th
 - go-to-page: "Go to page" in the bottom bar turns into a "Page number" field; type a number and press Enter
 - page-slider: "Page slider" picks a page. Hovering shows the page number and a preview
 - toc: "Open table of contents" opens the outline; items jump to their page
+- jump-history: a jump (table of contents, search result, bookmark or highlight list, slider marker, "Go to page", slider) shows "Back to Page N" at the end of the bottom bar; after going back it shows "Forward to Page N". ⌘[ / ⌘] do the same. Page turns are not jumps, and consecutive slider moves or results picked from one panel share one entry. The history lives only while the book is open
 - view-menu: "View" switches pages (Single page / Spread), binding (Left binding / Right binding), and zoom (Zoom out / Zoom in / Fit page)
 - page-layout: the layout is saved per book as `book_reading_states.page_layout` once switched in "View". A book never switched keeps `''` and follows the default page layout in [settings](settings.md), shared with EPUBs; changing that default resets every book to `''`
 - reading-position: the current page is saved, and the book opens there next time

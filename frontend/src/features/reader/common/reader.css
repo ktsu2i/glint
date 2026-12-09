@@ -846,6 +846,35 @@ button.page-count:disabled {
   font-weight: 400;
 }
 
+.reader-history-button {
+  max-width: 200px;
+  height: 30px;
+  margin-left: 8px;
+  padding: 0 10px;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--glass-field);
+  color: var(--glass-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reader-history-button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reader-history-button svg {
+  flex-shrink: 0;
+}
+
 .reader-page-slider {
   flex: 1;
   min-width: 0;

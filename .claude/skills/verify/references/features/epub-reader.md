@@ -10,6 +10,7 @@ Use `frontend/testdata/generated-reader.epub`. It has a cover, a nav document, a
 - page-turn: "Previous page" / "Next page" and the arrow keys; the bottom bar shows overall progress as a percentage
 - toc: "Open table of contents" lists the nav entries; picking one jumps there and closes the panel
 - slider: "Reading progress" picks a position; saved bookmarks are marked on it
+- jump-history: a jump (table of contents, search result, lists, slider, a link inside the book) shows "Back to <chapter>" at the end of the bottom bar (the percentage outside a named section); after going back it shows "Forward to <chapter>". ⌘[ / ⌘] do the same. The generated EPUB has no link between sections in its spine, so driving an in-book link needs an anchor added to the section first
 - view-menu: "View" switches "Single page" / "Spread", the text size ("Smaller text", "Larger text", "Default"), and the groups "Font" ("Original" / "Serif" / "Sans-serif"), "Line spacing", and "Margins" ("Narrow" / "Default" / "Wide")
 - page-layout: the layout is saved per book as `book_reading_states.page_layout` once switched in "View". A book never switched keeps `''` and follows the default page layout in [settings](settings.md), shared with PDFs; changing that default resets every book to `''`
 - reading-position: the CFI of the current page is saved, and the book reopens there

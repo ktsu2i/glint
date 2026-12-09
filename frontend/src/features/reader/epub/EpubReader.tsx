@@ -23,6 +23,7 @@ import {
 } from "../common/ReaderViewMenu";
 import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
+import { historyKey, useJumpHistory } from "../common/useJumpHistory";
 import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { useSearchShortcut } from "../common/useSearchShortcut";
@@ -30,7 +31,7 @@ import { EPUB_FONT_SCALE_STEP, EPUB_MAX_FONT_SCALE, EPUB_MIN_FONT_SCALE } from "
 import { isEditableTarget, isElementLike } from "../common/editableTarget";
 import { rangeAnchor } from "./epubDom";
 import { tocLabelAt } from "./sectionAt";
-import { useEpubBookmarks, useEpubHighlights } from "./useEpubAnnotations";
+import { useEpubBookmarks, useEpubHighlights, type ReaderLocation } from "./useEpubAnnotations";
 import { useEpubReadAloud } from "./useEpubReadAloud";
 import { useEpubSettings } from "./useEpubSettings";
 import { useFoliateView, type FoliateHandlers } from "./useFoliateView";
@@ -51,6 +52,11 @@ type TurnDirection = "left" | "right" | "next" | "prev";
 
 function progressPercent(bookmark: EpubBookmark): number {
   return Math.round(bookmark.location.progress * 100);
+}
+
+/** Names a place left by a jump: its section, or how far into the book it is. */
+function placeOf(place: ReaderLocation): string {
+  return place.tocLabel || `${Math.round(place.fraction * 100)}%`;
 }
 
 const wheelTurnThreshold = 60;
@@ -105,6 +111,12 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
         pageChangeCallbackRef.current(next.section, next.sectionCount, next.cfi);
       }
     },
+    onLink: () => history.record(),
+  });
+  const history = useJumpHistory<ReaderLocation>({
+    current: location,
+    same: (a, b) => a.cfi === b.cfi,
+    go: (place) => void view?.goTo(place.cfi),
   });
   const { openPanel, setOpenPanel, togglePanel } = useReaderPanel();
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
@@ -162,6 +174,16 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
       if (handleSearchShortcut(event)) {
         return;
       }
+      const travel = historyKey(event);
+      if (travel) {
+        event.preventDefault();
+        if (travel === "back") {
+          history.goBack();
+        } else {
+          history.goForward();
+        }
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) {
         return;
       }
@@ -187,6 +209,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
       toggleChrome,
       handleSearchShortcut,
       turnPage,
+      history,
     ],
   );
 
@@ -307,7 +330,19 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     };
   }, []);
 
+  /** Moves by a jump rather than a page turn, so the history can return. */
+  function jumpTo(target: string, group?: string) {
+    history.record(group);
+    void view?.goTo(target);
+  }
+
+  function jumpToFraction(fraction: number, group?: string) {
+    history.record(group);
+    void view?.goToFraction(fraction);
+  }
+
   async function openSearchResult(foliateView: View, section: number) {
+    history.record("search");
     let target: string | number = section - 1;
     foliateView.clearSearch();
     try {
@@ -499,7 +534,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                         type="button"
                         className={`reader-toc-item${line.href === location?.tocHref ? " is-active" : ""}`}
                         style={{ paddingLeft: `${10 + line.depth * 14}px` }}
-                        onClick={() => void view.goTo(line.href)}
+                        onClick={() => jumpTo(line.href, "toc")}
                       >
                         <span className="reader-toc-title">
                           {line.label || t("reader.untitled")}
@@ -524,7 +559,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                 detail: `${progressPercent(bookmark)}%`,
                 goLabel: t("reader.goToBookmarkIn", { place: placeName(bookmark) }),
                 removeLabel: t("reader.removeBookmarkIn", { place: placeName(bookmark) }),
-                onGo: () => void view.goTo(bookmark.location.cfi),
+                onGo: () => jumpTo(bookmark.location.cfi, "bookmarks"),
                 onRemove: () => void bookmarks.remove(bookmark),
               }))}
             />
@@ -543,7 +578,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                 note: highlight.note,
                 goLabel: t("reader.goToHighlightIn", { place: placeName(highlight) }),
                 removeLabel: t("reader.removeHighlightIn", { place: placeName(highlight) }),
-                onGo: () => void view.goTo(highlight.location.cfi),
+                onGo: () => jumpTo(highlight.location.cfi, "highlights"),
                 onRemove: () =>
                   void highlights.remove(highlight.id, () => setActiveHighlight(null)),
               }))}
@@ -603,7 +638,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
             disabled={!isReady}
             dir={isRtl ? "rtl" : "ltr"}
             style={{ "--page-progress": `${sliderValue / (sliderSteps / 100)}%` }}
-            onChange={(event) => void view?.goToFraction(Number(event.target.value) / sliderSteps)}
+            onChange={(event) => jumpToFraction(Number(event.target.value) / sliderSteps, "slider")}
           />
         }
         markers={
@@ -616,7 +651,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                   current: bookmarks.pageBookmarks.includes(bookmark),
                   label: t("reader.goToBookmarkIn", { place }),
                   tooltip: place,
-                  onGo: () => void view?.goTo(bookmark.location.cfi),
+                  onGo: () => jumpTo(bookmark.location.cfi),
                 };
               })
             : []
@@ -624,7 +659,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
         seek={{
           min: 0,
           max: sliderSteps,
-          onSeek: (value) => void view?.goToFraction(value / sliderSteps),
+          onSeek: (value) => jumpToFraction(value / sliderSteps, "slider"),
           renderHover: (value) => {
             const title = tocLabelAt(view, value / sliderSteps);
             return (
@@ -637,6 +672,22 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
             );
           },
         }}
+        back={
+          history.back === null
+            ? null
+            : {
+                label: t("reader.backTo", { place: placeOf(history.back) }),
+                onClick: history.goBack,
+              }
+        }
+        forward={
+          history.forward === null
+            ? null
+            : {
+                label: t("reader.forwardTo", { place: placeOf(history.forward) }),
+                onClick: history.goForward,
+              }
+        }
       />
     </section>
   );

@@ -1,11 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../../shared/i18n/i18n";
-import { ReaderBottomBar } from "./ReaderBottomBar";
+import { ReaderBottomBar, type HistoryButton } from "./ReaderBottomBar";
 
 const turn = { label: "turn", disabled: false, onClick: vi.fn() };
 
-function renderBar(onSeek: (value: number) => void) {
+type History = { back?: HistoryButton | null; forward?: HistoryButton | null };
+
+function renderBar(onSeek: (value: number) => void, { back = null, forward = null }: History = {}) {
   render(
     <I18nProvider initialLanguage="en">
       <ReaderBottomBar
@@ -16,6 +18,8 @@ function renderBar(onSeek: (value: number) => void) {
         slider={<input type="range" min={1} max={11} defaultValue={1} aria-label="slider" />}
         markers={[]}
         seek={{ min: 1, max: 11, onSeek, renderHover: (value) => `page ${value}` }}
+        back={back}
+        forward={forward}
       />
     </I18nProvider>,
   );
@@ -72,5 +76,25 @@ describe("ReaderBottomBar slider hover", () => {
     fireEvent.pointerMove(slider, { clientX: 209 });
     fireEvent.pointerLeave(slider.parentElement as HTMLElement);
     expect(screen.queryByText("page 6")).toBeNull();
+  });
+});
+
+describe("ReaderBottomBar history", () => {
+  it("offers to go back and forward only when there is somewhere to go", () => {
+    renderBar(vi.fn());
+    expect(screen.queryByRole("button", { name: /Back to/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Forward to/ })).toBeNull();
+  });
+
+  it("goes back and forward from its buttons", () => {
+    const back = { label: "Back to Page 3", onClick: vi.fn() };
+    const forward = { label: "Forward to Page 9", onClick: vi.fn() };
+    renderBar(vi.fn(), { back, forward });
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to Page 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forward to Page 9" }));
+
+    expect(back.onClick).toHaveBeenCalledTimes(1);
+    expect(forward.onClick).toHaveBeenCalledTimes(1);
   });
 });
