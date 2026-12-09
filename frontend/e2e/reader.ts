@@ -35,7 +35,7 @@ export async function bookFrame(
             .catch(() => false),
         ),
       );
-      found = frames.find((_, index) => visible[index]);
+      found = frames.find((_, index) => visible[index] === true);
       return found !== undefined;
     }, "an EPUB section frame showing the expected content")
     .toBe(true);
