@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../../shared/i18n/i18n";
-import { ReaderBottomBar } from "./ReaderBottomBar";
+import { ReaderBottomBar, type HistoryMarker } from "./ReaderBottomBar";
 
 const turn = { label: "turn", disabled: false, onClick: vi.fn() };
 
-function renderBar(onSeek: (value: number) => void) {
+function renderBar(onSeek: (value: number) => void, history: HistoryMarker | null = null) {
   render(
     <I18nProvider initialLanguage="en">
       <ReaderBottomBar
@@ -16,6 +16,7 @@ function renderBar(onSeek: (value: number) => void) {
         slider={<input type="range" min={1} max={11} defaultValue={1} aria-label="slider" />}
         markers={[]}
         seek={{ min: 1, max: 11, onSeek, renderHover: (value) => `page ${value}` }}
+        history={history}
       />
     </I18nProvider>,
   );
@@ -72,5 +73,24 @@ describe("ReaderBottomBar slider hover", () => {
     fireEvent.pointerMove(slider, { clientX: 209 });
     fireEvent.pointerLeave(slider.parentElement as HTMLElement);
     expect(screen.queryByText("page 6")).toBeNull();
+  });
+});
+
+describe("ReaderBottomBar history", () => {
+  it("marks no place when there is nowhere to go", () => {
+    renderBar(vi.fn());
+    expect(document.querySelector(".is-history")).toBeNull();
+  });
+
+  it("marks the place a jump left on the slider and goes there", () => {
+    const marker = { position: 25, label: "Back to Page 3", onGo: vi.fn() };
+    renderBar(vi.fn(), marker);
+
+    const mark = screen.getByRole("button", { name: "Back to Page 3" });
+    expect(mark.dataset.tooltip).toBe("Back to Page 3");
+    expect(mark.style.getPropertyValue("--bookmark-position")).toBe("25%");
+    fireEvent.click(mark);
+
+    expect(marker.onGo).toHaveBeenCalledTimes(1);
   });
 });

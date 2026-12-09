@@ -196,6 +196,8 @@ export const en = {
   "reader.pageSlider": "Page slider",
   "reader.pageOfTotal": "Page {current} of {total}",
   "reader.nextPage": "Next page",
+  "reader.backTo": "Back to {place}",
+  "reader.forwardTo": "Forward to {place}",
   "reader.view": "View",
   "reader.layoutHeading": "Pages",
   "reader.layoutSingle": "Single page",

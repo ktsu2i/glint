@@ -75,6 +75,7 @@ function openView({
   });
   const handlersRef = { current: handlers() };
   const onRelocate = vi.fn();
+  const onLink = vi.fn();
   const options = {
     stageRef: { current: stage },
     url: "/book/epub",
@@ -85,9 +86,10 @@ function openView({
     initialLayout: Promise.resolve<"single">("single"),
     onSettingsLoaded: vi.fn(),
     onRelocate,
+    onLink,
   };
   const hook = renderHook(() => useFoliateView(options), { wrapper });
-  return { ...hook, view, handlers: handlersRef.current, onRelocate };
+  return { ...hook, view, handlers: handlersRef.current, onRelocate, onLink };
 }
 
 beforeEach(() => {
@@ -108,6 +110,15 @@ describe("useFoliateView", () => {
     await waitFor(() => expect(result.current.view).toBe(view));
     expect(result.current.toc).toEqual([]);
     expect(view.init).toHaveBeenCalledWith({ showTextStart: true });
+  });
+
+  it("reports a link inside the book before foliate-js follows it", async () => {
+    const { result, view, onLink } = openView();
+    await waitFor(() => expect(result.current.view).toBe(view));
+
+    view.dispatchEvent(new CustomEvent("link", { detail: { href: "ch2.xhtml" } }));
+
+    expect(onLink).toHaveBeenCalledTimes(1);
   });
 
   it("fills in what a location report leaves out", async () => {
@@ -187,6 +198,7 @@ describe("useFoliateView", () => {
       initialLayout: Promise.resolve<"single">("single"),
       onSettingsLoaded: vi.fn(),
       onRelocate: vi.fn(),
+      onLink: vi.fn(),
     };
     const early = renderHook(() => useFoliateView(options), { wrapper });
     early.unmount();

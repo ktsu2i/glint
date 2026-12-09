@@ -1070,6 +1070,29 @@ button.page-count:disabled {
   white-space: nowrap;
 }
 
+/* The place a jump left: a ring on the track, apart from the bookmark ribbons above it. */
+.reader-slider-bookmark.is-history {
+  top: 6px;
+  width: 18px;
+  height: 18px;
+}
+
+.reader-slider-history-dot {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--glass-solid);
+  box-shadow: 0 0 0 1px var(--glass-solid);
+  transition: transform 100ms ease;
+}
+
+.reader-slider-bookmark.is-history:hover .reader-slider-history-dot,
+.reader-slider-bookmark.is-history:focus-visible .reader-slider-history-dot {
+  transform: scale(1.3);
+}
+
 .reader-slider-bookmark:hover .reader-slider-bookmark-dot,
 .reader-slider-bookmark:focus-visible .reader-slider-bookmark-dot,
 .reader-slider-bookmark.is-current .reader-slider-bookmark-dot {

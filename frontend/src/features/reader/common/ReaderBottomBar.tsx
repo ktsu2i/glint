@@ -24,6 +24,9 @@ export type SliderSeek = {
   renderHover: (value: number) => ReactNode;
 };
 
+/** The place a jump left, marked on the slider; its label says where it goes. */
+export type HistoryMarker = { position: number; label: string; onGo: () => void };
+
 type ReaderBottomBarProps = {
   left: TurnButton;
   right: TurnButton;
@@ -32,6 +35,7 @@ type ReaderBottomBarProps = {
   slider: ReactNode;
   markers: SliderMarker[];
   seek: SliderSeek;
+  history: HistoryMarker | null;
 };
 
 export function ReaderBottomBar({
@@ -42,6 +46,7 @@ export function ReaderBottomBar({
   slider,
   markers,
   seek,
+  history,
 }: ReaderBottomBarProps) {
   const { t } = useTranslation();
   const hover = useSliderHover({ min: seek.min, max: seek.max, rtl, onSeek: seek.onSeek });
@@ -102,6 +107,18 @@ export function ReaderBottomBar({
                 <span className="reader-slider-bookmark-dot" aria-hidden="true" />
               </button>
             ))}
+            {history && (
+              <button
+                type="button"
+                className="reader-slider-bookmark is-history"
+                style={{ "--bookmark-position": `${history.position}%` }}
+                aria-label={history.label}
+                data-tooltip={history.label}
+                onClick={history.onGo}
+              >
+                <span className="reader-slider-history-dot" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </div>
