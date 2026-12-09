@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <strong>MCP に対応した macOS 向けのミニマルな電子書籍リーダー</strong>
+  <strong>macOS 向けのミニマルな電子書籍リーダー</strong>
   <br>
   PDF と EPUB を手元の本棚に並べて読み、読んだ本をまとめて全文検索できます。
   <br>
