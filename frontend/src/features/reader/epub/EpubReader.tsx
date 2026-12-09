@@ -88,6 +88,8 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   // render, so it reads them here.
   const highlightsRef = useRef<EpubHighlight[]>([]);
   const pageRangeRef = useRef<Range | null>(null);
+  // foliate-js reports the same place again when the layout settles; only a move closes a note.
+  const placeRef = useRef("");
   const pageChangeCallbackRef = useRef(onPageChange);
   useEffect(() => {
     pageChangeCallbackRef.current = onPageChange;
@@ -110,7 +112,10 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     onRelocate: (next, pageRange) => {
       setPendingSelection(null);
       setActiveHighlight(null);
-      closeNote();
+      if (next.cfi !== placeRef.current) {
+        closeNote();
+      }
+      placeRef.current = next.cfi;
       pageRangeRef.current = pageRange;
       if (next.sectionCount > 0) {
         pageChangeCallbackRef.current(next.section, next.sectionCount, next.cfi);

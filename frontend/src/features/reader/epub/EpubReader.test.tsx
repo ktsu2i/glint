@@ -475,12 +475,15 @@ describe("EpubReader", () => {
     expect(reader.classList.contains("is-chrome-visible")).toBe(true);
   });
 
-  it("closes a note when the page turns", async () => {
+  it("keeps a note open while the page stays, and closes it when the page turns", async () => {
     const { view } = await clickNoteReference();
     await screen.findByRole("dialog");
 
-    view.relocate(0, 0.2);
+    // The same place reported again, as when the layout settles.
+    view.relocate(0, 0.1);
+    expect(screen.getByRole("dialog")).toBeTruthy();
 
+    view.relocate(0, 0.2, "Chapter One", { cfi: "epubcfi(/6/2!/4/40)" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
