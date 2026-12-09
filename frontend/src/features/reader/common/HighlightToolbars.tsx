@@ -140,7 +140,7 @@ export function HighlightActionsToolbar({
         />
       ) : (
         note && (
-          <p className="reader-highlight-note glass glass-strong" aria-label={t("reader.note")}>
+          <p className="reader-highlight-note" aria-label={t("reader.note")}>
             {note}
           </p>
         )
@@ -164,7 +164,7 @@ function HighlightNoteEditor({
   const [draft, setDraft] = useState(note);
   return (
     <form
-      className="reader-highlight-note glass glass-strong"
+      className="reader-highlight-note"
       onSubmit={(event) => {
         event.preventDefault();
         void onSave(draft);
