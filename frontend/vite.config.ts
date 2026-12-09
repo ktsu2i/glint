@@ -597,6 +597,8 @@ export default defineConfig({
     },
   },
   server: {
+    // Wails proxies to 127.0.0.1; "localhost" can resolve to ::1 alone.
+    host: "127.0.0.1",
     strictPort: true,
   },
 });
