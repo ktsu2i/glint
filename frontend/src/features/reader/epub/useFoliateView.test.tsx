@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const foliate = vi.hoisted(() => ({ createFoliateView: vi.fn() }));
 vi.mock("./foliate", () => foliate);
 vi.mock("./useEpubSettings", () => ({
-  loadReaderSettings: async () => ({ epubFontScale: 100 }),
+  loadReaderSettings: async () => ({
+    epubFontScale: 100,
+    epubFont: "original",
+    epubLineHeight: "normal",
+    epubMargin: "normal",
+  }),
 }));
 
 import { I18nProvider } from "../../../shared/i18n/i18n";

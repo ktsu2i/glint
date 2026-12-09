@@ -8,5 +8,8 @@ const (
 	MainWindowSettingKey           = mainWindowSettingKey
 	MCPEnabledSettingKey           = mcpEnabledSettingKey
 	ReaderEPUBFontScaleSettingKey  = readerEPUBFontScaleSettingKey
+	ReaderEPUBFontSettingKey       = readerEPUBFontSettingKey
+	ReaderEPUBLineHeightSettingKey = readerEPUBLineHeightSettingKey
+	ReaderEPUBMarginSettingKey     = readerEPUBMarginSettingKey
 	ReaderBarsShowOnOpenSettingKey = readerBarsShowOnOpenSettingKey
 )

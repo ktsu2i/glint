@@ -14,9 +14,14 @@ type memorySettingStore struct {
 	values           map[string]string
 	pageLayoutResets int
 	err              error
+	// readErrs fails reading only the keys it holds.
+	readErrs map[string]error
 }
 
 func (store *memorySettingStore) Setting(_ context.Context, key string) (string, error) {
+	if err := store.readErrs[key]; err != nil {
+		return "", err
+	}
 	return store.values[key], store.err
 }
 
@@ -60,7 +65,12 @@ func TestSettingsPropagateStoreErrors(t *testing.T) {
 	assert.ErrorIs(t, err, store.err)
 	_, err = manager.GetReader(ctx)
 	assert.ErrorIs(t, err, store.err)
-	_, err = manager.SaveReader(ctx, settings.ReaderSettings{EPUBFontScale: settings.DefaultEPUBFontScale})
+	_, err = manager.SaveReader(ctx, settings.ReaderSettings{
+		EPUBFontScale:  settings.DefaultEPUBFontScale,
+		EPUBFont:       settings.EPUBFontOriginal,
+		EPUBLineHeight: settings.EPUBSpacingNormal,
+		EPUBMargin:     settings.EPUBSpacingNormal,
+	})
 	assert.ErrorIs(t, err, store.err)
 	_, found, err := manager.GetMainWindowState(ctx)
 	assert.ErrorIs(t, err, store.err)

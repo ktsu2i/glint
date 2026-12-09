@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  defaultReaderSettings,
+  epubGap,
   epubStyles,
   flattenToc,
   guardEpubContent,
@@ -97,14 +99,44 @@ describe("guardEpubContent", () => {
 
 describe("epubStyles", () => {
   it("sets the text size and keeps code on the page", () => {
-    const css = epubStyles(120, "light");
+    const css = epubStyles({ ...defaultReaderSettings, epubFontScale: 120 }, "light");
     expect(css).toContain("font-size: 120% !important");
     expect(css).toContain("white-space: pre-wrap");
     expect(css).not.toContain("color-scheme: dark");
   });
 
   it("uses the reader's colors in the dark theme", () => {
-    expect(epubStyles(100, "dark")).toContain("color-scheme: dark");
+    expect(epubStyles(defaultReaderSettings, "dark")).toContain("color-scheme: dark");
+  });
+
+  it("keeps the book's fonts and lets its line height win by default", () => {
+    const css = epubStyles(defaultReaderSettings, "light");
+    expect(css).not.toContain("font-family");
+    expect(css).toContain("p, li, blockquote, dd { line-height: 1.7; }");
+  });
+
+  it.each([
+    ["serif", "Hiragino Mincho ProN"],
+    ["sans", "Hiragino Sans"],
+  ] as const)("sets the %s font on everything but code", (epubFont, family) => {
+    const css = epubStyles({ ...defaultReaderSettings, epubFont }, "light");
+    expect(css).toContain(family);
+    expect(css).toContain(":not(pre, code, kbd, samp, pre *, code *)");
+  });
+
+  it.each([
+    ["narrow", "1.45"],
+    ["wide", "2.1"],
+  ] as const)("overrides the book's line height when it is %s", (epubLineHeight, value) => {
+    expect(epubStyles({ ...defaultReaderSettings, epubLineHeight }, "light")).toContain(
+      `line-height: ${value} !important`,
+    );
+  });
+});
+
+describe("epubGap", () => {
+  it("widens the space beside the text from narrow to wide", () => {
+    expect([epubGap("narrow"), epubGap("normal"), epubGap("wide")]).toEqual(["3%", "6%", "11%"]);
   });
 });
 

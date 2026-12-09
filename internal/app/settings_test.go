@@ -64,17 +64,23 @@ func TestSettingsServiceRoundTripsReaderSettings(t *testing.T) {
 
 	reader, err := service.GetReaderSettings()
 	require.NoError(t, err)
-	assert.Equal(t, app.ReaderSettings{EPUBFontScale: 100}, reader)
+	assert.Equal(t, app.ReaderSettings{
+		EPUBFontScale: 100, EPUBFont: "original", EPUBLineHeight: "normal", EPUBMargin: "normal",
+	}, reader)
 
-	saved, err := service.SaveReaderSettings(app.ReaderSettings{EPUBFontScale: 130})
+	request := app.ReaderSettings{
+		EPUBFontScale: 130, EPUBFont: "sans", EPUBLineHeight: "narrow", EPUBMargin: "wide",
+	}
+	saved, err := service.SaveReaderSettings(request)
 	require.NoError(t, err)
-	assert.Equal(t, app.ReaderSettings{EPUBFontScale: 130}, saved)
+	assert.Equal(t, request, saved)
 	reader, err = service.GetReaderSettings()
 	require.NoError(t, err)
 	assert.Equal(t, saved, reader)
 
-	_, err = service.SaveReaderSettings(app.ReaderSettings{EPUBFontScale: 999})
-	assert.EqualError(t, err, "The text size is invalid.")
+	request.EPUBFontScale = 999
+	_, err = service.SaveReaderSettings(request)
+	assert.EqualError(t, err, "The text settings are invalid.")
 }
 
 func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
@@ -176,7 +182,12 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 			return err
 		}},
 		{"get reader", func() error { _, err := service.GetReaderSettings(); return err }},
-		{"save reader", func() error { _, err := service.SaveReaderSettings(app.ReaderSettings{EPUBFontScale: 100}); return err }},
+		{"save reader", func() error {
+			_, err := service.SaveReaderSettings(app.ReaderSettings{
+				EPUBFontScale: 100, EPUBFont: "original", EPUBLineHeight: "normal", EPUBMargin: "normal",
+			})
+			return err
+		}},
 		{"get reader bars", func() error { _, err := service.GetReaderBarsSettings(); return err }},
 		{"save reader bars", func() error {
 			_, err := service.SaveReaderBarsSettings(app.ReaderBarsSettings{ShowOnOpen: false})

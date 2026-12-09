@@ -21,9 +21,19 @@ describe("useEpubSettings", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { result } = renderHook(() => useEpubSettings(null, "single"));
 
-    act(() => result.current.changeFontScale(120));
+    act(() => result.current.change({ epubFontScale: 120 }));
 
-    expect(result.current.fontScale).toBe(120);
+    expect(result.current.settings.epubFontScale).toBe(120);
     await waitFor(() => expect(warn).toHaveBeenCalled());
+  });
+
+  it("keeps the text size within its range", () => {
+    backend.saveReaderSettings.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useEpubSettings(null, "single"));
+
+    act(() => result.current.change({ epubFontScale: 999 }));
+    expect(result.current.settings.epubFontScale).toBe(200);
+    act(() => result.current.change({ epubFontScale: 1 }));
+    expect(result.current.settings.epubFontScale).toBe(80);
   });
 });
