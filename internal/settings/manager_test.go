@@ -14,9 +14,14 @@ type memorySettingStore struct {
 	values           map[string]string
 	pageLayoutResets int
 	err              error
+	// readErrs fails reading only the keys it holds.
+	readErrs map[string]error
 }
 
 func (store *memorySettingStore) Setting(_ context.Context, key string) (string, error) {
+	if err := store.readErrs[key]; err != nil {
+		return "", err
+	}
 	return store.values[key], store.err
 }
 

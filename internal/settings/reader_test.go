@@ -1,6 +1,7 @@
 package settings_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -88,5 +89,21 @@ func TestReaderSettingsRejectInvalidSavedChoices(t *testing.T) {
 		_, err := manager.GetReader(t.Context())
 
 		assert.ErrorContains(t, err, key)
+	}
+}
+
+func TestReaderSettingsPropagateReadErrorsOfEachChoice(t *testing.T) {
+	for _, key := range []string{
+		settings.ReaderEPUBFontSettingKey,
+		settings.ReaderEPUBLineHeightSettingKey,
+		settings.ReaderEPUBMarginSettingKey,
+	} {
+		manager, store := newTestManager()
+		failure := errors.New("settings storage unavailable")
+		store.readErrs = map[string]error{key: failure}
+
+		_, err := manager.GetReader(t.Context())
+
+		assert.ErrorIs(t, err, failure, key)
 	}
 }
