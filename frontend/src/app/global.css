@@ -42,6 +42,7 @@
   --ambient-muted: #3d4b4e;
   --glass-background: rgb(255 255 255 / 56%);
   --glass-background-strong: rgb(255 255 255 / 72%);
+  --glass-solid: #ffffff;
   --glass-edge: rgb(255 255 255 / 70%);
   --glass-outline: rgb(0 0 0 / 4%);
   --glass-shadow: 0 10px 30px rgb(30 40 45 / 14%);
@@ -96,6 +97,7 @@
   --ambient-muted: #a7b1af;
   --glass-background: rgb(34 39 42 / 62%);
   --glass-background-strong: rgb(34 39 42 / 80%);
+  --glass-solid: #262c2f;
   --glass-edge: rgb(255 255 255 / 8%);
   --glass-outline: rgb(0 0 0 / 20%);
   --glass-shadow: 0 10px 30px rgb(0 0 0 / 45%);

@@ -80,7 +80,10 @@ export function HighlightActionsToolbar({
   // Above the highlight the note sits on top, so the toolbar stays next to the text.
   const above = "transform" in style;
   return (
-    <div className={`reader-highlight-actions${above ? " is-above" : ""}`} style={style}>
+    <div
+      className={`reader-highlight-actions is-${current}${above ? " is-above" : ""}`}
+      style={style}
+    >
       <div
         className="reader-highlight-toolbar glass glass-strong"
         role="toolbar"
