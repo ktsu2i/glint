@@ -62,7 +62,24 @@ local linters = new Mapping<String, Step> {
     ["shellcheck"] = Builtins.shellcheck
 }
 
+// Run the full test suites before a push rather than on every commit. CI
+// fails below 100% coverage, so catch that before a pull request is opened.
+local coverage = new Mapping<String, Step> {
+    ["go_coverage"] {
+        glob = List("**/*.go", "go.mod", "go.sum", "migrations/*.sql")
+        check = "scripts/check-go-coverage.sh"
+    }
+    ["frontend_coverage"] {
+        dir = "frontend"
+        glob = List("src/**", "vite.config.ts", "package.json", "pnpm-lock.yaml")
+        check = "pnpm test:coverage"
+    }
+}
+
 hooks {
+    ["pre-push"] {
+        steps = coverage
+    }
     ["pre-commit"] {
         fix = true
         stash = "git"
