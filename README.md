@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <strong>A minimal ebook reader for macOS.</strong>
+  <strong>A minimal ebook reader for macOS with MCP support.</strong>
   <br>
   Open PDFs and EPUBs, keep them on a local shelf, and search across everything you've read.
   <br>
