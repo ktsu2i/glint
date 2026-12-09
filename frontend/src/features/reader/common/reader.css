@@ -724,7 +724,7 @@
   padding: 10px 12px;
   overflow-y: auto;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--highlight-color) 70%, #ffffff);
+  background: color-mix(in srgb, var(--highlight-color) 40%, #ffffff);
   color: var(--glass-ink);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 12%),
