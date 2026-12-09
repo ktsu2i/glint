@@ -718,10 +718,12 @@
   --glass-field: rgb(255 255 255 / 55%);
   --ambient-base: #ffffff;
   box-sizing: border-box;
-  width: 280px;
-  max-height: 200px;
+  /* Nearly square, like a sticky note; a long note grows taller and then scrolls. */
+  width: 220px;
+  min-height: 180px;
+  max-height: 280px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 12px 14px;
   overflow-y: auto;
   border-radius: 4px;
   background: color-mix(in srgb, var(--highlight-color) 40%, #ffffff);
@@ -738,6 +740,7 @@
 form.reader-highlight-note {
   max-height: none;
   display: grid;
+  grid-template-rows: 1fr auto;
   gap: 8px;
   padding: 8px;
   overflow: visible;
@@ -746,7 +749,7 @@ form.reader-highlight-note {
 .reader-highlight-note textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 84px;
+  min-height: 112px;
   padding: 8px 10px;
   border: 0;
   border-radius: 3px;
