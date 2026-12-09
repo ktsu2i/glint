@@ -1,10 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import {
-  ArrowUUpLeftIcon,
-  ArrowUUpRightIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-} from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ToolButton } from "../../../shared/components/ToolButton";
 import { useSliderHover } from "./useSliderHover";
@@ -29,8 +24,8 @@ export type SliderSeek = {
   renderHover: (value: number) => ReactNode;
 };
 
-/** Goes back to, or forward to, a place left by a jump; its label names the place. */
-export type HistoryButton = { label: string; onClick: () => void };
+/** The place a jump left, marked on the slider; its label says where it goes. */
+export type HistoryMarker = { position: number; label: string; onGo: () => void };
 
 type ReaderBottomBarProps = {
   left: TurnButton;
@@ -40,8 +35,7 @@ type ReaderBottomBarProps = {
   slider: ReactNode;
   markers: SliderMarker[];
   seek: SliderSeek;
-  back: HistoryButton | null;
-  forward: HistoryButton | null;
+  history: HistoryMarker | null;
 };
 
 export function ReaderBottomBar({
@@ -52,8 +46,7 @@ export function ReaderBottomBar({
   slider,
   markers,
   seek,
-  back,
-  forward,
+  history,
 }: ReaderBottomBarProps) {
   const { t } = useTranslation();
   const hover = useSliderHover({ min: seek.min, max: seek.max, rtl, onSeek: seek.onSeek });
@@ -114,21 +107,21 @@ export function ReaderBottomBar({
                 <span className="reader-slider-bookmark-dot" aria-hidden="true" />
               </button>
             ))}
+            {history && (
+              <button
+                type="button"
+                className="reader-slider-bookmark is-history"
+                style={{ "--bookmark-position": `${history.position}%` }}
+                aria-label={history.label}
+                data-tooltip={history.label}
+                onClick={history.onGo}
+              >
+                <span className="reader-slider-history-dot" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </div>
-      {back && (
-        <button type="button" className="reader-history-button" onClick={back.onClick}>
-          <ArrowUUpLeftIcon size={14} weight="bold" aria-hidden="true" />
-          <span>{back.label}</span>
-        </button>
-      )}
-      {forward && (
-        <button type="button" className="reader-history-button" onClick={forward.onClick}>
-          <span>{forward.label}</span>
-          <ArrowUUpRightIcon size={14} weight="bold" aria-hidden="true" />
-        </button>
-      )}
     </footer>
   );
 }

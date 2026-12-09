@@ -1,13 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../../shared/i18n/i18n";
-import { ReaderBottomBar, type HistoryButton } from "./ReaderBottomBar";
+import { ReaderBottomBar, type HistoryMarker } from "./ReaderBottomBar";
 
 const turn = { label: "turn", disabled: false, onClick: vi.fn() };
 
-type History = { back?: HistoryButton | null; forward?: HistoryButton | null };
-
-function renderBar(onSeek: (value: number) => void, { back = null, forward = null }: History = {}) {
+function renderBar(onSeek: (value: number) => void, history: HistoryMarker | null = null) {
   render(
     <I18nProvider initialLanguage="en">
       <ReaderBottomBar
@@ -18,8 +16,7 @@ function renderBar(onSeek: (value: number) => void, { back = null, forward = nul
         slider={<input type="range" min={1} max={11} defaultValue={1} aria-label="slider" />}
         markers={[]}
         seek={{ min: 1, max: 11, onSeek, renderHover: (value) => `page ${value}` }}
-        back={back}
-        forward={forward}
+        history={history}
       />
     </I18nProvider>,
   );
@@ -80,21 +77,20 @@ describe("ReaderBottomBar slider hover", () => {
 });
 
 describe("ReaderBottomBar history", () => {
-  it("offers to go back and forward only when there is somewhere to go", () => {
+  it("marks no place when there is nowhere to go", () => {
     renderBar(vi.fn());
-    expect(screen.queryByRole("button", { name: /Back to/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Forward to/ })).toBeNull();
+    expect(document.querySelector(".is-history")).toBeNull();
   });
 
-  it("goes back and forward from its buttons", () => {
-    const back = { label: "Back to Page 3", onClick: vi.fn() };
-    const forward = { label: "Forward to Page 9", onClick: vi.fn() };
-    renderBar(vi.fn(), { back, forward });
+  it("marks the place a jump left on the slider and goes there", () => {
+    const marker = { position: 25, label: "Back to Page 3", onGo: vi.fn() };
+    renderBar(vi.fn(), marker);
 
-    fireEvent.click(screen.getByRole("button", { name: "Back to Page 3" }));
-    fireEvent.click(screen.getByRole("button", { name: "Forward to Page 9" }));
+    const mark = screen.getByRole("button", { name: "Back to Page 3" });
+    expect(mark.dataset.tooltip).toBe("Back to Page 3");
+    expect(mark.style.getPropertyValue("--bookmark-position")).toBe("25%");
+    fireEvent.click(mark);
 
-    expect(back.onClick).toHaveBeenCalledTimes(1);
-    expect(forward.onClick).toHaveBeenCalledTimes(1);
+    expect(marker.onGo).toHaveBeenCalledTimes(1);
   });
 });

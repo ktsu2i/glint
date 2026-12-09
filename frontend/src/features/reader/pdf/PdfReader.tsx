@@ -363,6 +363,20 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   const turnForward = () => setPageNumber((current) => Math.min(numPages, current + step));
   const turnBack = () => setPageNumber((current) => Math.max(1, current - step));
   const { pageBookmarks } = bookmarks;
+  const sliderPosition = (page: number) => (numPages > 1 ? ((page - 1) / (numPages - 1)) * 100 : 0);
+  // One mark: where going back leads, or after going back, where going forward leads.
+  const historyPlace = history.back ?? history.forward;
+  const goingBack = history.back !== null;
+  const historyMarker =
+    historyPlace === null
+      ? null
+      : {
+          position: sliderPosition(historyPlace),
+          label: t(goingBack ? "reader.backTo" : "reader.forwardTo", {
+            place: t("reader.bookmarkPage", { page: historyPlace }),
+          }),
+          onGo: goingBack ? history.goBack : history.goForward,
+        };
   const { pageHighlights } = highlights;
   const highlightedText = activeHighlight
     ? highlights.highlights.find((highlight) => highlight.id === activeHighlight.id)
@@ -774,7 +788,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
           document
             ? pageBookmarks.map((bookmark) => ({
                 key: bookmark.location.page,
-                position: numPages > 1 ? ((bookmark.location.page - 1) / (numPages - 1)) * 100 : 0,
+                position: sliderPosition(bookmark.location.page),
                 current: bookmark.location.page === pageNumber,
                 label: t("reader.sliderBookmark", { page: bookmark.location.page }),
                 tooltip: t("reader.bookmarkPage", { page: bookmark.location.page }),
@@ -795,26 +809,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
             />
           ),
         }}
-        back={
-          history.back === null
-            ? null
-            : {
-                label: t("reader.backTo", {
-                  place: t("reader.bookmarkPage", { page: history.back }),
-                }),
-                onClick: history.goBack,
-              }
-        }
-        forward={
-          history.forward === null
-            ? null
-            : {
-                label: t("reader.forwardTo", {
-                  place: t("reader.bookmarkPage", { page: history.forward }),
-                }),
-                onClick: history.goForward,
-              }
-        }
+        history={historyMarker}
       />
     </section>
   );

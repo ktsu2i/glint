@@ -379,6 +379,19 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     : undefined;
   const isRtl = view?.book?.dir === "rtl";
   const sectionLabel = location?.tocLabel ?? "";
+  // One mark: where going back leads, or after going back, where going forward leads.
+  const historyPlace = history.back ?? history.forward;
+  const goingBack = history.back !== null;
+  const historyMarker =
+    historyPlace === null
+      ? null
+      : {
+          position: historyPlace.fraction * 100,
+          label: t(goingBack ? "reader.backTo" : "reader.forwardTo", {
+            place: placeOf(historyPlace),
+          }),
+          onGo: goingBack ? history.goBack : history.goForward,
+        };
 
   return (
     <section
@@ -672,22 +685,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
             );
           },
         }}
-        back={
-          history.back === null
-            ? null
-            : {
-                label: t("reader.backTo", { place: placeOf(history.back) }),
-                onClick: history.goBack,
-              }
-        }
-        forward={
-          history.forward === null
-            ? null
-            : {
-                label: t("reader.forwardTo", { place: placeOf(history.forward) }),
-                onClick: history.goForward,
-              }
-        }
+        history={historyMarker}
       />
     </section>
   );
