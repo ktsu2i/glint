@@ -6,6 +6,9 @@ export default defineConfig({
   testMatch: "**/*.e2e.ts",
   globalSetup: "./e2e/globalSetup.ts",
   fullyParallel: true,
+  // The default (half the cores) gives 2 workers on CI runners. Tests mostly wait on app
+  // restarts and async saves rather than the CPU, so more workers still shorten the run.
+  ...(process.env["CI"] === undefined ? {} : { workers: 4 }),
   forbidOnly: process.env["CI"] !== undefined,
   retries: 0,
   // On GitHub Actions, failures are also annotated on the pull request.
