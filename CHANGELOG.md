@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.9.0](https://github.com/ktsu2i/glint/compare/v0.8.1...v0.9.0) - 2026-12-09
+
+### New Features
+- feat: let EPUB readers choose the font, line spacing, and margins by @ktsu2i in https://github.com/ktsu2i/glint/pull/153
+- feat: add notes to highlights by @ktsu2i in https://github.com/ktsu2i/glint/pull/159
+- feat: go back and forward after a jump in the reader by @ktsu2i in https://github.com/ktsu2i/glint/pull/162
+- feat: preview links to notes and other pages without leaving the page by @ktsu2i in https://github.com/ktsu2i/glint/pull/163
+### Other Changes
+- docs: drop repo connection and book-to-repo mapping from AGENTS.md by @ktsu2i in https://github.com/ktsu2i/glint/pull/150
+- refactor: route book service reads through the reader by @ktsu2i in https://github.com/ktsu2i/glint/pull/151
+- fix: serve the dev frontend on 127.0.0.1 so Wails can reach it by @ktsu2i in https://github.com/ktsu2i/glint/pull/154
+- chore: check coverage in a pre-push hook by @ktsu2i in https://github.com/ktsu2i/glint/pull/155
+- chore: type-check e2e and config files with node types in per-file lint by @ktsu2i in https://github.com/ktsu2i/glint/pull/157
+- docs: describe Glint as a minimal ebook reader in the README by @ktsu2i in https://github.com/ktsu2i/glint/pull/158
+- chore: make the Go coverage script executable by @ktsu2i in https://github.com/ktsu2i/glint/pull/160
+- fix: keep PDF highlights within the text when the UI is in Japanese by @ktsu2i in https://github.com/ktsu2i/glint/pull/161
+
 ## [v0.8.1](https://github.com/ktsu2i/glint/compare/v0.8.0...v0.8.1) - 2026-12-06
 
 ### Other Changes
