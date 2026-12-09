@@ -1,4 +1,11 @@
-import { act, fireEvent, render as renderBase, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render as renderBase,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -58,7 +65,11 @@ import type { EpubBookmark, EpubBookmarkLocation, EpubHighlight, HighlightColor 
 import type { BookFile } from "../../../shared/api/books";
 
 class FakeView extends HTMLElement {
-  renderer = Object.assign(document.createElement("div"), { setStyles: vi.fn(), atEnd: false });
+  renderer = Object.assign(document.createElement("div"), {
+    setStyles: vi.fn(),
+    render: vi.fn(),
+    atEnd: false,
+  });
   book = {
     dir: "ltr",
     sections: [{}, {}, {}],
@@ -162,6 +173,12 @@ async function openReader(initialSection = 1, onPageChange = vi.fn(), book = mak
   return { view, onPageChange };
 }
 
+function chooseOption(group: string, option: string) {
+  fireEvent.click(
+    within(screen.getByRole("group", { name: group })).getByRole("button", { name: option }),
+  );
+}
+
 describe("EpubReader", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -179,7 +196,12 @@ describe("EpubReader", () => {
     backend.changeHighlightColor.mockReset();
     backend.removeHighlight.mockReset().mockResolvedValue(undefined);
     backend.searchBook.mockReset();
-    backend.getReaderSettings.mockReset().mockResolvedValue({ epubFontScale: 100 });
+    backend.getReaderSettings.mockReset().mockResolvedValue({
+      epubFontScale: 100,
+      epubFont: "original",
+      epubLineHeight: "normal",
+      epubMargin: "normal",
+    });
     backend.getPageLayoutSettings.mockReset().mockResolvedValue({ defaultLayout: "spread" });
     backend.getReaderBarsSettings.mockReset().mockResolvedValue({ showOnOpen: true });
     backend.savePageLayout.mockReset().mockResolvedValue(undefined);
@@ -353,18 +375,59 @@ describe("EpubReader", () => {
     expect(view.renderer.setStyles).toHaveBeenLastCalledWith(
       expect.stringContaining("font-size: 110%"),
     );
-    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({ epubFontScale: 110 });
+    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({
+      epubFontScale: 110,
+      epubFont: "original",
+      epubLineHeight: "normal",
+      epubMargin: "normal",
+    });
   });
 
-  it("opens with the saved text size and the default layout", async () => {
-    backend.getReaderSettings.mockResolvedValue({ epubFontScale: 130 });
+  it("changes the font, line spacing, and margins and keeps them", async () => {
+    const { view } = await openReader();
+    view.relocate(0, 0.1);
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+
+    chooseOption("フォント", "ゴシック");
+    expect(view.renderer.setStyles).toHaveBeenLastCalledWith(
+      expect.stringContaining("Hiragino Sans"),
+    );
+    chooseOption("行間", "広め");
+    expect(view.renderer.setStyles).toHaveBeenLastCalledWith(
+      expect.stringContaining("line-height: 2.1 !important"),
+    );
+    expect(view.renderer.render).not.toHaveBeenCalled();
+    chooseOption("余白", "狭め");
+    expect(view.renderer.getAttribute("gap")).toBe("3%");
+    expect(view.renderer.render).toHaveBeenCalledOnce();
+    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({
+      epubFontScale: 100,
+      epubFont: "sans",
+      epubLineHeight: "wide",
+      epubMargin: "narrow",
+    });
+    expect(
+      within(screen.getByRole("group", { name: "行間" }))
+        .getByRole("button", { name: "広め" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("opens with the saved text settings and the default layout", async () => {
+    backend.getReaderSettings.mockResolvedValue({
+      epubFontScale: 130,
+      epubFont: "serif",
+      epubLineHeight: "normal",
+      epubMargin: "wide",
+    });
     backend.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
     const { view } = await openReader();
 
     expect(view.renderer.getAttribute("max-column-count")).toBe("1");
+    expect(view.renderer.getAttribute("gap")).toBe("11%");
     await waitFor(() =>
       expect(view.renderer.setStyles).toHaveBeenLastCalledWith(
-        expect.stringContaining("font-size: 130%"),
+        expect.stringMatching(/font-size: 130%[\s\S]*Hiragino Mincho ProN/),
       ),
     );
     expect(backend.saveReaderSettings).not.toHaveBeenCalled();
@@ -846,9 +909,22 @@ describe("EpubReader", () => {
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
 
     fireEvent.click(screen.getByRole("button", { name: "文字を小さく" }));
-    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({ epubFontScale: 90 });
-    fireEvent.click(screen.getByRole("button", { name: "標準" }));
-    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({ epubFontScale: 100 });
+    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({
+      epubFontScale: 90,
+      epubFont: "original",
+      epubLineHeight: "normal",
+      epubMargin: "normal",
+    });
+    fireEvent.click(
+      // The text size's reset comes first; the line spacing and margins share its label.
+      screen.getAllByRole("button", { name: "標準" })[0] as HTMLElement,
+    );
+    expect(backend.saveReaderSettings).toHaveBeenLastCalledWith({
+      epubFontScale: 100,
+      epubFont: "original",
+      epubLineHeight: "normal",
+      epubMargin: "normal",
+    });
   });
 
   it.each([

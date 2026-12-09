@@ -29,7 +29,10 @@ type LibrarySettings struct {
 }
 
 type ReaderSettings struct {
-	EPUBFontScale int `json:"epubFontScale"`
+	EPUBFontScale  int    `json:"epubFontScale"`
+	EPUBFont       string `json:"epubFont"`
+	EPUBLineHeight string `json:"epubLineHeight"`
+	EPUBMargin     string `json:"epubMargin"`
 }
 
 type ReaderBarsSettings struct {
@@ -153,11 +156,16 @@ func (s *SettingsService) SaveReaderSettings(request ReaderSettings) (ReaderSett
 	if !s.ready() {
 		return ReaderSettings{}, errNotReady
 	}
-	saved, err := s.settings.SaveReader(s.ctx, settings.ReaderSettings{EPUBFontScale: request.EPUBFontScale})
+	saved, err := s.settings.SaveReader(s.ctx, settings.ReaderSettings{
+		EPUBFontScale:  request.EPUBFontScale,
+		EPUBFont:       settings.EPUBFont(request.EPUBFont),
+		EPUBLineHeight: settings.EPUBSpacing(request.EPUBLineHeight),
+		EPUBMargin:     settings.EPUBSpacing(request.EPUBMargin),
+	})
 	if errors.Is(err, settings.ErrInvalidReaderSettings) {
 		return ReaderSettings{}, s.text.error(s.ctx,
-			"The text size is invalid.",
-			"文字サイズの指定が不正です。",
+			"The text settings are invalid.",
+			"文字の表示設定が不正です。",
 		)
 	}
 	if err != nil {
@@ -167,7 +175,12 @@ func (s *SettingsService) SaveReaderSettings(request ReaderSettings) (ReaderSett
 }
 
 func toReaderSettings(saved settings.ReaderSettings) ReaderSettings {
-	return ReaderSettings{EPUBFontScale: saved.EPUBFontScale}
+	return ReaderSettings{
+		EPUBFontScale:  saved.EPUBFontScale,
+		EPUBFont:       string(saved.EPUBFont),
+		EPUBLineHeight: string(saved.EPUBLineHeight),
+		EPUBMargin:     string(saved.EPUBMargin),
+	}
 }
 
 func (s *SettingsService) GetReaderBarsSettings() (ReaderBarsSettings, error) {

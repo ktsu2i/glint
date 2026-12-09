@@ -60,7 +60,12 @@ func TestSettingsPropagateStoreErrors(t *testing.T) {
 	assert.ErrorIs(t, err, store.err)
 	_, err = manager.GetReader(ctx)
 	assert.ErrorIs(t, err, store.err)
-	_, err = manager.SaveReader(ctx, settings.ReaderSettings{EPUBFontScale: settings.DefaultEPUBFontScale})
+	_, err = manager.SaveReader(ctx, settings.ReaderSettings{
+		EPUBFontScale:  settings.DefaultEPUBFontScale,
+		EPUBFont:       settings.EPUBFontOriginal,
+		EPUBLineHeight: settings.EPUBSpacingNormal,
+		EPUBMargin:     settings.EPUBSpacingNormal,
+	})
 	assert.ErrorIs(t, err, store.err)
 	_, found, err := manager.GetMainWindowState(ctx)
 	assert.ErrorIs(t, err, store.err)

@@ -4,7 +4,13 @@ import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
 import type { EpubHighlight, ReaderSettings } from "../api";
 import type { PageLayout } from "../../../shared/api/books";
 import { isOpenableLink, openBookLink } from "../common/links";
-import { epubHighlightFills, flattenToc, guardEpubContent, type EpubTocLine } from "./epubContent";
+import {
+  epubGap,
+  epubHighlightFills,
+  flattenToc,
+  guardEpubContent,
+  type EpubTocLine,
+} from "./epubContent";
 import { createFoliateView } from "./foliate";
 import type { ReaderLocation } from "./useEpubAnnotations";
 import { loadReaderSettings } from "./useEpubSettings";
@@ -139,7 +145,7 @@ export function useFoliateView({
       if (renderer) {
         renderer.setAttribute("flow", "paginated");
         renderer.setAttribute("margin", "56px");
-        renderer.setAttribute("gap", "6%");
+        renderer.setAttribute("gap", epubGap(settings.epubMargin));
         renderer.setAttribute("max-inline-size", "720px");
         renderer.setAttribute("max-column-count", layout === "spread" ? "2" : "1");
       }

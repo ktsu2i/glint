@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { TextAaIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
-import type { EpubBookmark, EpubHighlight, HighlightColor } from "../api";
+import type { EpubBookmark, EpubHighlight, EpubSpacing, HighlightColor } from "../api";
 import type { BookFile } from "../../../shared/api/books";
 import { BookmarkList, HighlightList } from "../common/AnnotationLists";
 import { BookSearchPanel } from "../common/BookSearchPanel";
@@ -15,7 +15,12 @@ import {
 import { ReaderBottomBar } from "../common/ReaderBottomBar";
 import { ReaderSheet } from "../common/ReaderSheet";
 import { ReaderTopBar, useReaderPanel } from "../common/ReaderTopBar";
-import { LayoutSection, ReaderViewMenu, ScaleSection } from "../common/ReaderViewMenu";
+import {
+  ChoiceSection,
+  LayoutSection,
+  ReaderViewMenu,
+  ScaleSection,
+} from "../common/ReaderViewMenu";
 import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
 import { usePageLayout } from "../common/usePageLayout";
@@ -107,6 +112,12 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const { setChromeVisible } = chrome;
   const search = useBookSearch(book.id);
   const settings = useEpubSettings(view, pageLayout.layout);
+  const fontScale = settings.settings.epubFontScale;
+  const spacingOptions: { value: EpubSpacing; label: string }[] = [
+    { value: "narrow", label: t("reader.spacingNarrow") },
+    { value: "normal", label: t("reader.spacingNormal") },
+    { value: "wide", label: t("reader.spacingWide") },
+  ];
   const highlights = useEpubHighlights(book.id, view, location, highlightsRef);
   const bookmarks = useEpubBookmarks(book.id, location);
   const placeName = usePlaceLabels(view, openPanel, highlights.highlights, bookmarks.bookmarks);
@@ -393,22 +404,44 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
           />
           <ScaleSection
             heading={t("reader.textSize")}
-            value={`${settings.fontScale}%`}
+            value={`${fontScale}%`}
             decrease={{
               label: t("reader.smallerText"),
-              disabled: settings.fontScale <= EPUB_MIN_FONT_SCALE,
-              onClick: () => settings.changeFontScale(settings.fontScale - EPUB_FONT_SCALE_STEP),
+              disabled: fontScale <= EPUB_MIN_FONT_SCALE,
+              onClick: () => settings.change({ epubFontScale: fontScale - EPUB_FONT_SCALE_STEP }),
             }}
             increase={{
               label: t("reader.largerText"),
-              disabled: settings.fontScale >= EPUB_MAX_FONT_SCALE,
-              onClick: () => settings.changeFontScale(settings.fontScale + EPUB_FONT_SCALE_STEP),
+              disabled: fontScale >= EPUB_MAX_FONT_SCALE,
+              onClick: () => settings.change({ epubFontScale: fontScale + EPUB_FONT_SCALE_STEP }),
             }}
             reset={{
               label: t("reader.defaultTextSize"),
-              pressed: settings.fontScale === 100,
-              onClick: () => settings.changeFontScale(100),
+              pressed: fontScale === 100,
+              onClick: () => settings.change({ epubFontScale: 100 }),
             }}
+          />
+          <ChoiceSection
+            heading={t("reader.font")}
+            value={settings.settings.epubFont}
+            options={[
+              { value: "original", label: t("reader.fontOriginal") },
+              { value: "serif", label: t("reader.fontSerif") },
+              { value: "sans", label: t("reader.fontSans") },
+            ]}
+            onChange={(epubFont) => settings.change({ epubFont })}
+          />
+          <ChoiceSection
+            heading={t("reader.lineHeight")}
+            value={settings.settings.epubLineHeight}
+            options={spacingOptions}
+            onChange={(epubLineHeight) => settings.change({ epubLineHeight })}
+          />
+          <ChoiceSection
+            heading={t("reader.margins")}
+            value={settings.settings.epubMargin}
+            options={spacingOptions}
+            onChange={(epubMargin) => settings.change({ epubMargin })}
           />
         </ReaderViewMenu>
       )}

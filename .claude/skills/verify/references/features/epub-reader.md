@@ -10,7 +10,7 @@ Use `frontend/testdata/generated-reader.epub`. It has a cover, a nav document, a
 - page-turn: "Previous page" / "Next page" and the arrow keys; the bottom bar shows overall progress as a percentage
 - toc: "Open table of contents" lists the nav entries; picking one jumps there and closes the panel
 - slider: "Reading progress" picks a position; saved bookmarks are marked on it
-- view-menu: "View" switches "Single page" / "Spread" and the text size ("Smaller text", "Larger text", "Default")
+- view-menu: "View" switches "Single page" / "Spread", the text size ("Smaller text", "Larger text", "Default"), and the groups "Font" ("Original" / "Serif" / "Sans-serif"), "Line spacing", and "Margins" ("Narrow" / "Default" / "Wide")
 - page-layout: the layout is saved per book as `book_reading_states.page_layout` once switched in "View". A book never switched keeps `''` and follows the default page layout in [settings](settings.md), shared with PDFs; changing that default resets every book to `''`
 - reading-position: the CFI of the current page is saved, and the book reopens there
 - highlights: select text in the page, pick a color; stored with a CFI and empty rects (`[]`)
@@ -60,10 +60,14 @@ go tool verify click button "Change to purple"
 go tool verify click button "Bookmark this page"
 go tool verify sql "select page_number, cfi <> '' as has_cfi, progress from book_bookmarks"
 
-# text size (an app-wide setting)
+# text size, font, line spacing, and margins (app-wide settings)
 go tool verify click button "View"
 go tool verify click button "Larger text"
+go tool verify click button "Serif"
+go tool verify click-css "[aria-label='Line spacing'] button:nth-child(3)"   # Wide; "Default" and "Wide" repeat across groups
+go tool verify click-css "[aria-label='Margins'] button:nth-child(3)"
 go tool verify press Escape
+go tool verify eval --in-book "(() => { const p = document.querySelector('p'); const s = getComputedStyle(p); return { font: s.fontFamily, lineHeight: s.lineHeight, width: p.getBoundingClientRect().width }; })()"
 go tool verify sql "select key, value from app_settings where key like 'reader.epub%'"
 
 # persistence: position, highlight, bookmark, and text size survive a restart
@@ -90,5 +94,5 @@ go tool verify click button "/Remove the highlight in/"
 - Turning pages with the keyboard hides the top and bottom bars. The buttons stay in the accessibility tree and still respond to `click`, but screenshots show no bars. `Escape` toggles them when nothing is selected.
 - Picking a table of contents entry closes the panel, so there is no "Close panel" to press afterwards.
 - The bottom bar shows overall progress, not a page number, and it changes with the text size and the spread setting. Compare progress with the same settings.
-- Text size is an app-wide setting (`reader.epubFontScale` in `app_settings`) and persists across books and restarts. The page layout is per book (see page-layout above); the layout of the foliate-js renderer sits in a closed shadow root, so check the pressed "Single page" / "Spread" button in "View" and the `page_layout` row instead.
+- Text size, font, line spacing, and margins are app-wide settings (`reader.epubFontScale`, `reader.epubFont`, `reader.epubLineHeight`, `reader.epubMargin` in `app_settings`) and persist across books and restarts. Margins change the text width (`p` width in `eval --in-book`); the default line spacing lets the book's own line height win, the others override it. Code keeps its monospaced face under every font. The page layout is per book (see page-layout above); the layout of the foliate-js renderer sits in a closed shadow root, so check the pressed "Single page" / "Spread" button in "View" and the `page_layout` row instead.
 - The EPUB view menu has no binding option. Page direction comes from the book itself.

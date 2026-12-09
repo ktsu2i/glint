@@ -15,17 +15,40 @@ func TestReaderSettingsDefault(t *testing.T) {
 	got, err := manager.GetReader(t.Context())
 
 	require.NoError(t, err)
-	assert.Equal(t, settings.ReaderSettings{EPUBFontScale: settings.DefaultEPUBFontScale}, got)
+	assert.Equal(t, settings.ReaderSettings{
+		EPUBFontScale:  settings.DefaultEPUBFontScale,
+		EPUBFont:       settings.EPUBFontOriginal,
+		EPUBLineHeight: settings.EPUBSpacingNormal,
+		EPUBMargin:     settings.EPUBSpacingNormal,
+	}, got)
+}
+
+func validReaderSettings() settings.ReaderSettings {
+	return settings.ReaderSettings{
+		EPUBFontScale:  settings.DefaultEPUBFontScale,
+		EPUBFont:       settings.EPUBFontOriginal,
+		EPUBLineHeight: settings.EPUBSpacingNormal,
+		EPUBMargin:     settings.EPUBSpacingNormal,
+	}
 }
 
 func TestReaderSettingsPersist(t *testing.T) {
 	manager, store := newTestManager()
 
-	saved, err := manager.SaveReader(t.Context(), settings.ReaderSettings{EPUBFontScale: 140})
+	request := settings.ReaderSettings{
+		EPUBFontScale:  140,
+		EPUBFont:       settings.EPUBFontSerif,
+		EPUBLineHeight: settings.EPUBSpacingWide,
+		EPUBMargin:     settings.EPUBSpacingNarrow,
+	}
+	saved, err := manager.SaveReader(t.Context(), request)
 
 	require.NoError(t, err)
-	assert.Equal(t, settings.ReaderSettings{EPUBFontScale: 140}, saved)
+	assert.Equal(t, request, saved)
 	assert.Equal(t, "140", store.values[settings.ReaderEPUBFontScaleSettingKey])
+	assert.Equal(t, "serif", store.values[settings.ReaderEPUBFontSettingKey])
+	assert.Equal(t, "wide", store.values[settings.ReaderEPUBLineHeightSettingKey])
+	assert.Equal(t, "narrow", store.values[settings.ReaderEPUBMarginSettingKey])
 	loaded, err := manager.GetReader(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, saved, loaded)
@@ -34,10 +57,15 @@ func TestReaderSettingsPersist(t *testing.T) {
 func TestReaderSettingsRejectInvalidValues(t *testing.T) {
 	manager, store := newTestManager()
 
-	for _, request := range []settings.ReaderSettings{
-		{EPUBFontScale: settings.MinEPUBFontScale - 1},
-		{EPUBFontScale: settings.MaxEPUBFontScale + 1},
+	for _, change := range []func(*settings.ReaderSettings){
+		func(r *settings.ReaderSettings) { r.EPUBFontScale = settings.MinEPUBFontScale - 1 },
+		func(r *settings.ReaderSettings) { r.EPUBFontScale = settings.MaxEPUBFontScale + 1 },
+		func(r *settings.ReaderSettings) { r.EPUBFont = "comic" },
+		func(r *settings.ReaderSettings) { r.EPUBLineHeight = "" },
+		func(r *settings.ReaderSettings) { r.EPUBMargin = "huge" },
 	} {
+		request := validReaderSettings()
+		change(&request)
 		_, err := manager.SaveReader(t.Context(), request)
 		assert.ErrorIs(t, err, settings.ErrInvalidReaderSettings)
 	}
@@ -46,4 +74,19 @@ func TestReaderSettingsRejectInvalidValues(t *testing.T) {
 	store.values[settings.ReaderEPUBFontScaleSettingKey] = "huge"
 	_, err := manager.GetReader(t.Context())
 	assert.ErrorContains(t, err, "invalid saved EPUB font scale")
+}
+
+func TestReaderSettingsRejectInvalidSavedChoices(t *testing.T) {
+	for _, key := range []string{
+		settings.ReaderEPUBFontSettingKey,
+		settings.ReaderEPUBLineHeightSettingKey,
+		settings.ReaderEPUBMarginSettingKey,
+	} {
+		manager, store := newTestManager()
+		store.values[key] = "sometimes"
+
+		_, err := manager.GetReader(t.Context())
+
+		assert.ErrorContains(t, err, key)
+	}
 }

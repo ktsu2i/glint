@@ -1,6 +1,13 @@
 import { collapse as collapseCFI, compare as compareCFI } from "foliate-js/epubcfi.js";
 import type { FoliateTocItem } from "foliate-js/view.js";
-import type { EpubBookmark, EpubHighlight, HighlightColor, ReaderSettings } from "../api";
+import type {
+  EpubBookmark,
+  EpubFont,
+  EpubHighlight,
+  EpubSpacing,
+  HighlightColor,
+  ReaderSettings,
+} from "../api";
 import { isTextNode } from "../../../shared/lib/text";
 
 export const EPUB_MIN_FONT_SCALE = 80;
@@ -76,16 +83,56 @@ export function guardEpubContent(target: EventTarget) {
   });
 }
 
-export function epubStyles(fontScale: number, theme: EpubTheme): string {
+// Latin text falls back to the Japanese face for the characters the first font lacks.
+const epubFontFamilies: Record<Exclude<EpubFont, "original">, string> = {
+  serif: `ui-serif, "Hiragino Mincho ProN", "YuMincho", serif`,
+  sans: `system-ui, "Hiragino Sans", "YuGothic", sans-serif`,
+};
+
+const epubLineHeights: Record<Exclude<EpubSpacing, "normal">, string> = {
+  narrow: "1.45",
+  wide: "2.1",
+};
+
+// The space beside the text, as foliate-js's gap: a share of the reader's width.
+const epubGaps: Record<EpubSpacing, string> = {
+  narrow: "3%",
+  normal: "6%",
+  wide: "11%",
+};
+
+export function epubGap(margin: EpubSpacing): string {
+  return epubGaps[margin];
+}
+
+function typographyStyles({ epubFont, epubLineHeight }: ReaderSettings): string {
+  let css = "";
+  if (epubFont !== "original") {
+    // Code keeps its own monospaced face.
+    css += `body, body *:not(pre, code, kbd, samp, pre *, code *) {
+  font-family: ${epubFontFamilies[epubFont]} !important;
+}
+`;
+  }
+  if (epubLineHeight === "normal") {
+    // The standard spacing gives way to the book's own.
+    css += "p, li, blockquote, dd { line-height: 1.7; }\n";
+  } else {
+    css += `body, p, div, li, blockquote, dd { line-height: ${epubLineHeights[epubLineHeight]} !important; }\n`;
+  }
+  return css;
+}
+
+export function epubStyles(settings: ReaderSettings, theme: EpubTheme): string {
   const base = `
 html {
-  font-size: ${fontScale}% !important;
+  font-size: ${settings.epubFontScale}% !important;
   background: transparent !important;
   -webkit-text-size-adjust: none;
 }
 body { background: transparent !important; }
-p, li, blockquote, dd { line-height: 1.7; widows: 2; orphans: 2; }
-pre {
+p, li, blockquote, dd { widows: 2; orphans: 2; }
+${typographyStyles(settings)}pre {
   white-space: pre-wrap !important;
   overflow-wrap: anywhere !important;
 }
@@ -130,7 +177,12 @@ export function flattenToc(
   return lines;
 }
 
-export const defaultReaderSettings: ReaderSettings = { epubFontScale: 100 };
+export const defaultReaderSettings: ReaderSettings = {
+  epubFontScale: 100,
+  epubFont: "original",
+  epubLineHeight: "normal",
+  epubMargin: "normal",
+};
 
 export const epubHighlightFills: Record<HighlightColor, string> = {
   yellow: "#ffd000",

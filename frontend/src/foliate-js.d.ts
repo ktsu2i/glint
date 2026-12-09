@@ -47,6 +47,7 @@ declare module "foliate-js/view.js" {
 
   export type FoliatePaginator = HTMLElement & {
     setStyles(styles: string): void;
+    render(): void;
     readonly atEnd?: boolean;
   };
 
