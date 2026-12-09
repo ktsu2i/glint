@@ -12,6 +12,7 @@ const backend = vi.hoisted(() => ({
   addBookmark: vi.fn(),
   addHighlight: vi.fn(),
   changeHighlightColor: vi.fn(),
+  changeHighlightNote: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
   openLink: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock("../api", () => ({
   addBookmark: backend.addBookmark,
   addHighlight: backend.addHighlight,
   changeHighlightColor: backend.changeHighlightColor,
+  changeHighlightNote: backend.changeHighlightNote,
   listBookmarks: backend.listBookmarks,
   listHighlights: backend.listHighlights,
   openLink: backend.openLink,
@@ -216,6 +218,9 @@ beforeEach(() => {
   backend.removeHighlight.mockResolvedValue(undefined);
   backend.changeHighlightColor.mockImplementation(
     async (_bookId: string, _id: number, color: string) => color,
+  );
+  backend.changeHighlightNote.mockImplementation(
+    async (_bookId: string, _id: number, note: string) => note.trim(),
   );
   backend.setWindowControlsVisible.mockResolvedValue(undefined);
   backend.saveBindingDirection.mockResolvedValue(undefined);
@@ -1142,6 +1147,17 @@ describe("PdfReader", () => {
         "true",
       );
       expect(actions.textContent).toBe("");
+
+      fireEvent.click(screen.getByRole("button", { name: "メモを追加" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "メモ" }), {
+        target: { value: " 後で読み返す " },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "保存" }));
+      await waitFor(() =>
+        expect(backend.changeHighlightNote).toHaveBeenCalledWith("book-1", 41, " 後で読み返す "),
+      );
+      await waitFor(() => expect(screen.getByLabelText("メモ").textContent).toBe("後で読み返す"));
+      expect(screen.getByRole("button", { name: "メモを編集" })).toBeTruthy();
 
       fireEvent.click(screen.getByRole("button", { name: "ハイライトを削除" }));
       await waitFor(() => expect(backend.removeHighlight).toHaveBeenCalledWith("book-1", 41));

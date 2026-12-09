@@ -15,8 +15,9 @@ import (
 )
 
 var (
-	ErrInvalidHighlight  = errors.New("invalid highlight")
-	ErrHighlightNotFound = errors.New("highlight not found")
+	ErrInvalidHighlight     = errors.New("invalid highlight")
+	ErrHighlightNotFound    = errors.New("highlight not found")
+	ErrInvalidHighlightNote = errors.New("invalid highlight note")
 )
 
 var HighlightColors = []string{"yellow", "green", "pink", "purple"}
@@ -25,6 +26,7 @@ const (
 	MaxHighlightTextRunes = 10_000
 	MaxHighlightRects     = 1_000
 	MaxHighlightCFIBytes  = 4_096
+	MaxHighlightNoteRunes = 10_000
 	rectTolerance         = 0.01
 )
 
@@ -56,6 +58,7 @@ type BookHighlight struct {
 	ID        int64
 	Color     string
 	Text      string
+	Note      string
 	Location  HighlightLocation
 	CreatedAt string
 }
@@ -186,6 +189,37 @@ func (store *Store) UpdateHighlightColor(ctx context.Context, bookID string, id 
 	return highlightFromRow(row)
 }
 
+// UpdateHighlightNote replaces the note on a highlight. An empty note removes it.
+func (store *Store) UpdateHighlightNote(ctx context.Context, bookID string, id int64, note string) (BookHighlight, error) {
+	bookID = strings.TrimSpace(bookID)
+	if bookID == "" || id < 1 {
+		return BookHighlight{}, ErrInvalidHighlight
+	}
+	note = strings.TrimSpace(note)
+	if !utf8.ValidString(note) || utf8.RuneCountInString(note) > MaxHighlightNoteRunes {
+		return BookHighlight{}, ErrInvalidHighlightNote
+	}
+	if _, err := store.Get(ctx, bookID); err != nil {
+		return BookHighlight{}, err
+	}
+	affected, err := store.queries.UpdateHighlightNote(ctx, librarydb.UpdateHighlightNoteParams{
+		Note:   note,
+		BookID: bookID,
+		ID:     id,
+	})
+	if err != nil {
+		return BookHighlight{}, fmt.Errorf("update highlight note: %w", err)
+	}
+	if affected == 0 {
+		return BookHighlight{}, ErrHighlightNotFound
+	}
+	row, err := store.queries.GetHighlight(ctx, librarydb.GetHighlightParams{BookID: bookID, ID: id})
+	if err != nil {
+		return BookHighlight{}, fmt.Errorf("read updated highlight: %w", err)
+	}
+	return highlightFromRow(row)
+}
+
 func highlightFromRow(row librarydb.GetHighlightRow) (BookHighlight, error) {
 	var location HighlightLocation = EPUBHighlightLocation{Section: int(row.PageNumber), CFI: row.Cfi}
 	if row.Cfi == "" {
@@ -199,6 +233,7 @@ func highlightFromRow(row librarydb.GetHighlightRow) (BookHighlight, error) {
 		ID:        row.ID,
 		Color:     row.Color,
 		Text:      row.Text,
+		Note:      row.Note,
 		Location:  location,
 		CreatedAt: row.CreatedAt,
 	}, nil

@@ -161,6 +161,7 @@ function makeHighlight(id: number, sectionNumber: number, cfi: string): EpubHigh
     id,
     color: "yellow",
     text: "t",
+    note: "",
     location: { kind: "epub", section: sectionNumber, cfi },
     createdAt: "",
   };

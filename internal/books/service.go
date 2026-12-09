@@ -323,6 +323,10 @@ func (s *Service) ChangeHighlightColor(ctx context.Context, bookID string, id in
 	return s.library.UpdateHighlightColor(ctx, bookID, id, color)
 }
 
+func (s *Service) ChangeHighlightNote(ctx context.Context, bookID string, id int64, note string) (library.BookHighlight, error) {
+	return s.library.UpdateHighlightNote(ctx, bookID, id, note)
+}
+
 func (s *Service) RemoveHighlight(ctx context.Context, bookID string, id int64) error {
 	return s.library.DeleteHighlight(ctx, bookID, id)
 }

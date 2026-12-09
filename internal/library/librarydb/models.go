@@ -45,6 +45,7 @@ type BookHighlight struct {
 	Rects      string
 	CreatedAt  string
 	Cfi        string
+	Note       string
 }
 
 type BookReadingState struct {

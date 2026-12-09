@@ -7,6 +7,7 @@ const backend = vi.hoisted(() => ({
   addBookmark: vi.fn(),
   addHighlight: vi.fn(),
   changeHighlightColor: vi.fn(),
+  changeHighlightNote: vi.fn(),
   listBookmarks: vi.fn(),
   listHighlights: vi.fn(),
   removeBookmark: vi.fn(),
@@ -31,6 +32,7 @@ function highlight(id: number, page: number): PdfHighlight {
     id,
     color: "yellow",
     text: `text ${id}`,
+    note: "",
     location: { kind: "pdf", page, rects: [] },
     createdAt: "",
   };
@@ -134,6 +136,38 @@ describe("usePdfHighlights", () => {
     expect(result.current.highlights.map((entry) => entry.color)).toEqual(["yellow", "pink"]);
   });
 
+  it("saves a note on only the chosen highlight", async () => {
+    backend.listHighlights.mockResolvedValue([highlight(1, 1), highlight(2, 1)]);
+    backend.changeHighlightNote.mockResolvedValue("revisit");
+    const { result } = renderHook(() => usePdfHighlights(book, document), { wrapper });
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    let saved: boolean | undefined;
+    await act(async () => {
+      saved = await result.current.saveNote(2, " revisit ");
+    });
+
+    expect(saved).toBe(true);
+    expect(backend.changeHighlightNote).toHaveBeenCalledWith("book-1", 2, " revisit ");
+    expect(result.current.highlights.map((entry) => entry.note)).toEqual(["", "revisit"]);
+  });
+
+  it("reports a note that could not be saved", async () => {
+    backend.listHighlights.mockResolvedValue([highlight(1, 1)]);
+    backend.changeHighlightNote.mockRejectedValue(new Error("too long"));
+    const { result } = renderHook(() => usePdfHighlights(book, document), { wrapper });
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    let saved: boolean | undefined;
+    await act(async () => {
+      saved = await result.current.saveNote(1, "x");
+    });
+
+    expect(saved).toBe(false);
+    expect(result.current.highlights[0]?.note).toBe("");
+    expect(result.current.error).toBe("too long");
+  });
+
   it("ignores changes while another one is saving", async () => {
     backend.listHighlights.mockResolvedValue([highlight(1, 1)]);
     const removing = pending<undefined>();
@@ -144,13 +178,17 @@ describe("usePdfHighlights", () => {
     act(() => void result.current.remove(1));
     let removedAgain: boolean | undefined;
     let savedSelection: boolean | undefined;
+    let noteSaved: boolean | undefined;
     await act(async () => {
       removedAgain = await result.current.remove(1);
       savedSelection = await result.current.saveSelection([], "yellow");
       await result.current.recolor(1, "pink");
+      noteSaved = await result.current.saveNote(1, "note");
     });
     await act(async () => removing.resolve(undefined));
 
+    expect(noteSaved).toBe(false);
+    expect(backend.changeHighlightNote).not.toHaveBeenCalled();
     expect(removedAgain).toBe(false);
     expect(savedSelection).toBe(false);
     expect(backend.removeHighlight).toHaveBeenCalledOnce();

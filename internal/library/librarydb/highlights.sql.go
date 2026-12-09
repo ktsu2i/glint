@@ -25,7 +25,7 @@ func (q *Queries) DeleteHighlight(ctx context.Context, arg DeleteHighlightParams
 }
 
 const getHighlight = `-- name: GetHighlight :one
-SELECT id, page_number, color, text, rects, cfi, created_at
+SELECT id, page_number, color, text, rects, cfi, note, created_at
   FROM book_highlights
  WHERE book_id = ?1 AND id = ?2
 `
@@ -42,6 +42,7 @@ type GetHighlightRow struct {
 	Text       string
 	Rects      string
 	Cfi        string
+	Note       string
 	CreatedAt  string
 }
 
@@ -55,6 +56,7 @@ func (q *Queries) GetHighlight(ctx context.Context, arg GetHighlightParams) (Get
 		&i.Text,
 		&i.Rects,
 		&i.Cfi,
+		&i.Note,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -92,7 +94,7 @@ func (q *Queries) InsertHighlight(ctx context.Context, arg InsertHighlightParams
 }
 
 const listHighlights = `-- name: ListHighlights :many
-SELECT id, page_number, color, text, rects, cfi, created_at
+SELECT id, page_number, color, text, rects, cfi, note, created_at
   FROM book_highlights
  WHERE book_id = ?1
  ORDER BY page_number ASC, id ASC
@@ -105,6 +107,7 @@ type ListHighlightsRow struct {
 	Text       string
 	Rects      string
 	Cfi        string
+	Note       string
 	CreatedAt  string
 }
 
@@ -124,6 +127,7 @@ func (q *Queries) ListHighlights(ctx context.Context, bookID string) ([]ListHigh
 			&i.Text,
 			&i.Rects,
 			&i.Cfi,
+			&i.Note,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -153,6 +157,26 @@ type UpdateHighlightColorParams struct {
 
 func (q *Queries) UpdateHighlightColor(ctx context.Context, arg UpdateHighlightColorParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, updateHighlightColor, arg.Color, arg.BookID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const updateHighlightNote = `-- name: UpdateHighlightNote :execrows
+UPDATE book_highlights
+   SET note = ?1
+ WHERE book_id = ?2 AND id = ?3
+`
+
+type UpdateHighlightNoteParams struct {
+	Note   string
+	BookID string
+	ID     int64
+}
+
+func (q *Queries) UpdateHighlightNote(ctx context.Context, arg UpdateHighlightNoteParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, updateHighlightNote, arg.Note, arg.BookID, arg.ID)
 	if err != nil {
 		return 0, err
 	}

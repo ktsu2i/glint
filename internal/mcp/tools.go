@@ -338,6 +338,7 @@ type highlight struct {
 	Page      int    `json:"page"`
 	Color     string `json:"color"`
 	Text      string `json:"text"`
+	Note      string `json:"note,omitempty" jsonschema:"the reader's note on the highlight, if any"`
 	CreatedAt string `json:"created_at"`
 }
 
@@ -356,6 +357,7 @@ func highlights(ctx context.Context, reader *books.Reader, input bookInput) (hig
 			Page:      highlightPage(entry.Location),
 			Color:     entry.Color,
 			Text:      entry.Text,
+			Note:      entry.Note,
 			CreatedAt: entry.CreatedAt,
 		}
 	}

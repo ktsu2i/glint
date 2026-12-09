@@ -171,11 +171,17 @@ func TestStoreReportsAnnotationFailures(t *testing.T) {
 		BEGIN DELETE FROM book_highlights WHERE id = NEW.id; END`)
 	_, err = store.UpdateHighlightColor(ctx, book.ID, 1, "green")
 	assert.ErrorContains(t, err, "read updated highlight")
+	execSQL(t, store.DB(), `INSERT INTO book_highlights (id, book_id, page_number, color, text, rects, created_at)
+		VALUES (1, 'book', 1, 'yellow', 'selected', 'invalid JSON', 'now')`)
+	_, err = store.UpdateHighlightNote(ctx, book.ID, 1, "note")
+	assert.ErrorContains(t, err, "read updated highlight")
 	execSQL(t, store.DB(), "DROP TABLE book_highlights")
 	_, err = store.ListHighlights(ctx, book.ID)
 	assert.ErrorContains(t, err, "list highlights")
 	_, err = store.UpdateHighlightColor(ctx, book.ID, 1, "green")
 	assert.ErrorContains(t, err, "update highlight color")
+	_, err = store.UpdateHighlightNote(ctx, book.ID, 1, "note")
+	assert.ErrorContains(t, err, "update highlight note")
 	assert.ErrorContains(t, store.DeleteHighlight(ctx, book.ID, 1), "delete highlight")
 }
 

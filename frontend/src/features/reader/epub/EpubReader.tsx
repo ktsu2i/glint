@@ -462,10 +462,13 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
 
       {activeHighlight && selectedHighlight && (
         <HighlightActionsToolbar
-          style={floatingStyle(activeHighlight)}
+          key={selectedHighlight.id}
+          anchor={activeHighlight}
           color={selectedHighlight.color}
+          note={selectedHighlight.note}
           busy={highlights.busy}
           onRecolor={(color) => void highlights.recolor(selectedHighlight.id, color)}
+          onSaveNote={(note) => highlights.saveNote(selectedHighlight.id, note)}
           onRemove={() =>
             void highlights.remove(selectedHighlight.id, () => setActiveHighlight(null))
           }
@@ -537,6 +540,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
                 active: highlight.location.section === location?.section,
                 place: placeName(highlight),
                 text: highlight.text,
+                note: highlight.note,
                 goLabel: t("reader.goToHighlightIn", { place: placeName(highlight) }),
                 removeLabel: t("reader.removeHighlightIn", { place: placeName(highlight) }),
                 onGo: () => void view.goTo(highlight.location.cfi),

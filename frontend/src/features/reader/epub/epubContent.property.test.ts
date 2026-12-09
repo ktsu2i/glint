@@ -39,6 +39,7 @@ const highlightArbitrary = (id: number): fc.Arbitrary<EpubHighlight> =>
     id: fc.constant(id),
     color: fc.constant("yellow" as const),
     text: fc.constant("text"),
+    note: fc.constant(""),
     location: fc.record({
       kind: fc.constant("epub" as const),
       section: fc.integer({ min: 1, max: 3 }),
