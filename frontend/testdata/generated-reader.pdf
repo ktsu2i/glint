@@ -12,7 +12,7 @@ endobj
 4 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
   /Resources << /Font << /Body 9 0 R /Code 10 0 R >> >>
-  /Contents 11 0 R /Annots [14 0 R] >>
+  /Contents 11 0 R /Annots [14 0 R 15 0 R] >>
 endobj
 5 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
@@ -74,25 +74,29 @@ endobj
 14 0 obj
 << /Type /Annot /Subtype /Link /Rect [72 652 380 668] /Border [0 0 0] /A << /S /URI /URI (https://example.com/glint) >> >>
 endobj
+15 0 obj
+<< /Type /Annot /Subtype /Link /Rect [90 598 380 614] /Border [0 0 0] /Dest [6 0 R /XYZ 72 620 0] >>
+endobj
 xref
-0 15
+0 16
 0000000000 65535 f
 0000000042 00000 n
 0000000130 00000 n
 0000000199 00000 n
 0000000270 00000 n
-0000000433 00000 n
-0000000579 00000 n
-0000000725 00000 n
-0000000827 00000 n
-0000000922 00000 n
-0000000992 00000 n
-0000001061 00000 n
-0000001430 00000 n
-0000001726 00000 n
-0000002102 00000 n
+0000000440 00000 n
+0000000586 00000 n
+0000000732 00000 n
+0000000834 00000 n
+0000000929 00000 n
+0000000999 00000 n
+0000001068 00000 n
+0000001437 00000 n
+0000001733 00000 n
+0000002109 00000 n
+0000002248 00000 n
 trailer
-<< /Size 15 /Root 1 0 R >>
+<< /Size 16 /Root 1 0 R >>
 startxref
-2241
+2365
 %%EOF
