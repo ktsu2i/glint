@@ -7,6 +7,8 @@ declare module "foliate-js/view.js" {
 
   export type FoliateSection = {
     linear?: string;
+    /** Parses the section's document; nothing in it runs. */
+    createDocument?: () => Promise<Document>;
   };
 
   export type FoliateBook = {
@@ -15,6 +17,8 @@ declare module "foliate-js/view.js" {
     toc?: FoliateTocItem[] | null;
     /** Fires "load" before a resource loads and "data" before it is turned into a URL. */
     transformTarget?: EventTarget;
+    /** The section an href inside the book leads to, and how to find its anchor there. */
+    resolveHref(href: string): { index: number; anchor: (doc: Document) => unknown } | null;
   };
 
   export type FoliateRelocateDetail = {

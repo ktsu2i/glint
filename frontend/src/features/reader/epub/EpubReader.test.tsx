@@ -181,6 +181,47 @@ function chooseOption(group: string, option: string) {
   );
 }
 
+async function clickNoteReference({ readable = true } = {}) {
+  const { view } = await openReader();
+  view.relocate(0, 0.1);
+  const notes = new DOMParser().parseFromString(
+    '<html><body><aside id="n1"><p>The note.</p></aside></body></html>',
+    "text/html",
+  );
+  Object.assign(view.book, {
+    sections: [{}, { createDocument: async () => notes }, {}],
+    resolveHref: (href: string) =>
+      readable && {
+        index: 1,
+        anchor: (doc: Document) => doc.querySelector(`#${href.split("#")[1] ?? ""}`),
+      },
+  });
+  const doc = view.loadSection();
+  doc.body.insertAdjacentHTML(
+    "beforeend",
+    '<p><sup><a id="ref" href="notes.xhtml#n1">1</a></sup></p>',
+  );
+  Object.defineProperty(doc, "defaultView", {
+    configurable: true,
+    value: {
+      frameElement: document.createElement("iframe"),
+      getComputedStyle: () => ({ verticalAlign: "baseline" }),
+    },
+  });
+  const createRange = doc.createRange.bind(doc);
+  doc.createRange = () =>
+    Object.assign(createRange(), { getBoundingClientRect: () => new DOMRect(40, 400, 10, 12) });
+  const link = new CustomEvent("link", {
+    detail: { a: doc.querySelector("#ref"), href: "notes.xhtml#n1" },
+    cancelable: true,
+  });
+  act(() => {
+    view.dispatchEvent(link);
+  });
+  expect(link.defaultPrevented).toBe(true);
+  return { view, doc };
+}
+
 describe("EpubReader", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -377,11 +418,70 @@ describe("EpubReader", () => {
     view.relocate(0, 0.1, "", { cfi: "epubcfi(/6/2!/4/2)" });
 
     act(() => {
-      view.dispatchEvent(new CustomEvent("link", { detail: { href: "c2.xhtml" } }));
+      view.dispatchEvent(
+        new CustomEvent("link", {
+          detail: { a: document.createElement("a"), href: "c2.xhtml" },
+          cancelable: true,
+        }),
+      );
     });
     view.relocate(1, 0.6, "Chapter Two", { cfi: "epubcfi(/6/4!/4/2)" });
 
     expect(screen.getByRole("button", { name: "10%に戻る" })).toBeTruthy();
+  });
+
+  it("shows a note next to its reference instead of moving to it", async () => {
+    const { view } = await clickNoteReference();
+    const note = await screen.findByRole("dialog", { name: "注" });
+
+    expect(note.textContent).toContain("The note.");
+    expect(view.goTo).not.toHaveBeenCalledWith("notes.xhtml#n1");
+
+    fireEvent.click(screen.getByRole("button", { name: "注の位置へ移動" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(view.goTo).toHaveBeenCalledWith("notes.xhtml#n1");
+    view.relocate(1, 0.6, "Notes");
+    expect(screen.getByRole("button", { name: /に戻る$/ })).toBeTruthy();
+  });
+
+  it("follows a note reference whose note cannot be read", async () => {
+    const { view } = await clickNoteReference({ readable: false });
+
+    await waitFor(() => expect(view.goTo).toHaveBeenCalledWith("notes.xhtml#n1"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    view.relocate(1, 0.6, "Notes");
+    expect(screen.getByRole("button", { name: /に戻る$/ })).toBeTruthy();
+  });
+
+  it("closes a note with Escape", async () => {
+    await clickNoteReference();
+    await screen.findByRole("dialog");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes a note on a click on the page, without hiding the bars", async () => {
+    const { doc } = await clickNoteReference();
+    await screen.findByRole("dialog");
+    const reader = screen.getByRole("region", { name: "EPUBリーダー" });
+
+    act(() => {
+      doc.querySelector("#text")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(reader.classList.contains("is-chrome-visible")).toBe(true);
+  });
+
+  it("closes a note when the page turns", async () => {
+    const { view } = await clickNoteReference();
+    await screen.findByRole("dialog");
+
+    view.relocate(0, 0.2);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("searches the book and lands on the match", async () => {

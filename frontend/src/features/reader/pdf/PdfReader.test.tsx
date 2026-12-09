@@ -31,12 +31,7 @@ vi.mock("../../../shared/pdf/loadPdf", () => ({
   extractPdfPage: loader.extractPdfPage,
   loadPdfOutline: loader.loadPdfOutline,
 }));
-const pdfLinks = vi.hoisted(() => ({
-  byPage: new Map<
-    number,
-    Array<{ url: string; x: number; y: number; width: number; height: number }>
-  >(),
-}));
+const pdfLinks = vi.hoisted(() => ({ byPage: new Map<number, PdfLink[]>() }));
 vi.mock("./usePdfLinks", () => ({ usePdfLinks: () => pdfLinks.byPage }));
 vi.mock("../api", () => ({
   addBookmark: backend.addBookmark,
@@ -88,6 +83,7 @@ vi.mock("../../../shared/components/ToolButton", () => ({
 }));
 
 import { PdfReader } from "./PdfReader";
+import type { PdfLink } from "./usePdfLinks";
 import { I18nProvider } from "../../../shared/i18n/i18n";
 
 function render(ui: ReactNode) {
@@ -228,6 +224,34 @@ beforeEach(() => {
   settings.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
   settings.getReaderBarsSettings.mockResolvedValue({ showOnOpen: true });
 });
+
+async function openWithPageLink() {
+  pdfLinks.byPage = new Map([
+    [
+      1,
+      [
+        {
+          kind: "page",
+          page: 3,
+          left: null,
+          top: 0.5,
+          x: 0.1,
+          y: 0.2,
+          width: 0.05,
+          height: 0.02,
+        },
+      ],
+    ],
+  ]);
+  const pdfDocument = makeDocument();
+  pdfDocument.numPages = 4;
+  resolveDocument(pdfDocument);
+  render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+  act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
+  await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
+  const link = await screen.findByRole("link", { name: "3ページへ移動" });
+  return { pdfDocument, link };
+}
 
 describe("PdfReader", () => {
   it("loads, renders, navigates, and adjusts zoom", async () => {
@@ -970,7 +994,19 @@ describe("PdfReader", () => {
   it("opens web links on the page without toggling the reader controls", async () => {
     backend.openLink.mockResolvedValue(undefined);
     pdfLinks.byPage = new Map([
-      [1, [{ url: "https://example.com/docs", x: 0.1, y: 0.2, width: 0.3, height: 0.05 }]],
+      [
+        1,
+        [
+          {
+            kind: "web",
+            url: "https://example.com/docs",
+            x: 0.1,
+            y: 0.2,
+            width: 0.3,
+            height: 0.05,
+          },
+        ],
+      ],
       [2, []],
     ]);
     const pdfDocument = makeDocument();
@@ -997,6 +1033,56 @@ describe("PdfReader", () => {
     expect(click.defaultPrevented).toBe(true);
     expect(backend.openLink).toHaveBeenCalledWith("https://example.com/docs");
     expect(reader.className.includes("is-chrome-visible")).toBe(chromeVisible);
+  });
+
+  it("previews a link to another page while the pointer rests on it", async () => {
+    const { pdfDocument, link } = await openWithPageLink();
+    expect(link.getAttribute("href")).toBe("#page=3");
+
+    fireEvent.pointerEnter(link);
+    const preview = await screen.findByRole("dialog", { name: "3ページのプレビュー" });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(3));
+
+    // Moving from the link into the preview keeps it open.
+    fireEvent.pointerLeave(link);
+    fireEvent.pointerEnter(preview);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250);
+    });
+    expect(screen.getByRole("dialog")).toBe(preview);
+
+    fireEvent.pointerLeave(preview);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("goes to the page a link leads to from the link or its preview, and can come back", async () => {
+    const { link } = await openWithPageLink();
+
+    fireEvent.pointerEnter(link);
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "3ページへ移動" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "1ページに戻る" }));
+
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    (await screen.findByRole("link", { name: "3ページへ移動" })).dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(await screen.findByRole("button", { name: "1ページに戻る" })).toBeTruthy();
+  });
+
+  it("closes a link preview with Escape or when the pages move", async () => {
+    const { link } = await openWithPageLink();
+
+    fireEvent.pointerEnter(link);
+    await screen.findByRole("dialog");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.pointerEnter(link);
+    await screen.findByRole("dialog");
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("hides the floating controls while reading and brings them back on demand", async () => {

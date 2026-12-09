@@ -11,6 +11,7 @@ import {
   SelectionHighlightToolbar,
   type FloatingAnchor,
 } from "../common/HighlightToolbars";
+import { elementAnchor } from "../common/LinkPreview";
 import { ReaderBottomBar } from "../common/ReaderBottomBar";
 import { ReaderSheet } from "../common/ReaderSheet";
 import { ReaderTopBar, useReaderPanel } from "../common/ReaderTopBar";
@@ -25,11 +26,13 @@ import { openBookLink } from "../common/links";
 import { rectContainsPoint, selectionToPageSelections, type PageSelection } from "./highlights";
 import { OutlineList } from "./OutlineList";
 import { isEditableTarget } from "../common/editableTarget";
+import { PdfLinkPreview } from "./PdfLinkPreview";
 import { PdfPagePreview } from "./PdfPagePreview";
+import { useLinkHover } from "./useLinkHover";
 import { usePageInput } from "./usePageInput";
 import { usePdfBookmarks, usePdfHighlights } from "./usePdfAnnotations";
 import { usePdfDocument } from "./usePdfDocument";
-import { usePdfLinks } from "./usePdfLinks";
+import { usePdfLinks, type PdfDestination } from "./usePdfLinks";
 import { usePdfOutline } from "./usePdfOutline";
 import { usePdfPreviewCache } from "./usePdfPagePreview";
 import { usePdfPageRender } from "./usePdfPageRender";
@@ -46,6 +49,8 @@ function sameLayout<T extends Record<string, unknown>>(a: T, b: T): boolean {
 
 type PendingSelection = FloatingAnchor & { parts: PageSelection[] };
 type ActiveHighlight = FloatingAnchor & { id: number };
+/** A link to another page under the pointer, and the layout it was placed in. */
+type HoveredLink = { destination: PdfDestination; anchor: FloatingAnchor | null; layout: unknown };
 
 function bindingDirectionOf(book: BookFile): BindingDirection {
   return book.bindingDirection === "rtl" ? "rtl" : "ltr";
@@ -83,6 +88,13 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   const readAloud = useReadAloud();
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight | null>(null);
+  const {
+    shown: shownLink,
+    enter: enterLink,
+    keep: keepLinkPreview,
+    leave: leaveLink,
+    close: closeLinkPreview,
+  } = useLinkHover<HoveredLink>();
 
   const { document, error, setError } = usePdfDocument(book, initialPage, {
     onLoaded: (_loaded, startPage) => setPageNumber(startPage),
@@ -166,6 +178,9 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     setPendingSelection(null);
     setActiveHighlight(null);
   }
+  // A preview placed before the pages moved points at a link no longer there.
+  const hoveredLink = shownLink?.layout === placedLayout ? shownLink : null;
+  const hoveredAnchor = hoveredLink?.anchor ?? null;
 
   useEffect(() => {
     const handleSelectionChange = () => {
@@ -220,7 +235,9 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
         setPageNumber((current) => Math.max(1, current - step));
         setChromeVisible(false);
       } else if (event.key === "Escape") {
-        if (pendingSelection || activeHighlight) {
+        if (hoveredAnchor) {
+          closeLinkPreview();
+        } else if (pendingSelection || activeHighlight) {
           setPendingSelection(null);
           setActiveHighlight(null);
           window.getSelection()?.removeAllRanges();
@@ -240,7 +257,10 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
       openPanel,
       pendingSelection,
       activeHighlight,
+      hoveredAnchor,
+      closeLinkPreview,
       setOpenPanel,
+      setIsViewMenuOpen,
       setChromeVisible,
       handleSearchShortcut,
       history,
@@ -424,6 +444,11 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     );
   }
 
+  function followLink(destination: PdfDestination) {
+    closeLinkPreview();
+    jumpTo(destination.page);
+  }
+
   function renderLinkLayer(layerPageNumber: number | undefined) {
     const pageLinks = layerPageNumber === undefined ? undefined : links.get(layerPageNumber);
     if (!pageLinks || pageLinks.length === 0) {
@@ -431,26 +456,54 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     }
     return (
       <div className="pdf-link-layer">
-        {pageLinks.map((link) => (
-          <a
-            key={`${link.url}-${link.x}-${link.y}`}
-            className="pdf-link"
-            href={link.url}
-            title={link.url}
-            aria-label={link.url}
-            draggable={false}
-            style={{
-              left: `${link.x * 100}%`,
-              top: `${link.y * 100}%`,
-              width: `${link.width * 100}%`,
-              height: `${link.height * 100}%`,
-            }}
-            onClick={(event) => {
-              event.preventDefault();
-              openBookLink(link.url);
-            }}
-          />
-        ))}
+        {pageLinks.map((link) => {
+          const style = {
+            left: `${link.x * 100}%`,
+            top: `${link.y * 100}%`,
+            width: `${link.width * 100}%`,
+            height: `${link.height * 100}%`,
+          };
+          if (link.kind === "web") {
+            return (
+              <a
+                key={`${link.url}-${link.x}-${link.y}`}
+                className="pdf-link"
+                href={link.url}
+                title={link.url}
+                aria-label={link.url}
+                draggable={false}
+                style={style}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openBookLink(link.url);
+                }}
+              />
+            );
+          }
+          const place = t("reader.bookmarkPage", { page: link.page });
+          return (
+            <a
+              key={`page-${link.page}-${link.x}-${link.y}`}
+              className="pdf-link"
+              href={`#page=${link.page}`}
+              aria-label={t("reader.goTo", { place })}
+              draggable={false}
+              style={style}
+              onPointerEnter={(event) => {
+                enterLink({
+                  destination: link,
+                  anchor: elementAnchor(event.currentTarget, readerRef.current),
+                  layout: placedLayout,
+                });
+              }}
+              onPointerLeave={leaveLink}
+              onClick={(event) => {
+                event.preventDefault();
+                followLink(link);
+              }}
+            />
+          );
+        })}
       </div>
     );
   }
@@ -506,6 +559,19 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
           )}
         </div>
       </div>
+
+      {hoveredLink && hoveredAnchor && (
+        <PdfLinkPreview
+          key={`${hoveredLink.destination.page}-${hoveredLink.destination.left}-${hoveredLink.destination.top}`}
+          document={document}
+          destination={hoveredLink.destination}
+          scale={effectiveScale}
+          anchor={hoveredAnchor}
+          onGo={() => followLink(hoveredLink.destination)}
+          onPointerEnter={keepLinkPreview}
+          onPointerLeave={leaveLink}
+        />
+      )}
 
       {document && (
         <p className="reader-status" aria-hidden="true">

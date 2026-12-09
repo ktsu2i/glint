@@ -21,3 +21,15 @@
   cursor: default;
   font-variant-numeric: tabular-nums;
 }
+
+.epub-note {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  color: var(--glass-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

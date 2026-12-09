@@ -1145,3 +1145,41 @@ button.page-count:disabled {
   font-size: 11px;
   box-shadow: 0 4px 12px rgb(32 37 42 / 8%);
 }
+
+/* A card that shows where a link leads, next to the link. */
+.reader-link-preview {
+  position: absolute;
+  z-index: 9;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  max-width: calc(100% - 24px);
+  max-height: 280px;
+  padding: 6px;
+  border-radius: 12px;
+  transform: translateX(-50%);
+}
+
+.reader-link-preview.glass {
+  background: var(--glass-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.reader-link-preview-body {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.reader-link-preview-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+}
+
+.reader-link-preview-footer .glass-button {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
