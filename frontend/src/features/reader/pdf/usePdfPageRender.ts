@@ -169,6 +169,9 @@ export function usePdfPageRender({
         }
         container.replaceChildren();
         container.dataset.page = String(layerPageNumber);
+        // pdf.js sizes each span by measuring it on a canvas in this language; rendering the
+        // spans in the UI language instead (e.g. ja) picks wider fallback fonts.
+        container.lang = textContent.lang ?? "";
         container.style.setProperty("--total-scale-factor", String(target.viewport.scale));
         container.style.setProperty("--scale-round-x", "1px");
         container.style.setProperty("--scale-round-y", "1px");

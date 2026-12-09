@@ -169,6 +169,19 @@ describe("usePdfPageRender", () => {
     expect(loader.createPdfTextLayer).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["the page's language", { ...textContent, lang: "de" }, "de"],
+    ["no language when the page has none", textContent, ""],
+  ])("lays out the text layer in %s, as pdf.js measures it", async (_, text, lang) => {
+    drawableCanvases();
+    const textLayer = globalThis.document.createElement("div");
+    renderPages({ document: fakeDocument(fakePage({ text: async () => text })), textLayer });
+
+    await waitFor(() => expect(loader.createPdfTextLayer).toHaveBeenCalled());
+    expect(textLayer.lang).toBe(lang);
+    expect(textLayer.hasAttribute("lang")).toBe(true);
+  });
+
   it("stops when unmounted while the text loads", async () => {
     drawableCanvases();
     const text = deferred<unknown>();
