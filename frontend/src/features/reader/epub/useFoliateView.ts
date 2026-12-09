@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
+import type { FoliateLinkDetail, FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
 import type { EpubHighlight, ReaderSettings } from "../api";
 import type { PageLayout } from "../../../shared/api/books";
 import { isOpenableLink, openBookLink } from "../common/links";
@@ -34,8 +34,11 @@ type FoliateViewOptions = {
   initialLayout: Promise<PageLayout>;
   onSettingsLoaded: (settings: ReaderSettings) => void;
   onRelocate: (location: ReaderLocation, pageRange: Range | null) => void;
-  /** A link inside the book is about to move the reader. */
-  onLink: () => void;
+  /**
+   * A link inside the book was clicked. Returning true keeps the reader where it is;
+   * otherwise foliate-js follows the link.
+   */
+  onLink: (detail: FoliateLinkDetail, view: View) => boolean;
 };
 
 export function useFoliateView({
@@ -126,8 +129,12 @@ export function useFoliateView({
       foliate.addEventListener("show-annotation", ({ detail }) =>
         handlersRef.current?.handleAnnotation(detail),
       );
-      // foliate-js follows a link inside the book after this event, from where the reader is.
-      foliate.addEventListener("link", () => latest.current.onLink());
+      // foliate-js follows a link inside the book after this event unless it is cancelled.
+      foliate.addEventListener("link", (event) => {
+        if (latest.current.onLink(event.detail, foliate)) {
+          event.preventDefault();
+        }
+      });
       // foliate-js would open external links in a new window; open web and email links
       // in the default app instead, and ignore the rest.
       foliate.addEventListener("external-link", (event) => {

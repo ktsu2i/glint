@@ -112,13 +112,19 @@ describe("useFoliateView", () => {
     expect(view.init).toHaveBeenCalledWith({ showTextStart: true });
   });
 
-  it("reports a link inside the book before foliate-js follows it", async () => {
+  it("reports a link inside the book, and keeps the reader in place when asked", async () => {
     const { result, view, onLink } = openView();
     await waitFor(() => expect(result.current.view).toBe(view));
 
-    view.dispatchEvent(new CustomEvent("link", { detail: { href: "ch2.xhtml" } }));
+    const followed = new CustomEvent("link", { detail: { href: "ch2.xhtml" }, cancelable: true });
+    view.dispatchEvent(followed);
+    onLink.mockReturnValue(true);
+    const kept = new CustomEvent("link", { detail: { href: "notes.xhtml#n1" }, cancelable: true });
+    view.dispatchEvent(kept);
 
-    expect(onLink).toHaveBeenCalledTimes(1);
+    expect(onLink).toHaveBeenNthCalledWith(1, { href: "ch2.xhtml" }, view);
+    expect(followed.defaultPrevented).toBe(false);
+    expect(kept.defaultPrevented).toBe(true);
   });
 
   it("fills in what a location report leaves out", async () => {

@@ -151,3 +151,20 @@
 .text-layer.selecting .endOfContent {
   top: 0;
 }
+
+/* The page a link leads to, at the reader's scale; it scrolls to see the rest of it. */
+.pdf-link-preview-frame {
+  height: 220px;
+  overflow: auto;
+  background: var(--white);
+}
+
+.pdf-link-preview-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pdf-link-preview-placeholder {
+  height: 100%;
+}

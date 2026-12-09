@@ -16,6 +16,7 @@ const chapters = [
     id: "chapter-1",
     title: "Chapter 1: Context Budgets",
     topic: "a context budget",
+    note: true,
   },
   {
     id: "chapter-2",
@@ -40,7 +41,7 @@ function paragraphs(topic) {
   ).join("\n    ");
 }
 
-function chapter({ title, topic, active }) {
+function chapter({ title, topic, active, note }) {
   const activeMarkup = active
     ? `
     <script>document.documentElement.setAttribute("data-epub-script-ran", "yes");</script>
@@ -48,17 +49,25 @@ function chapter({ title, topic, active }) {
     <p><a id="active-link" href="javascript:document.documentElement.setAttribute('data-epub-link-ran','yes')">This link points to a javascript: URL.</a></p>
     <p><a id="web-link" href="https://example.com/glint">This link points to a web page.</a></p>`
     : "";
+  const noteReference = note
+    ? `
+    <p>A budget has limits.<a id="note-ref" epub:type="noteref" href="#note-1">1</a></p>`
+    : "";
+  const noteBody = note
+    ? `
+    <aside id="note-1" epub:type="footnote"><p>A context budget caps how much text one request carries.</p></aside>`
+    : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en">
   <head>
     <title>${title}</title>
     <link rel="stylesheet" href="style.css" type="text/css"/>
   </head>
   <body>
-    <h1>${title}</h1>${activeMarkup}
+    <h1>${title}</h1>${activeMarkup}${noteReference}
     <pre><code>const budget = trimContext(selection, 6000);</code></pre>
-    ${paragraphs(topic)}
+    ${paragraphs(topic)}${noteBody}
   </body>
 </html>
 `;

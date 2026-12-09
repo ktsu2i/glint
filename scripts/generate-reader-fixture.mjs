@@ -20,7 +20,7 @@ const objects = [
   "<< /Type /Catalog /Pages 2 0 R /Outlines 3 0 R /PageMode /UseOutlines >>",
   "<< /Type /Pages /Kids [4 0 R 5 0 R 6 0 R] /Count 3 >>",
   "<< /Type /Outlines /First 7 0 R /Last 8 0 R /Count 2 >>",
-  page(11, " /Annots [14 0 R]"),
+  page(11, " /Annots [14 0 R 15 0 R]"),
   page(12),
   page(13),
   "<< /Title (Section 1: Context Budgets) /Parent 3 0 R /Dest [4 0 R /Fit] /Next 8 0 R >>",
@@ -49,6 +49,8 @@ ET`),
 ET`),
   // A web link over the second body line of page 1.
   "<< /Type /Annot /Subtype /Link /Rect [72 652 380 668] /Border [0 0 0] /A << /S /URI /URI (https://example.com/glint) >> >>",
+  // A link from the code line of page 1 to the code line of page 3.
+  "<< /Type /Annot /Subtype /Link /Rect [90 598 380 614] /Border [0 0 0] /Dest [6 0 R /XYZ 72 620 0] >>",
 ];
 
 let pdf = "%PDF-1.7\n% Glint generated reader fixture\n";

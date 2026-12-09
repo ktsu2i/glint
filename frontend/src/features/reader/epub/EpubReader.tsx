@@ -6,6 +6,7 @@ import type { EpubBookmark, EpubHighlight, EpubSpacing, HighlightColor } from ".
 import type { BookFile } from "../../../shared/api/books";
 import { BookmarkList, HighlightList } from "../common/AnnotationLists";
 import { BookSearchPanel } from "../common/BookSearchPanel";
+import { LinkPreview } from "../common/LinkPreview";
 import {
   floatingStyle,
   HighlightActionsToolbar,
@@ -33,6 +34,7 @@ import { rangeAnchor } from "./epubDom";
 import { tocLabelAt } from "./sectionAt";
 import { useEpubBookmarks, useEpubHighlights, type ReaderLocation } from "./useEpubAnnotations";
 import { useEpubReadAloud } from "./useEpubReadAloud";
+import { useEpubNote } from "./useEpubNote";
 import { useEpubSettings } from "./useEpubSettings";
 import { useFoliateView, type FoliateHandlers } from "./useFoliateView";
 import { usePlaceLabels } from "./usePlaceLabels";
@@ -86,12 +88,16 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   // render, so it reads them here.
   const highlightsRef = useRef<EpubHighlight[]>([]);
   const pageRangeRef = useRef<Range | null>(null);
+  // foliate-js reports the same place again when the layout settles; only a move closes a note.
+  const placeRef = useRef("");
   const pageChangeCallbackRef = useRef(onPageChange);
   useEffect(() => {
     pageChangeCallbackRef.current = onPageChange;
   }, [onPageChange]);
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight | null>(null);
+  const readerRef = useRef<HTMLElement>(null);
+  const { note: openNote, open: openNoteAt, close: closeNote } = useEpubNote(readerRef);
 
   const pageLayout = usePageLayout(book);
   const { view, toc, location, error } = useFoliateView({
@@ -106,12 +112,22 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     onRelocate: (next, pageRange) => {
       setPendingSelection(null);
       setActiveHighlight(null);
+      if (next.cfi !== placeRef.current) {
+        closeNote();
+      }
+      placeRef.current = next.cfi;
       pageRangeRef.current = pageRange;
       if (next.sectionCount > 0) {
         pageChangeCallbackRef.current(next.section, next.sectionCount, next.cfi);
       }
     },
-    onLink: () => history.record(),
+    onLink: (detail, foliateView) => {
+      if (openNoteAt(foliateView, detail, () => history.record())) {
+        return true;
+      }
+      history.record();
+      return false;
+    },
   });
   const history = useJumpHistory<ReaderLocation>({
     current: location,
@@ -135,7 +151,6 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const placeName = usePlaceLabels(view, openPanel, highlights.highlights, bookmarks.bookmarks);
   const readAloud = useReadAloud();
 
-  const readerRef = useRef<HTMLElement>(null);
   const annotationHitRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const handleSearchShortcut = useSearchShortcut(openPanel, togglePanel, searchInputRef);
@@ -193,7 +208,9 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
         turnPage(direction);
         setChromeVisible(false);
       } else if (event.key === "Escape") {
-        if (pendingSelection || activeHighlight) {
+        if (openNote) {
+          closeNote();
+        } else if (pendingSelection || activeHighlight) {
           pendingSelection?.doc.getSelection()?.removeAllRanges();
           setPendingSelection(null);
           setActiveHighlight(null);
@@ -205,6 +222,8 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     [
       activeHighlight,
       pendingSelection,
+      openNote,
+      closeNote,
       setChromeVisible,
       toggleChrome,
       handleSearchShortcut,
@@ -257,6 +276,10 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
           annotationHitRef.current = false;
           return;
         }
+        if (openNote) {
+          closeNote();
+          return;
+        }
         if (activeHighlight) {
           setActiveHighlight(null);
           return;
@@ -264,7 +287,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
         toggleChrome();
       }, 0);
     },
-    [activeHighlight, toggleChrome],
+    [activeHighlight, openNote, closeNote, toggleChrome],
   );
 
   const handleSelection = useCallback(
@@ -521,6 +544,20 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
             void highlights.remove(selectedHighlight.id, () => setActiveHighlight(null))
           }
         />
+      )}
+
+      {openNote && (
+        <LinkPreview
+          anchor={openNote.anchor}
+          label={t("reader.footnote")}
+          goLabel={t("reader.goToFootnote")}
+          onGo={() => {
+            closeNote();
+            jumpTo(openNote.href);
+          }}
+        >
+          <p className="epub-note">{openNote.paragraphs.join("\n\n")}</p>
+        </LinkPreview>
       )}
 
       {openPanel && view && (
