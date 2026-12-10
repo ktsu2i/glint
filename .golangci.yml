@@ -137,10 +137,6 @@ linters:
     testifylint:
       disable:
         - require-error
-    testpackage:
-      # Tagged files that expose unexported identifiers to tests, such as
-      # export_verify_test.go, stay in the package like export_test.go.
-      skip-regexp: (export|internal)(_\w+)?_test\.go
     usetesting:
       context-background: true
       context-todo: true
