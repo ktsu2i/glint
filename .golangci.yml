@@ -18,6 +18,7 @@ linters:
     - rowserrcheck
     - sqlclosecheck
     - testifylint
+    - testpackage
     - unconvert
     - unparam
     - usestdlibvars
