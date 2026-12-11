@@ -280,6 +280,17 @@
   color: var(--ambient-ink);
 }
 
+.library-sidebar-tooltip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.library-sidebar-tooltip kbd {
+  font-family: inherit;
+  opacity: 0.65;
+}
+
 .library-topbar-title {
   margin: 0;
   overflow: hidden;
