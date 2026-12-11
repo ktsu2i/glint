@@ -14,6 +14,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/mxschmitt/playwright-go"
@@ -180,12 +181,14 @@ func TestWaitForHostReportsFailureAndCancellation(t *testing.T) {
 
 func TestWaitForHostPollsUntilTheStateAppears(t *testing.T) {
 	p := testPaths(t)
-	go func() {
-		// Write the state after the first poll so the wait has to poll again.
-		time.Sleep(100 * time.Millisecond)
-		assert.NoError(t, verify.WriteInstance(p, verify.Instance{HostPID: os.Getpid(), HostPort: 12345}))
-	}()
-	require.NoError(t, verify.WaitForHost(t.Context(), p, nil, time.Hour))
+	synctest.Test(t, func(t *testing.T) {
+		go func() {
+			// Write the state after the first poll so the wait has to poll again.
+			time.Sleep(100 * time.Millisecond)
+			assert.NoError(t, verify.WriteInstance(p, verify.Instance{HostPID: os.Getpid(), HostPort: 12345}))
+		}()
+		require.NoError(t, verify.WaitForHost(t.Context(), p, nil, time.Hour))
+	})
 }
 
 func TestScanSourcesReportsInaccessibleRoot(t *testing.T) {
