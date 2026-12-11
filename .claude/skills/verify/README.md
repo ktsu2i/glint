@@ -100,7 +100,7 @@ The loop is: read names with `snapshot`, act with `click`, wait for the result w
 
 | Command | Verifies |
 |---|---|
-| `dialog open-file <path>` | The success path of file dialogs: import, choosing the file again |
+| `dialog open-file <path>...` | The success path of file dialogs: import (one or several files), choosing the file again |
 | (act without an answer) | The cancel path: nothing changes |
 | `dialog confirm accept / cancel` | Both outcomes of a confirmation: removed or kept |
 | `dialog last` | **A dialog was actually shown**, with its kind and title. Also shows when one appeared where it should not |

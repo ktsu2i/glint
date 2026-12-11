@@ -32,6 +32,30 @@ func TestScriptedDialogsAnswerOnce(t *testing.T) {
 	assert.Empty(t, path, "a consumed answer cancels the next dialog")
 }
 
+func TestScriptedDialogsAnswerSeveralFilesOnePerLine(t *testing.T) {
+	dir := t.TempDir()
+	dialog := app.NewScriptedDialogs(dir)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "open-file"), []byte("/books/a.pdf\n\n/books/b.epub\n"), 0o600))
+
+	paths, err := dialog.ChooseBookFiles(t.Context(), "Add books")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"/books/a.pdf", "/books/b.epub"}, paths)
+	last, err := os.ReadFile(filepath.Join(dir, "last-dialog"))
+	require.NoError(t, err)
+	assert.Equal(t, "open-file\nAdd books\n", string(last))
+
+	paths, err = dialog.ChooseBookFiles(t.Context(), "Add books")
+	require.NoError(t, err)
+	assert.Empty(t, paths, "a consumed answer cancels the next dialog")
+
+	_, err = app.NewScriptedDialogs("").ChooseBookFiles(t.Context(), "Add books")
+	assert.ErrorContains(t, err, app.VerifyDialogsEnv)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err = dialog.ChooseBookFiles(ctx, "Add books")
+	assert.ErrorIs(t, err, context.Canceled)
+}
+
 func TestScriptedDialogsConfirm(t *testing.T) {
 	dir := t.TempDir()
 	dialog := app.NewScriptedDialogs(dir)

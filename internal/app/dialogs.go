@@ -9,6 +9,9 @@ import (
 
 type dialogs interface {
 	chooseBookFile(ctx context.Context, title string) (string, error)
+	// chooseBookFiles lets the user pick several books at once. It returns
+	// no paths when the dialog is cancelled.
+	chooseBookFiles(ctx context.Context, title string) ([]string, error)
 	confirm(ctx context.Context, request confirmation) (bool, error)
 }
 
@@ -25,8 +28,9 @@ type confirmation struct {
 var _ dialogs = wailsDialogs{}
 
 type wailsDialogs struct {
-	app    *application.App
-	prompt func(*application.OpenFileDialogStruct) (string, error)
+	app        *application.App
+	prompt     func(*application.OpenFileDialogStruct) (string, error)
+	promptMany func(*application.OpenFileDialogStruct) ([]string, error)
 	// show displays the dialog. destructive is the button that removes
 	// something, or nil.
 	show func(dialog *application.MessageDialog, destructive *application.Button)
@@ -36,21 +40,36 @@ func (d wailsDialogs) chooseBookFile(ctx context.Context, title string) (string,
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	dialog := d.app.Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
-		Title:           title,
-		CanChooseFiles:  true,
-		ResolvesAliases: true,
+	path, err := d.prompt(d.bookFileDialog(title, false))
+	if err != nil {
+		return "", fmt.Errorf("open book dialog: %w", err)
+	}
+	return path, nil
+}
+
+func (d wailsDialogs) chooseBookFiles(ctx context.Context, title string) ([]string, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	paths, err := d.promptMany(d.bookFileDialog(title, true))
+	if err != nil {
+		return nil, fmt.Errorf("open book dialog: %w", err)
+	}
+	return paths, nil
+}
+
+func (d wailsDialogs) bookFileDialog(title string, multiple bool) *application.OpenFileDialogStruct {
+	return d.app.Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
+		Title:                   title,
+		CanChooseFiles:          true,
+		AllowsMultipleSelection: multiple,
+		ResolvesAliases:         true,
 		Filters: []application.FileFilter{
 			{DisplayName: "Books (*.pdf;*.epub)", Pattern: "*.pdf;*.epub"},
 			{DisplayName: "PDF files (*.pdf)", Pattern: "*.pdf"},
 			{DisplayName: "EPUB files (*.epub)", Pattern: "*.epub"},
 		},
 	})
-	path, err := d.prompt(dialog)
-	if err != nil {
-		return "", fmt.Errorf("open book dialog: %w", err)
-	}
-	return path, nil
 }
 
 func (d wailsDialogs) confirm(ctx context.Context, request confirmation) (bool, error) {

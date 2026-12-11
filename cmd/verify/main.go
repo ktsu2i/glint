@@ -57,7 +57,7 @@ EPUB content
                               frame that shows the current EPUB section
 
 Native dialogs
-  dialog open-file <path>     Answer the next file dialog with a path
+  dialog open-file <path>...  Answer the next file dialog with one or more paths
   dialog confirm <accept|cancel>
                               Answer the next confirmation
   dialog last                 Print the last dialog the app showed

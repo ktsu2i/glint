@@ -70,6 +70,32 @@ func TestImportPDFRecordsBook(t *testing.T) {
 	assert.FileExists(t, opened.Book.SourcePath)
 }
 
+func TestImportMarksTheBookOpenedButAddLeavesItUnread(t *testing.T) {
+	h := newHarness(t)
+	imported := h.importBook(h.writePDF("Imported.pdf", "%PDF-1.7\nimported"))
+	added, err := h.service.Add(t.Context(), h.writePDF("Added.pdf", "%PDF-1.7\nadded"))
+	require.NoError(t, err)
+	assert.Equal(t, "Added.pdf", added.Book.FileName)
+	assert.FileExists(t, added.Book.SourcePath)
+	assert.Equal(t, 1, added.NextSegment)
+
+	importedBook, err := h.service.Get(t.Context(), imported.Book.ID)
+	require.NoError(t, err)
+	assert.NotEmpty(t, importedBook.LastOpenedAt)
+	addedBook, err := h.service.Get(t.Context(), added.Book.ID)
+	require.NoError(t, err)
+	assert.Empty(t, addedBook.LastOpenedAt)
+
+	_, err = h.service.Add(t.Context(), h.writePDF("Imported again.pdf", "%PDF-1.7\nimported"))
+	require.NoError(t, err)
+	again, err := h.service.Get(t.Context(), imported.Book.ID)
+	require.NoError(t, err)
+	assert.Equal(t, importedBook.LastOpenedAt, again.LastOpenedAt, "adding a book again keeps when it was last opened")
+
+	_, err = h.service.Add(t.Context(), h.writePDF("notes.txt", "plain"))
+	assert.ErrorIs(t, err, books.ErrUnsupportedBookFormat)
+}
+
 func TestImportedBookSurvivesDeletingTheOriginalFile(t *testing.T) {
 	h := newHarness(t)
 	path := h.writePDF("Deleted.pdf", "%PDF-1.7\nfixture")

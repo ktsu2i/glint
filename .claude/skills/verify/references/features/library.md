@@ -28,9 +28,15 @@ It is the first screen when the app starts. From the reader, "Library" at the to
 go tool verify dialog open-file frontend/testdata/generated-reader.pdf
 go tool verify click button "Add Book"
 go tool verify wait ".text-layer[data-page='1'] span"
-go tool verify dialog last          # open-file / Add a book to the library
+go tool verify dialog last          # open-file / Add books to the library
 go tool verify sql "select title, format, page_count, cover_thumbnail_status from books"
 go tool verify sql "select count(*) from book_segments"
+
+# import several files at once: the library stays open, and a file that fails is named in the alert
+go tool verify dialog open-file frontend/testdata/generated-reader.pdf frontend/testdata/generated-reader.epub frontend/testdata/generated-reader-drm.epub
+go tool verify click button "Add Book"
+go tool verify snapshot             # two cards, alert names generated-reader-drm.epub
+go tool verify sql "select format, cover_thumbnail_status from books"
 
 # import cancelled: click without writing an answer. No book is added
 go tool verify click button "Add Book"

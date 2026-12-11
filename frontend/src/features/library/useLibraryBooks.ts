@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../../shared/api/books";
 import { listBooks } from "./api";
@@ -9,13 +9,19 @@ export function useLibraryBooks() {
   const [books, setBooks] = useState<BookSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // A refresh clears only the error of a failed load, so an action's error
+  // stays visible while the library refreshes after it.
+  const loadError = useRef("");
 
   const refresh = useCallback(async () => {
     try {
       setBooks(await listBooks());
-      setError("");
+      const cleared = loadError.current;
+      loadError.current = "";
+      setError((current) => (current === cleared ? "" : current));
     } catch (reason) {
-      setError(errorMessage(reason, t("error.loadLibrary")));
+      loadError.current = errorMessage(reason, t("error.loadLibrary"));
+      setError(loadError.current);
     } finally {
       setLoading(false);
     }

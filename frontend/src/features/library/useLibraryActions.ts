@@ -1,18 +1,21 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookFile, BookSummary } from "../../shared/api/books";
-import { openBook, openBookFile, relinkBook, removeBook, renameBook } from "./api";
+import { addBooks, openBook, relinkBook, removeBook, renameBook } from "./api";
 import type { LibraryBooks } from "./useLibraryBooks";
 import { errorMessage } from "../../shared/i18n/error";
 
 type LibraryActionOptions = {
   onOpen: (book: BookFile) => void;
+  // Called with the books added together when several files were chosen,
+  // which stay in the library instead of opening.
+  onAdded: (books: BookFile[]) => void;
   onRenamed: (summary: BookSummary) => void;
 };
 
 export function useLibraryActions(
   library: LibraryBooks,
-  { onOpen, onRenamed }: LibraryActionOptions,
+  { onOpen, onAdded, onRenamed }: LibraryActionOptions,
 ) {
   const { t } = useTranslation();
   const { refresh, setError, replaceBook } = library;
@@ -23,9 +26,22 @@ export function useLibraryActions(
     setOpening(true);
     setError("");
     try {
-      const selected = await openBookFile();
-      if (selected.url) {
-        onOpen(selected);
+      const { books, failures } = await addBooks();
+      if (failures.length > 0) {
+        setError(
+          [
+            t("error.addSomeBooks"),
+            ...failures.map((failure) => `${failure.name}: ${failure.message}`),
+          ].join(" "),
+        );
+      }
+      const [only] = books;
+      if (only && books.length === 1 && failures.length === 0) {
+        onOpen(only);
+      } else if (books.length > 0) {
+        onAdded(books);
+      }
+      if (books.length > 0) {
         await refresh();
       }
     } catch (reason) {

@@ -19,6 +19,18 @@ type BookFile struct {
 	SpineItems       []SpineItem `json:"spineItems,omitempty"`
 }
 
+// AddedBooks reports the books added from one file selection. A file that
+// could not be added is in Failures, and the rest are still added.
+type AddedBooks struct {
+	Books    []BookFile       `json:"books"`
+	Failures []BookAddFailure `json:"failures"`
+}
+
+type BookAddFailure struct {
+	Name    string `json:"name"`
+	Message string `json:"message"`
+}
+
 type SpineItem struct {
 	Index     int    `json:"index"`
 	ID        string `json:"id"`

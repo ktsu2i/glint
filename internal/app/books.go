@@ -34,22 +34,40 @@ func NewBooksService(bookService *books.Service, assets *assetserver.Server, set
 	}
 }
 
-func (s *BooksService) OpenBookFile() (BookFile, error) {
+// AddBooks asks for one or more book files and adds each to the library.
+// When a single file is chosen, a failure is returned as the error.
+func (s *BooksService) AddBooks() (AddedBooks, error) {
+	added := AddedBooks{Books: []BookFile{}, Failures: []BookAddFailure{}}
 	if !s.ready() {
-		return BookFile{}, errNotReady
+		return added, errNotReady
 	}
-	path, err := s.dialogs.chooseBookFile(s.ctx, s.text.text(s.ctx,
-		"Add a book to the library",
+	paths, err := s.dialogs.chooseBookFiles(s.ctx, s.text.text(s.ctx,
+		"Add books to the library",
 		"本を本棚へ追加",
 	))
-	if err != nil || path == "" {
-		return BookFile{}, err
-	}
-	opened, err := s.books.Import(s.ctx, path)
 	if err != nil {
-		return BookFile{}, s.bookError(err)
+		return added, err
 	}
-	return s.bookFile(opened), nil
+	// A single book opens in the reader next; books added together stay unread.
+	add := s.books.Add
+	if len(paths) == 1 {
+		add = s.books.Import
+	}
+	for _, path := range paths {
+		opened, err := add(s.ctx, path)
+		if err != nil {
+			if len(paths) == 1 {
+				return added, s.bookError(err)
+			}
+			added.Failures = append(added.Failures, BookAddFailure{
+				Name:    filepath.Base(path),
+				Message: s.bookError(err).Error(),
+			})
+			continue
+		}
+		added.Books = append(added.Books, s.bookFile(opened))
+	}
+	return added, nil
 }
 
 func (s *BooksService) OpenBook(id string) (BookFile, error) {

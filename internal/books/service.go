@@ -52,7 +52,19 @@ func New(lib *library.Store, dataDirectory string) *Service {
 	return &Service{library: lib, reader: NewReader(lib), dataDirectory: dataDirectory}
 }
 
+// Import adds a book to the library and marks it opened, for a reader that
+// shows it next.
 func (s *Service) Import(ctx context.Context, filePath string) (OpenedBook, error) {
+	return s.importBook(ctx, filePath, true)
+}
+
+// Add adds a book to the library without marking it opened, so a book added
+// along with others stays unread until it is read.
+func (s *Service) Add(ctx context.Context, filePath string) (OpenedBook, error) {
+	return s.importBook(ctx, filePath, false)
+}
+
+func (s *Service) importBook(ctx context.Context, filePath string, markOpened bool) (OpenedBook, error) {
 	inspection, pkg, err := inspectBook(filePath)
 	if err != nil {
 		return OpenedBook{}, err
@@ -85,7 +97,7 @@ func (s *Service) Import(ctx context.Context, filePath string) (OpenedBook, erro
 	if err != nil {
 		return OpenedBook{}, err
 	}
-	return s.finishImport(ctx, book, pkg, inspection)
+	return s.finishImport(ctx, book, pkg, inspection, markOpened)
 }
 
 func (s *Service) Open(ctx context.Context, id string) (OpenedBook, error) {
@@ -189,7 +201,7 @@ func (s *Service) Relink(ctx context.Context, id, filePath string) (OpenedBook, 
 			return OpenedBook{}, err
 		}
 	}
-	return s.finishImport(ctx, book, pkg, inspection)
+	return s.finishImport(ctx, book, pkg, inspection, true)
 }
 
 func (s *Service) reindexChangedBook(ctx context.Context, book library.Book, pkg *epubPackage, oldCoverPath string) error {
@@ -199,9 +211,12 @@ func (s *Service) reindexChangedBook(ctx context.Context, book library.Book, pkg
 	return s.afterImport(ctx, book, pkg)
 }
 
-func (s *Service) finishImport(ctx context.Context, book library.Book, pkg *epubPackage, inspection Inspection) (OpenedBook, error) {
+func (s *Service) finishImport(ctx context.Context, book library.Book, pkg *epubPackage, inspection Inspection, markOpened bool) (OpenedBook, error) {
 	if err := s.recordSourceStat(ctx, &book, inspection); err != nil {
 		return OpenedBook{}, err
+	}
+	if !markOpened {
+		return s.loaded(ctx, book, pkg)
 	}
 	return s.opened(ctx, book, pkg)
 }
@@ -408,6 +423,11 @@ func (s *Service) opened(ctx context.Context, book library.Book, pkg *epubPackag
 	if err := s.library.MarkOpened(ctx, book.ID, time.Now()); err != nil {
 		return OpenedBook{}, err
 	}
+	return s.loaded(ctx, book, pkg)
+}
+
+// loaded returns the book with where its search index stands.
+func (s *Service) loaded(ctx context.Context, book library.Book, pkg *epubPackage) (OpenedBook, error) {
 	indexed, err := s.library.BookSegmentCount(ctx, book.ID)
 	if err != nil {
 		return OpenedBook{}, err

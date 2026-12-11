@@ -104,6 +104,14 @@ func TestDialogAnswers(t *testing.T) {
 
 	assert.Error(t, verify.Dialog(p, []string{"confirm", "maybe"}))
 	assert.Error(t, verify.Dialog(p, []string{"open-file", filepath.Join(t.TempDir(), "missing.pdf")}))
+	assert.Error(t, verify.Dialog(p, []string{"confirm", "accept", "cancel"}))
+
+	other := filepath.Join(t.TempDir(), "other.epub")
+	require.NoError(t, os.WriteFile(other, nil, 0o600))
+	require.NoError(t, verify.Dialog(p, []string{"open-file", book, other}))
+	answer, err = os.ReadFile(filepath.Join(p.Dialogs(), "open-file"))
+	require.NoError(t, err)
+	assert.Equal(t, book+"\n"+other, string(answer))
 }
 
 func TestRunQueryFormatsRows(t *testing.T) {

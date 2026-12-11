@@ -39,6 +39,24 @@ func (d scriptedDialogs) chooseBookFile(ctx context.Context, title string) (stri
 	return d.answer("open-file", title)
 }
 
+// chooseBookFiles reads one path per line of the answer.
+func (d scriptedDialogs) chooseBookFiles(ctx context.Context, title string) ([]string, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	answer, err := d.answer("open-file", title)
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for line := range strings.Lines(answer) {
+		if path := strings.TrimSpace(line); path != "" {
+			paths = append(paths, path)
+		}
+	}
+	return paths, nil
+}
+
 func (d scriptedDialogs) confirm(ctx context.Context, request confirmation) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
