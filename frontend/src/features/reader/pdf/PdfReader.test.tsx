@@ -1,6 +1,6 @@
 import { act, fireEvent, render as renderBase, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const loader = vi.hoisted(() => ({
   createPdfLoadingTask: vi.fn(),
@@ -84,6 +84,7 @@ vi.mock("../../../shared/components/ToolButton", () => ({
 
 import { PdfReader } from "./PdfReader";
 import type { PdfLink } from "./usePdfLinks";
+import { closeDelayMilliseconds, openDelayMilliseconds } from "./useLinkHover";
 import { I18nProvider } from "../../../shared/i18n/i18n";
 
 function render(ui: ReactNode) {
@@ -159,6 +160,10 @@ function resolveDocument(document = makeDocument()) {
   loader.createPdfLoadingTask.mockResolvedValue(task);
   return { task, document };
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -250,7 +255,19 @@ async function openWithPageLink() {
   act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
   await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
   const link = await screen.findByRole("link", { name: "3ページへ移動" });
+  // The hover delays below run on fake timers, so the tests do not wait for them.
+  vi.useFakeTimers();
   return { pdfDocument, link };
+}
+
+async function advance(milliseconds: number) {
+  await act(() => vi.advanceTimersByTimeAsync(milliseconds));
+}
+
+async function hover(link: HTMLElement) {
+  fireEvent.pointerEnter(link);
+  await advance(openDelayMilliseconds);
+  return screen.getByRole("dialog");
 }
 
 describe("PdfReader", () => {
@@ -1040,47 +1057,50 @@ describe("PdfReader", () => {
     expect(link.getAttribute("href")).toBe("#page=3");
 
     fireEvent.pointerEnter(link);
-    const preview = await screen.findByRole("dialog", { name: "3ページのプレビュー" });
-    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(3));
+    await advance(openDelayMilliseconds - 1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await advance(1);
+    const preview = screen.getByRole("dialog", { name: "3ページのプレビュー" });
+    await advance(60);
+    expect(pdfDocument.getPage).toHaveBeenCalledWith(3);
 
     // Moving from the link into the preview keeps it open.
     fireEvent.pointerLeave(link);
     fireEvent.pointerEnter(preview);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 250);
-    });
+    await advance(closeDelayMilliseconds);
     expect(screen.getByRole("dialog")).toBe(preview);
 
     fireEvent.pointerLeave(preview);
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await advance(closeDelayMilliseconds);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("goes to the page a link leads to from the link or its preview, and can come back", async () => {
     const { link } = await openWithPageLink();
 
-    fireEvent.pointerEnter(link);
-    await screen.findByRole("dialog");
+    await hover(link);
     fireEvent.click(screen.getByRole("button", { name: "3ページへ移動" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "1ページに戻る" }));
+    await advance(0);
+    fireEvent.click(screen.getByRole("button", { name: "1ページに戻る" }));
 
+    await advance(0);
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    (await screen.findByRole("link", { name: "3ページへ移動" })).dispatchEvent(click);
+    screen.getByRole("link", { name: "3ページへ移動" }).dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
-    expect(await screen.findByRole("button", { name: "1ページに戻る" })).toBeTruthy();
+    await advance(0);
+    expect(screen.getByRole("button", { name: "1ページに戻る" })).toBeTruthy();
   });
 
   it("closes a link preview with Escape or when the pages move", async () => {
     const { link } = await openWithPageLink();
 
-    fireEvent.pointerEnter(link);
-    await screen.findByRole("dialog");
+    await hover(link);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    fireEvent.pointerEnter(link);
-    await screen.findByRole("dialog");
+    await hover(link);
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });

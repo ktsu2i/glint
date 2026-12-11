@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   listBooks: vi.fn(),
@@ -138,6 +138,10 @@ const summary = {
   coverStatus: "ready" as const,
   available: true,
 };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -321,10 +325,13 @@ describe("App", () => {
 
     fireEvent.keyDown(window, { key: "f", metaKey: true });
     const searchBox = await screen.findByRole("searchbox", { name: "検索語" });
+    // The search waits for typing to pause; skip that wait on fake timers.
+    vi.useFakeTimers();
     fireEvent.change(searchBox, { target: { value: "cont" } });
     fireEvent.change(searchBox, { target: { value: "context" } });
+    await act(() => vi.advanceTimersByTimeAsync(250));
 
-    expect(await screen.findByRole("button", { name: "Guideの7ページを開く" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Guideの7ページを開く" })).toBeTruthy();
     expect(mocks.searchLibrary).toHaveBeenCalledOnce();
     expect(mocks.searchLibrary).toHaveBeenCalledWith("context");
   });
