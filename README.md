@@ -62,7 +62,7 @@ Glint checks for updates automatically and offers to install new versions. You c
 
 ## MCP server
 
-Glint includes an [MCP](https://modelcontextprotocol.io) server, so AI agents such as Claude Code, Claude Desktop, and Codex can read your library while you talk about a book. It is read-only: it can list books, see the page you are reading, search text, read pages or chapters, and see your highlights and bookmarks, but it never changes anything. Glint does not need to be running.
+Glint includes an [MCP](https://modelcontextprotocol.io) server, so AI agents such as Claude Code, Claude Desktop, and Codex can read your library while you talk about a book. It is read-only: it can list books, see the page you are reading, search text, read pages or chapters, and see your highlights, notes, and bookmarks, but it never changes anything. Glint does not need to be running.
 
 Add Glint to your AI agent as a stdio MCP server, with the command `/Applications/Glint.app/Contents/MacOS/Glint` and the argument `mcp`. How to add a server differs by agent, so see your agent's documentation. **Glint > Settings… > MCP** shows ready-to-copy settings for Claude Code, Claude Desktop, and Codex that match where your copy of Glint is, and lets you turn AI agent access off at any time.
 

@@ -163,6 +163,51 @@ func (store *Store) ListHighlights(ctx context.Context, bookID string) ([]BookHi
 	return highlights, nil
 }
 
+// HighlightNote is a highlight with a note, and the book it is in.
+type HighlightNote struct {
+	BookID string
+	BookHighlight
+}
+
+// ListHighlightNotes returns up to limit highlights that have a note, newest
+// first: those of one book, or of the whole library when bookID is empty.
+func (store *Store) ListHighlightNotes(ctx context.Context, bookID string, limit int) ([]HighlightNote, error) {
+	bookID = strings.TrimSpace(bookID)
+	if limit < 1 {
+		return nil, ErrInvalidHighlight
+	}
+	if bookID != "" {
+		if _, err := store.Get(ctx, bookID); err != nil {
+			return nil, err
+		}
+	}
+	rows, err := store.queries.ListHighlightNotes(ctx, librarydb.ListHighlightNotesParams{
+		BookID:   bookID,
+		RowLimit: int64(limit),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list highlight notes: %w", err)
+	}
+	notes := make([]HighlightNote, len(rows))
+	for i, row := range rows {
+		highlight, err := highlightFromRow(librarydb.GetHighlightRow{
+			ID:         row.ID,
+			PageNumber: row.PageNumber,
+			Color:      row.Color,
+			Text:       row.Text,
+			Rects:      row.Rects,
+			Cfi:        row.Cfi,
+			Note:       row.Note,
+			CreatedAt:  row.CreatedAt,
+		})
+		if err != nil {
+			return nil, err
+		}
+		notes[i] = HighlightNote{BookID: row.BookID, BookHighlight: highlight}
+	}
+	return notes, nil
+}
+
 func (store *Store) UpdateHighlightColor(ctx context.Context, bookID string, id int64, color string) (BookHighlight, error) {
 	bookID = strings.TrimSpace(bookID)
 	if bookID == "" || id < 1 || !slices.Contains(HighlightColors, color) {

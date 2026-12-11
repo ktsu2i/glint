@@ -159,6 +159,34 @@ func TestReaderListsHighlightsAndBookmarks(t *testing.T) {
 	assert.Equal(t, []library.BookBookmark{bookmark}, bookmarks)
 }
 
+func TestReaderListsNotesWithTheirBooks(t *testing.T) {
+	h := newHarness(t)
+	opened := h.importBook(h.writePDF("Notes.pdf", "%PDF-1.7\nnotes"))
+	id := opened.Book.ID
+	highlight, err := h.service.AddHighlight(t.Context(), id, library.NewHighlight{
+		Location: library.PDFHighlightLocation{
+			Page:  2,
+			Rects: []library.HighlightRect{{X: 0.1, Y: 0.2, Width: 0.3, Height: 0.04}},
+		},
+		PageCount: 5,
+		Color:     "green",
+		Text:      "a highlighted passage",
+	})
+	require.NoError(t, err)
+	noted, err := h.service.ChangeHighlightNote(t.Context(), id, highlight.ID, "a note")
+	require.NoError(t, err)
+
+	notes, err := h.reader().Notes(t.Context(), "", 10)
+	require.NoError(t, err)
+	require.Len(t, notes, 1)
+	assert.Equal(t, id, notes[0].Book.ID)
+	assert.Equal(t, "Notes", notes[0].Book.Display())
+	assert.Equal(t, noted, notes[0].Highlight)
+
+	_, err = h.reader().Notes(t.Context(), "missing", 10)
+	assert.ErrorIs(t, err, library.ErrBookNotFound)
+}
+
 func TestReaderFindsTheLastOpenedBook(t *testing.T) {
 	h := newHarness(t)
 	first := h.importBook(h.writePDF("First.pdf", "%PDF-1.7\nfirst"))

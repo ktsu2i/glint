@@ -62,7 +62,7 @@ Glint は自動でアップデートを確認し、新しいバージョンが�
 
 ## MCP サーバー
 
-Glint には [MCP](https://modelcontextprotocol.io) サーバーが入っています。Claude Code、Claude Desktop、Codex などの AI エージェントから本棚を読み、本について話せます。読み取り専用で、本の一覧、今読んでいるページ、本文の検索、ページや章の読み込み、ハイライトとブックマークの取得ができ、何も書き換えません。Glint を起動しておく必要はありません。
+Glint には [MCP](https://modelcontextprotocol.io) サーバーが入っています。Claude Code、Claude Desktop、Codex などの AI エージェントから本棚を読み、本について話せます。読み取り専用で、本の一覧、今読んでいるページ、本文の検索、ページや章の読み込み、ハイライト、メモ、ブックマークの取得ができ、何も書き換えません。Glint を起動しておく必要はありません。
 
 AI エージェントに、コマンド `/Applications/Glint.app/Contents/MacOS/Glint`、引数 `mcp` の stdio MCP サーバーとして登録します。登録方法はエージェントごとに違うので、各エージェントのドキュメントを参照してください。**Glint > Settings… > MCP** に、今の Glint の場所に合わせた Claude Code、Claude Desktop、Codex 向けの設定がコピーできる形で表示されます。AI エージェントからのアクセスはここでいつでもオフにできます。
 

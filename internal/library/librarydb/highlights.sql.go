@@ -93,6 +93,65 @@ func (q *Queries) InsertHighlight(ctx context.Context, arg InsertHighlightParams
 	return id, err
 }
 
+const listHighlightNotes = `-- name: ListHighlightNotes :many
+SELECT book_id, id, page_number, color, text, rects, cfi, note, created_at
+  FROM book_highlights
+ WHERE note <> ''
+   AND (CAST(?1 AS TEXT) = '' OR book_id = ?1)
+ ORDER BY id DESC
+ LIMIT ?2
+`
+
+type ListHighlightNotesParams struct {
+	BookID   string
+	RowLimit int64
+}
+
+type ListHighlightNotesRow struct {
+	BookID     string
+	ID         int64
+	PageNumber int64
+	Color      string
+	Text       string
+	Rects      string
+	Cfi        string
+	Note       string
+	CreatedAt  string
+}
+
+func (q *Queries) ListHighlightNotes(ctx context.Context, arg ListHighlightNotesParams) ([]ListHighlightNotesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listHighlightNotes, arg.BookID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHighlightNotesRow{}
+	for rows.Next() {
+		var i ListHighlightNotesRow
+		if err := rows.Scan(
+			&i.BookID,
+			&i.ID,
+			&i.PageNumber,
+			&i.Color,
+			&i.Text,
+			&i.Rects,
+			&i.Cfi,
+			&i.Note,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listHighlights = `-- name: ListHighlights :many
 SELECT id, page_number, color, text, rects, cfi, note, created_at
   FROM book_highlights

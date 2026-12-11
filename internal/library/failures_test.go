@@ -167,6 +167,9 @@ func TestStoreReportsAnnotationFailures(t *testing.T) {
 		VALUES (1, 'book', 1, 'yellow', 'selected', 'invalid JSON', 'now')`)
 	_, err = store.ListHighlights(ctx, book.ID)
 	assert.ErrorContains(t, err, "decode highlight 1 rects")
+	execSQL(t, store.DB(), "UPDATE book_highlights SET note = 'note' WHERE id = 1")
+	_, err = store.ListHighlightNotes(ctx, "", 10)
+	assert.ErrorContains(t, err, "decode highlight 1 rects")
 	execSQL(t, store.DB(), `CREATE TEMP TRIGGER discard_updated_highlight AFTER UPDATE ON book_highlights
 		BEGIN DELETE FROM book_highlights WHERE id = NEW.id; END`)
 	_, err = store.UpdateHighlightColor(ctx, book.ID, 1, "green")
@@ -178,6 +181,8 @@ func TestStoreReportsAnnotationFailures(t *testing.T) {
 	execSQL(t, store.DB(), "DROP TABLE book_highlights")
 	_, err = store.ListHighlights(ctx, book.ID)
 	assert.ErrorContains(t, err, "list highlights")
+	_, err = store.ListHighlightNotes(ctx, "", 10)
+	assert.ErrorContains(t, err, "list highlight notes")
 	_, err = store.UpdateHighlightColor(ctx, book.ID, 1, "green")
 	assert.ErrorContains(t, err, "update highlight color")
 	_, err = store.UpdateHighlightNote(ctx, book.ID, 1, "note")

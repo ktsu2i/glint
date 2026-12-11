@@ -23,6 +23,7 @@ const instructions = `Glint is the user's local PDF and EPUB library. These tool
 - A "page" is a PDF page. In an EPUB it is a section (one file of the book in reading order), so page numbers in an EPUB count sections.
 - Text is available once Glint has indexed the book. If pages are missing, ask the user to open the book in Glint.
 - To read a chapter, call get_table_of_contents and pass a heading path from it to read_chapter. Not every PDF has an outline; when the contents are empty, use search_text and read_pages instead.
+- The user writes notes on highlights. get_notes lists them across the library; get_highlights lists every highlight of one book, with or without a note.
 - Long reads stop at a size limit. When a result has next_page, continue with read_pages from that page.`
 
 // Opener opens the library for one tool call. The store is closed after the call,
@@ -54,8 +55,11 @@ func New(open Opener, version string) *mcpsdk.Server {
 		"Read the text under a heading from get_table_of_contents, including its subheadings.",
 		readChapter)
 	addTool(server, open, "get_highlights", "Get highlights",
-		"List the passages the user highlighted in a book, with their page and color.",
+		"List the passages the user highlighted in a book, with their page, color, and the user's note on each.",
 		highlights)
+	addTool(server, open, "get_notes", "Get notes",
+		"List the notes the user wrote on highlights, newest first, with the highlighted passage and its book and page. Without book_id it lists notes from the whole library.",
+		notes)
 	addTool(server, open, "get_bookmarks", "Get bookmarks",
 		"List the pages the user bookmarked in a book.",
 		bookmarks)
