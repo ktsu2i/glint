@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Library } from "./Library";
 import { LibrarySearchField, LibrarySearchResults } from "./LibrarySearch";
@@ -18,6 +18,7 @@ type LibraryScreenProps = {
   actions: LibraryActions;
   sort: ReturnType<typeof useLibrarySortOrder>;
   filter: [LibraryFilter, (filter: LibraryFilter) => void];
+  sidebar: [boolean, (open: boolean) => void];
   onOpenSearch: () => void;
   onCloseSearch: () => void;
 };
@@ -29,6 +30,7 @@ export function LibraryScreen({
   actions,
   sort: [sortOrder, setSortOrder],
   filter: [filter, setFilter],
+  sidebar: [sidebarOpen, setSidebarOpen],
   onOpenSearch,
   onCloseSearch,
 }: LibraryScreenProps) {
@@ -39,22 +41,44 @@ export function LibraryScreen({
   );
   const [searchFocusSignal, setSearchFocusSignal] = useState(0);
 
-  const openSearch = () => {
+  const searching = mode === "search";
+
+  // The search field lives in the sidebar, so opening the search shows it.
+  const openSearch = useCallback(() => {
+    setSidebarOpen(true);
     onOpenSearch();
     setSearchFocusSignal((current) => current + 1);
-  };
+  }, [onOpenSearch, setSidebarOpen]);
+
+  // Hiding the sidebar also leaves the search, whose field goes with it.
+  const toggleSidebar = useCallback(() => {
+    if (sidebarOpen && searching) {
+      onCloseSearch();
+    }
+    setSidebarOpen(!sidebarOpen);
+  }, [sidebarOpen, searching, onCloseSearch, setSidebarOpen]);
 
   useEffect(() => {
     function openLibrarySearch(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
-        onOpenSearch();
-        setSearchFocusSignal((current) => current + 1);
+        openSearch();
       }
     }
     window.addEventListener("keydown", openLibrarySearch);
     return () => window.removeEventListener("keydown", openLibrarySearch);
-  }, [onOpenSearch]);
+  }, [openSearch]);
+
+  useEffect(() => {
+    function toggleSidebarFromShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        toggleSidebar();
+      }
+    }
+    window.addEventListener("keydown", toggleSidebarFromShortcut);
+    return () => window.removeEventListener("keydown", toggleSidebarFromShortcut);
+  }, [toggleSidebar]);
 
   const { importBook, opening } = actions;
   useEffect(() => {
@@ -86,7 +110,6 @@ export function LibraryScreen({
     return () => window.removeEventListener("keydown", closeLibrarySearch);
   }, [mode, onCloseSearch]);
 
-  const searching = mode === "search";
   const changeFilter = (next: LibraryFilter) => {
     setFilter(next);
     if (searching) {
@@ -95,33 +118,37 @@ export function LibraryScreen({
   };
 
   return (
-    <div className="library-screen ambient">
-      <LibrarySidebar
-        books={library.books}
-        filter={filter}
-        search={
-          searching ? (
-            <LibrarySearchField
-              key={searchFocusSignal}
-              searchInput={search.input}
-              searchStatus={search.status}
-              resultCount={search.results.length}
-              onSearchInputChange={search.changeInput}
-              onSearchSubmit={search.submit}
-              onClose={onCloseSearch}
-            />
-          ) : null
-        }
-        busyBookId={actions.busyBookId}
-        onFilterChange={changeFilter}
-        onSearch={openSearch}
-        onOpen={actions.openBook}
-      />
+    <div className="library-screen ambient" data-sidebar={sidebarOpen ? "shown" : "hidden"}>
+      {sidebarOpen && (
+        <LibrarySidebar
+          books={library.books}
+          filter={filter}
+          search={
+            searching ? (
+              <LibrarySearchField
+                key={searchFocusSignal}
+                searchInput={search.input}
+                searchStatus={search.status}
+                resultCount={search.results.length}
+                onSearchInputChange={search.changeInput}
+                onSearchSubmit={search.submit}
+                onClose={onCloseSearch}
+              />
+            ) : null
+          }
+          busyBookId={actions.busyBookId}
+          onFilterChange={changeFilter}
+          onSearch={openSearch}
+          onOpen={actions.openBook}
+        />
+      )}
       <LibraryTopBar
         title={searching ? t("librarySearch.title") : t(`libraryFilter.${filter}`)}
         count={searching || library.loading ? null : shelfBooks.length}
         opening={actions.opening}
         sortOrder={searching ? null : sortOrder}
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={toggleSidebar}
         onImport={() => void actions.importBook()}
         onSortOrderChange={setSortOrder}
       />

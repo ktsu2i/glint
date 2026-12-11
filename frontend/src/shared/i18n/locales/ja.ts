@@ -32,6 +32,8 @@ export const ja: Record<TranslationKey, string> = {
   "library.importedBooks": "import済みの本",
   "library.neverOpened": "まだ開いていません",
   "library.recentlyOpened": "最近開いた本",
+  "library.showSidebar": "サイドバーを表示",
+  "library.hideSidebar": "サイドバーを隠す",
   "library.pagesUntil": "{page}ページまで",
   "library.startReading": "読み始める",
   "library.pageProgress": "{current} / {total}ページ",

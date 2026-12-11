@@ -30,6 +30,8 @@ export const en = {
   "library.importedBooks": "Imported books",
   "library.neverOpened": "Not opened yet",
   "library.recentlyOpened": "Recently opened",
+  "library.showSidebar": "Show sidebar",
+  "library.hideSidebar": "Hide sidebar",
   "library.pagesUntil": "Through page {page}",
   "library.startReading": "Start reading",
   "library.pageProgress": "{current} / {total} pages",
