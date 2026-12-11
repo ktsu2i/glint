@@ -97,13 +97,7 @@ func (s *Service) importBook(ctx context.Context, filePath string, markOpened bo
 	if err != nil {
 		return OpenedBook{}, err
 	}
-	if err := s.recordSourceStat(ctx, &book, inspection); err != nil {
-		return OpenedBook{}, err
-	}
-	if !markOpened {
-		return s.loaded(ctx, book, pkg)
-	}
-	return s.opened(ctx, book, pkg)
+	return s.finishImport(ctx, book, pkg, inspection, markOpened)
 }
 
 func (s *Service) Open(ctx context.Context, id string) (OpenedBook, error) {
@@ -207,7 +201,7 @@ func (s *Service) Relink(ctx context.Context, id, filePath string) (OpenedBook, 
 			return OpenedBook{}, err
 		}
 	}
-	return s.finishImport(ctx, book, pkg, inspection)
+	return s.finishImport(ctx, book, pkg, inspection, true)
 }
 
 func (s *Service) reindexChangedBook(ctx context.Context, book library.Book, pkg *epubPackage, oldCoverPath string) error {
@@ -217,9 +211,12 @@ func (s *Service) reindexChangedBook(ctx context.Context, book library.Book, pkg
 	return s.afterImport(ctx, book, pkg)
 }
 
-func (s *Service) finishImport(ctx context.Context, book library.Book, pkg *epubPackage, inspection Inspection) (OpenedBook, error) {
+func (s *Service) finishImport(ctx context.Context, book library.Book, pkg *epubPackage, inspection Inspection, markOpened bool) (OpenedBook, error) {
 	if err := s.recordSourceStat(ctx, &book, inspection); err != nil {
 		return OpenedBook{}, err
+	}
+	if !markOpened {
+		return s.loaded(ctx, book, pkg)
 	}
 	return s.opened(ctx, book, pkg)
 }

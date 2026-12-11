@@ -30,6 +30,7 @@ var pngDataURL = "data:image/png;base64," + base64.StdEncoding.EncodeToString(
 type fakeDialogs struct {
 	path          string
 	paths         []string
+	chooseErr     error
 	confirmed     bool
 	confirmErr    error
 	beforeConfirm func()
@@ -45,6 +46,9 @@ func (f *fakeDialogs) ChooseBookFile(_ context.Context, title string) (string, e
 // ChooseBookFiles returns paths, or path alone when paths is unset.
 func (f *fakeDialogs) ChooseBookFiles(_ context.Context, title string) ([]string, error) {
 	f.titles = append(f.titles, title)
+	if f.chooseErr != nil {
+		return nil, f.chooseErr
+	}
 	if f.paths != nil {
 		return f.paths, nil
 	}
@@ -153,6 +157,14 @@ func TestAddBooksDoesNothingWhenDialogIsCancelled(t *testing.T) {
 	assert.Empty(t, added.Failures)
 	assert.NotNil(t, added.Books)
 	assert.NotNil(t, added.Failures)
+}
+
+func TestAddBooksReturnsDialogFailure(t *testing.T) {
+	h := newHarness(t)
+	h.dialogs.chooseErr = errors.New("file picker failed")
+	added, err := h.service.AddBooks()
+	assert.ErrorIs(t, err, h.dialogs.chooseErr)
+	assert.Empty(t, added.Books)
 }
 
 func TestAddBooksAddsEverySelectedFileAndReportsFailures(t *testing.T) {
