@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.10.0](https://github.com/ktsu2i/glint/compare/v0.9.0...v0.10.0) - 2026-12-11
+
+### New Features
+- feat: add a library sidebar with filters, search, and the last book by @ktsu2i in https://github.com/ktsu2i/glint/pull/168
+### Other Changes
+- chore: require external test packages with testpackage by @ktsu2i in https://github.com/ktsu2i/glint/pull/164
+- fix: bump Go to 1.27.5 and golang.org/x/net to v0.64.0 by @ktsu2i in https://github.com/ktsu2i/glint/pull/166
+- feat: list highlight notes across the library over MCP by @ktsu2i in https://github.com/ktsu2i/glint/pull/167
+- feat: show the ⌘O shortcut on the Add Book button by @ktsu2i in https://github.com/ktsu2i/glint/pull/169
+- feat: hide and show the library sidebar by @ktsu2i in https://github.com/ktsu2i/glint/pull/170
+- feat: show the Command-B shortcut in a tooltip on the sidebar toggle by @ktsu2i in https://github.com/ktsu2i/glint/pull/172
+- test: run the waitForHost poll test in a synctest bubble by @ktsu2i in https://github.com/ktsu2i/glint/pull/173
+- test: run the link preview and search tests on fake timers by @ktsu2i in https://github.com/ktsu2i/glint/pull/175
+- refactor: pass the readiness probe to waitForApp by @ktsu2i in https://github.com/ktsu2i/glint/pull/174
+
 ## [v0.9.0](https://github.com/ktsu2i/glint/compare/v0.8.1...v0.9.0) - 2026-12-09
 
 ### New Features
