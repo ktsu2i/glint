@@ -33,8 +33,8 @@ export function LibraryTopBar({
         type="button"
         className="glass-button library-sidebar-toggle"
         aria-label={sidebarLabel}
-        title={`${sidebarLabel} (⌃⌘S)`}
-        aria-keyshortcuts="Control+Meta+S"
+        title={`${sidebarLabel} (⌘B)`}
+        aria-keyshortcuts="Meta+B"
         onClick={onToggleSidebar}
       >
         <SidebarSimpleIcon size={17} aria-hidden="true" />

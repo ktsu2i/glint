@@ -472,11 +472,12 @@ describe("App", () => {
     expect(await screen.findByRole("button", { name: "サイドバーを表示" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "本棚の絞り込み" })).toBeNull();
 
-    fireEvent.keyDown(window, { key: "s", metaKey: true, ctrlKey: true });
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
     expect(screen.getByRole("navigation", { name: "本棚の絞り込み" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "b" });
     fireEvent.keyDown(window, { key: "s", metaKey: true });
     expect(screen.getByRole("navigation", { name: "本棚の絞り込み" })).toBeTruthy();
-    fireEvent.keyDown(window, { key: "S", metaKey: true, ctrlKey: true });
+    fireEvent.keyDown(window, { key: "B", ctrlKey: true });
     expect(screen.queryByRole("navigation", { name: "本棚の絞り込み" })).toBeNull();
   });
 

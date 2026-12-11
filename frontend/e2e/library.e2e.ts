@@ -106,6 +106,6 @@ test("hides the sidebar and keeps it hidden after reading", async ({ glint, page
   await expect(page.getByRole("button", { name: "Show sidebar" })).toBeVisible();
   await expect(filters).toHaveCount(0);
 
-  await page.keyboard.press("Control+Meta+S");
+  await page.keyboard.press("Meta+B");
   await expect(filters).toBeVisible();
 });

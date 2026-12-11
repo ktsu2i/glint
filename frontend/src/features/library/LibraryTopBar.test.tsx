@@ -52,7 +52,7 @@ describe("LibraryTopBar", () => {
     const onToggleSidebar = vi.fn();
     const { unmount } = renderTopBar({ onToggleSidebar });
     const hide = screen.getByRole("button", { name: "Hide sidebar" });
-    expect(hide.getAttribute("aria-keyshortcuts")).toBe("Control+Meta+S");
+    expect(hide.getAttribute("aria-keyshortcuts")).toBe("Meta+B");
     fireEvent.click(hide);
     expect(onToggleSidebar).toHaveBeenCalledTimes(1);
     unmount();

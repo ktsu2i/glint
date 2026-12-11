@@ -71,7 +71,7 @@ export function LibraryScreen({
 
   useEffect(() => {
     function toggleSidebarFromShortcut(event: KeyboardEvent) {
-      if (event.metaKey && event.ctrlKey && event.key.toLowerCase() === "s") {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {
         event.preventDefault();
         toggleSidebar();
       }
