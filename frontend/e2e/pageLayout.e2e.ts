@@ -83,9 +83,9 @@ test("opens PDFs and EPUBs in the default layout chosen in the settings", async 
   page,
 }) => {
   const home = await chooseDefaultLayout(page, "Spread");
-  expect(glint.sql("select value from app_settings where key = 'reader.pageLayout'")).toEqual([
-    { value: "spread" },
-  ]);
+  await expect
+    .poll(() => glint.sql("select value from app_settings where key = 'reader.pageLayout'"))
+    .toEqual([{ value: "spread" }]);
 
   await backToLibrary(page, home);
   await importBook(glint, page, pdf);
@@ -117,11 +117,16 @@ test("changing the default overrides the layout of every book", async ({ glint, 
     ]);
 
   const home = await chooseDefaultLayout(page, "Spread");
-  expect(pageLayouts(glint)).toEqual([
-    { format: "epub", page_layout: "" },
-    { format: "pdf", page_layout: "" },
-  ]);
+  await expect
+    .poll(() => pageLayouts(glint))
+    .toEqual([
+      { format: "epub", page_layout: "" },
+      { format: "pdf", page_layout: "" },
+    ]);
   await chooseDefaultLayout(page, "Single page");
+  await expect
+    .poll(() => glint.sql("select value from app_settings where key = 'reader.pageLayout'"))
+    .toEqual([{ value: "single" }]);
 
   await backToLibrary(page, home);
   await page.getByRole("button", { name: /^Continue / }).click();
