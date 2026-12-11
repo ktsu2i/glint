@@ -178,6 +178,16 @@ func TestWaitForHostReportsFailureAndCancellation(t *testing.T) {
 	assert.ErrorContains(t, verify.WaitForHost(ctx, p, nil, time.Hour), "is not a go tool verify state")
 }
 
+func TestWaitForHostPollsUntilTheStateAppears(t *testing.T) {
+	p := testPaths(t)
+	go func() {
+		// Write the state after the first poll so the wait has to poll again.
+		time.Sleep(100 * time.Millisecond)
+		assert.NoError(t, verify.WriteInstance(p, verify.Instance{HostPID: os.Getpid(), HostPort: 12345}))
+	}()
+	require.NoError(t, verify.WaitForHost(t.Context(), p, nil, time.Hour))
+}
+
 func TestScanSourcesReportsInaccessibleRoot(t *testing.T) {
 	p := testPaths(t)
 	p.SetRepo(filepath.Join(t.TempDir(), strings.Repeat("x", 256)))
