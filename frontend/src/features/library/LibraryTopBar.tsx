@@ -32,9 +32,16 @@ export function LibraryTopBar({
       )}
       <span className="library-topbar-spacer" />
       {sortOrder && <LibrarySortMenu order={sortOrder} onOrderChange={onSortOrderChange} />}
-      <button type="button" className="solid-button" onClick={onImport} disabled={opening}>
+      <button
+        type="button"
+        className="solid-button"
+        aria-keyshortcuts="Meta+O"
+        onClick={onImport}
+        disabled={opening}
+      >
         <PlusIcon size={13} weight="bold" aria-hidden="true" />
         {opening ? t("app.choosingBook") : t("app.addBook")}
+        <kbd aria-hidden="true">⌘O</kbd>
       </button>
     </header>
   );
