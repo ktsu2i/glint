@@ -184,3 +184,35 @@ func (r *Reader) Highlights(ctx context.Context, bookID string) ([]library.BookH
 func (r *Reader) Bookmarks(ctx context.Context, bookID string) ([]library.BookBookmark, error) {
 	return r.library.ListBookmarks(ctx, bookID)
 }
+
+// Note is a highlight the user wrote a note on, and the book it is in.
+type Note struct {
+	Book      library.Book
+	Highlight library.BookHighlight
+}
+
+// Notes returns up to limit highlights that have a note, newest first: those of
+// one book, or of the whole library when bookID is empty.
+func (r *Reader) Notes(ctx context.Context, bookID string, limit int) ([]Note, error) {
+	saved, err := r.library.ListHighlightNotes(ctx, bookID, limit)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(saved))
+	for _, entry := range saved {
+		ids = append(ids, entry.BookID)
+	}
+	books, err := r.library.GetMany(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	notes := make([]Note, 0, len(saved))
+	for _, entry := range saved {
+		book, ok := books[entry.BookID]
+		if !ok {
+			continue
+		}
+		notes = append(notes, Note{Book: book, Highlight: entry.BookHighlight})
+	}
+	return notes, nil
+}

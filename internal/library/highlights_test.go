@@ -210,6 +210,52 @@ func TestStoreChangesHighlightNote(t *testing.T) {
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
 }
 
+func TestStoreListsHighlightNotesNewestFirst(t *testing.T) {
+	store, err := openStore(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	first, err := store.Import(ctx, "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
+	require.NoError(t, err)
+	second, err := store.Import(ctx, "book-2", "/tmp/Notes.pdf", "hash-2", "pdf", 10, now)
+	require.NoError(t, err)
+	older, err := store.SaveHighlight(ctx, first.ID, sampleHighlight(5), now)
+	require.NoError(t, err)
+	_, err = store.SaveHighlight(ctx, first.ID, sampleHighlight(2), now)
+	require.NoError(t, err)
+	newer, err := store.SaveHighlight(ctx, second.ID, sampleHighlight(1), now)
+	require.NoError(t, err)
+	_, err = store.UpdateHighlightNote(ctx, first.ID, older.ID, "older note")
+	require.NoError(t, err)
+	_, err = store.UpdateHighlightNote(ctx, second.ID, newer.ID, "newer note")
+	require.NoError(t, err)
+
+	notes, err := store.ListHighlightNotes(ctx, "", 10)
+	require.NoError(t, err)
+	require.Len(t, notes, 2)
+	assert.Equal(t, second.ID, notes[0].BookID)
+	assert.Equal(t, "newer note", notes[0].Note)
+	assert.Equal(t, library.PDFHighlightLocation{Page: 1, Rects: sampleHighlight(1).Location.(library.PDFHighlightLocation).Rects}, notes[0].Location)
+	assert.Equal(t, first.ID, notes[1].BookID)
+	assert.Equal(t, "older note", notes[1].Note)
+
+	notes, err = store.ListHighlightNotes(ctx, " "+first.ID+" ", 10)
+	require.NoError(t, err)
+	require.Len(t, notes, 1)
+	assert.Equal(t, older.ID, notes[0].ID)
+
+	notes, err = store.ListHighlightNotes(ctx, "", 1)
+	require.NoError(t, err)
+	require.Len(t, notes, 1)
+	assert.Equal(t, newer.ID, notes[0].ID)
+
+	_, err = store.ListHighlightNotes(ctx, "", 0)
+	require.ErrorIs(t, err, library.ErrInvalidHighlight)
+	_, err = store.ListHighlightNotes(ctx, "missing", 10)
+	require.ErrorIs(t, err, library.ErrBookNotFound)
+}
+
 func TestStorePersistsEPUBHighlightsByCFI(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.sqlite3")
 	now := time.Date(2026, 11, 25, 9, 0, 0, 0, time.UTC)

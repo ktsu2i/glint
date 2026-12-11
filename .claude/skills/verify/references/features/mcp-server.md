@@ -10,7 +10,8 @@
 - read-pages: `read_pages` (`book_id`, `first_page`, `last_page`) returns each page's text and heading. Long reads stop at a size limit and return `next_page`; pages not indexed yet are listed in `missing_pages`
 - read-chapter: `read_chapter` (`book_id`, `heading`) reads the pages under a heading path from `get_table_of_contents`
 - search: `search_text` (`query`, optional `book_id`, `limit`) returns pages with excerpts and `match_count`; without `book_id` it searches the whole library. Matching follows [book-search](book-search.md)
-- highlights: `get_highlights` returns `page`, `color`, and `text` of each highlight
+- highlights: `get_highlights` returns `page`, `color`, `text`, and `note` (when there is one) of each highlight
+- notes: `get_notes` (optional `book_id`, `limit`) lists highlights that have a note, newest first, with `book_id`, `title`, `page`, `color`, `text`, `note`, and `created_at`; without `book_id` it covers the whole library
 - bookmarks: `get_bookmarks` returns `page`, plus `progress` for an EPUB
 - live-data: every call opens the database again, so it sees what the app saved last (page turns, new highlights and bookmarks) without a restart
 - read-only: calls change no rows, not even `last_opened_at` or the reading state
@@ -37,10 +38,16 @@ go tool verify wait ".text-layer[data-page='2'] span"
 go tool verify click button "Save page 2"
 go tool verify select-text ".text-layer[data-page='2'] span"
 go tool verify click button "Highlight in green"
+go tool verify mouse-click ".highlight-mark.is-green"
+go tool verify click button "Add note"
+go tool verify type "Compare with page 3."
+go tool verify press Meta+Enter
+go tool verify wait ".reader-highlight-note"
 go tool verify mcp list_books                     # indexed_pages 3, last_read_page 2; copy the id
 go tool verify mcp get_current_page               # page 2, heading "Section 1: Context Budgets"
 go tool verify mcp get_bookmarks '{"book_id":"<id>"}'
-go tool verify mcp get_highlights '{"book_id":"<id>"}'    # green, the selected text
+go tool verify mcp get_highlights '{"book_id":"<id>"}'    # green, the selected text, the note
+go tool verify mcp get_notes                      # the note with the book's title and page 2
 go tool verify mcp get_table_of_contents '{"book_id":"<id>"}'   # Section 1 (pages 1–2), Section 2 (page 3)
 go tool verify mcp read_pages '{"book_id":"<id>","first_page":1,"last_page":3}'
 go tool verify mcp read_chapter '{"book_id":"<id>","heading":"Section 2: Evidence"}'
@@ -59,6 +66,7 @@ go tool verify mcp get_bookmarks '{"book_id":"<epub id>"}'      # page 2 with pr
 
 # errors
 go tool verify mcp get_highlights '{"book_id":"missing"}'       # "no book has this book_id: call list_books …"
+go tool verify mcp get_notes '{"book_id":"missing"}'            # the same error
 go tool verify mcp read_chapter '{"book_id":"<id>","heading":"Nope"}'   # "no heading has this path …"
 
 # read-only: the same rows before and after the calls

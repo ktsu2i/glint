@@ -19,6 +19,8 @@ const (
 	librarySearchPagesLimit = 3
 	defaultLibraryBooks     = 20
 	maxLibraryBooks         = 50
+	defaultNotes            = 50
+	maxNotes                = 200
 )
 
 var errInvalidPageRange = errors.New("first_page must be at least 1 and last_page must not be before first_page")
@@ -359,6 +361,45 @@ func highlights(ctx context.Context, reader *books.Reader, input bookInput) (hig
 			Text:      entry.Text,
 			Note:      entry.Note,
 			CreatedAt: entry.CreatedAt,
+		}
+	}
+	return output, nil
+}
+
+type notesInput struct {
+	BookID string `json:"book_id,omitempty" jsonschema:"list only the notes in this book; omit for the whole library"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"maximum notes to return"`
+}
+
+type note struct {
+	BookID    string `json:"book_id"`
+	Title     string `json:"title"`
+	Page      int    `json:"page"`
+	Color     string `json:"color"`
+	Text      string `json:"text" jsonschema:"the highlighted passage the note is on"`
+	Note      string `json:"note"`
+	CreatedAt string `json:"created_at" jsonschema:"when the passage was highlighted"`
+}
+
+type notesOutput struct {
+	Notes []note `json:"notes"`
+}
+
+func notes(ctx context.Context, reader *books.Reader, input notesInput) (notesOutput, error) {
+	saved, err := reader.Notes(ctx, input.BookID, clampLimit(input.Limit, defaultNotes, maxNotes))
+	if err != nil {
+		return notesOutput{}, err
+	}
+	output := notesOutput{Notes: make([]note, len(saved))}
+	for i, entry := range saved {
+		output.Notes[i] = note{
+			BookID:    entry.Book.ID,
+			Title:     entry.Book.Display(),
+			Page:      highlightPage(entry.Highlight.Location),
+			Color:     entry.Highlight.Color,
+			Text:      entry.Highlight.Text,
+			Note:      entry.Highlight.Note,
+			CreatedAt: entry.Highlight.CreatedAt,
 		}
 	}
 	return output, nil

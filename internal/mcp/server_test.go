@@ -132,7 +132,7 @@ func TestServerOffersOnlyReadOnlyTools(t *testing.T) {
 	}
 	assert.ElementsMatch(t, []string{
 		"list_books", "get_current_page", "search_text", "get_table_of_contents", "read_pages",
-		"read_chapter", "get_highlights", "get_bookmarks",
+		"read_chapter", "get_highlights", "get_notes", "get_bookmarks",
 	}, names)
 	assert.Contains(t, f.session.InitializeResult().Instructions, "list_books")
 }
@@ -402,6 +402,78 @@ func TestHighlightsAndBookmarks(t *testing.T) {
 
 	assert.Contains(t, f.call("get_highlights", map[string]any{"book_id": "missing"}, nil), "call list_books")
 	assert.Contains(t, f.call("get_bookmarks", map[string]any{"book_id": "missing"}, nil), "call list_books")
+}
+
+func TestNotes(t *testing.T) {
+	f := newFixture(t)
+	f.addBook("pdf", "Guide", library.BookFormatPDF)
+	f.addBook("epub", "Novel", library.BookFormatEPUB)
+	f.addBook("bare", "Bare", library.BookFormatPDF)
+	pdf := library.NewHighlight{
+		Location: library.PDFHighlightLocation{
+			Page:  3,
+			Rects: []library.HighlightRect{{X: 0.1, Y: 0.1, Width: 0.5, Height: 0.05}},
+		},
+		PageCount: 10,
+		Color:     "yellow",
+		Text:      "pdf passage",
+	}
+	noted, err := f.store.SaveHighlight(t.Context(), "pdf", pdf, time.Now())
+	require.NoError(t, err)
+	_, err = f.store.UpdateHighlightNote(t.Context(), "pdf", noted.ID, "pdf note")
+	require.NoError(t, err)
+	_, err = f.store.SaveHighlight(t.Context(), "pdf", pdf, time.Now())
+	require.NoError(t, err)
+	epub, err := f.store.SaveHighlight(t.Context(), "epub", library.NewHighlight{
+		Location:  library.EPUBHighlightLocation{Section: 2, CFI: "epubcfi(/6/4!/4/2)"},
+		PageCount: 5,
+		Color:     "pink",
+		Text:      "epub passage",
+	}, time.Now())
+	require.NoError(t, err)
+	_, err = f.store.UpdateHighlightNote(t.Context(), "epub", epub.ID, "epub note")
+	require.NoError(t, err)
+
+	type notes struct {
+		Notes []struct {
+			BookID    string `json:"book_id"`
+			Title     string `json:"title"`
+			Page      int    `json:"page"`
+			Color     string `json:"color"`
+			Text      string `json:"text"`
+			Note      string `json:"note"`
+			CreatedAt string `json:"created_at"`
+		} `json:"notes"`
+	}
+	var all notes
+	require.Empty(t, f.call("get_notes", nil, &all))
+	require.Len(t, all.Notes, 2, "highlights without a note are left out")
+	assert.Equal(t, "epub", all.Notes[0].BookID, "newest first")
+	assert.Equal(t, "Novel", all.Notes[0].Title)
+	assert.Equal(t, 2, all.Notes[0].Page)
+	assert.Equal(t, "pink", all.Notes[0].Color)
+	assert.Equal(t, "epub passage", all.Notes[0].Text)
+	assert.Equal(t, "epub note", all.Notes[0].Note)
+	assert.NotEmpty(t, all.Notes[0].CreatedAt)
+	assert.Equal(t, "pdf", all.Notes[1].BookID)
+	assert.Equal(t, "Guide", all.Notes[1].Title)
+	assert.Equal(t, 3, all.Notes[1].Page)
+	assert.Equal(t, "pdf note", all.Notes[1].Note)
+
+	var one notes
+	require.Empty(t, f.call("get_notes", map[string]any{"book_id": "pdf"}, &one))
+	require.Len(t, one.Notes, 1)
+	assert.Equal(t, "pdf note", one.Notes[0].Note)
+
+	var limited notes
+	require.Empty(t, f.call("get_notes", map[string]any{"limit": 1}, &limited))
+	require.Len(t, limited.Notes, 1)
+	assert.Equal(t, "epub note", limited.Notes[0].Note)
+
+	var none notes
+	require.Empty(t, f.call("get_notes", map[string]any{"book_id": "bare"}, &none))
+	assert.Empty(t, none.Notes)
+	assert.Contains(t, f.call("get_notes", map[string]any{"book_id": "missing"}, nil), "call list_books")
 }
 
 func TestToolsExplainLibraryProblems(t *testing.T) {

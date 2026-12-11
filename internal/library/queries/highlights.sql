@@ -27,3 +27,11 @@ SELECT id, page_number, color, text, rects, cfi, note, created_at
 UPDATE book_highlights
    SET note = @note
  WHERE book_id = @book_id AND id = @id;
+
+-- name: ListHighlightNotes :many
+SELECT book_id, id, page_number, color, text, rects, cfi, note, created_at
+  FROM book_highlights
+ WHERE note <> ''
+   AND (CAST(@book_id AS TEXT) = '' OR book_id = @book_id)
+ ORDER BY id DESC
+ LIMIT @row_limit;
