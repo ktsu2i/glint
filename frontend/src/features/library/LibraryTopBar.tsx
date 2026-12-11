@@ -1,3 +1,4 @@
+import { Tooltip } from "@base-ui/react/tooltip";
 import { PlusIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { LibrarySortOrder } from "./librarySort";
@@ -29,16 +30,29 @@ export function LibraryTopBar({
   const sidebarLabel = sidebarOpen ? t("library.hideSidebar") : t("library.showSidebar");
   return (
     <header className="library-topbar">
-      <button
-        type="button"
-        className="glass-button library-sidebar-toggle"
-        aria-label={sidebarLabel}
-        title={`${sidebarLabel} (⌘B)`}
-        aria-keyshortcuts="Meta+B"
-        onClick={onToggleSidebar}
-      >
-        <SidebarSimpleIcon size={17} aria-hidden="true" />
-      </button>
+      <Tooltip.Root>
+        <Tooltip.Trigger
+          className="glass-button library-sidebar-toggle"
+          render={
+            <button
+              type="button"
+              aria-label={sidebarLabel}
+              aria-keyshortcuts="Meta+B"
+              onClick={onToggleSidebar}
+            />
+          }
+        >
+          <SidebarSimpleIcon size={17} aria-hidden="true" />
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Positioner side="bottom" sideOffset={7}>
+            <Tooltip.Popup className="tooltip-popup library-sidebar-tooltip">
+              {sidebarLabel}
+              <kbd>⌘B</kbd>
+            </Tooltip.Popup>
+          </Tooltip.Positioner>
+        </Tooltip.Portal>
+      </Tooltip.Root>
       <h1 id="library-title" className="library-topbar-title">
         {title}
       </h1>

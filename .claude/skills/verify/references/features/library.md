@@ -9,7 +9,7 @@ The bookshelf screen: importing books, sorting, renaming, removing, covers, and 
 - book-card: each card under "Imported books". Clicking opens the book. Shows progress such as `2 / 3 pages`
 - sort: the "Sort books: …" menu switches between Recently Opened, Date Added, Title, and Reading Progress
 - filter: the "Library filters" sidebar narrows the shelf to All Books, Reading, Unread, Finished, PDF, or EPUB. Each button is named with its count, such as `Reading (2)`, and the chosen one is `[pressed]`. The top bar title and count follow the filter. The filter survives a trip to the reader but not a restart
-- sidebar-toggle: the top bar button "Hide sidebar" (or Meta+B) hides the sidebar, and "Show sidebar" brings it back. Hiding it during a library search leaves the search; Meta+F shows the sidebar again to search. Hidden or shown survives a trip to the reader but not a restart
+- sidebar-toggle: the top bar button "Hide sidebar" (or Meta+B) hides the sidebar, and "Show sidebar" brings it back. Hiding it during a library search leaves the search; Meta+F shows the sidebar again to search. Hidden or shown survives a trip to the reader but not a restart. Hovering the button shows a tooltip with its name and `⌘B` (`hover ".library-sidebar-toggle"`, then `wait ".library-sidebar-tooltip"`)
 - book-menu: right-click a card for Rename, Choose File Again… (only when the file is missing), and Remove from Library
 - remove: removes the book after a confirmation, together with its highlights, bookmarks, reading position, and text index
 - cover: after import, a cover is generated from the first PDF page and shown on the card

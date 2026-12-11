@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { Tooltip } from "@base-ui/react/tooltip";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { LibraryTopBar } from "./LibraryTopBar";
@@ -17,7 +18,9 @@ const defaultProps = {
 function renderTopBar(props: Partial<Parameters<typeof LibraryTopBar>[0]> = {}) {
   return render(
     <I18nProvider initialLanguage="en">
-      <LibraryTopBar {...defaultProps} {...props} />
+      <Tooltip.Provider delay={0}>
+        <LibraryTopBar {...defaultProps} {...props} />
+      </Tooltip.Provider>
     </I18nProvider>,
   );
 }
@@ -59,5 +62,14 @@ describe("LibraryTopBar", () => {
 
     renderTopBar({ sidebarOpen: false });
     expect(screen.getByRole("button", { name: "Show sidebar" })).toBeTruthy();
+  });
+
+  it("shows the sidebar shortcut in a tooltip on hover", async () => {
+    renderTopBar();
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Hide sidebar" }));
+    fireEvent.mouseMove(screen.getByRole("button", { name: "Hide sidebar" }));
+    const shortcut = await screen.findByText("⌘B");
+    expect(shortcut.tagName).toBe("KBD");
+    expect(shortcut.parentElement?.textContent).toBe("Hide sidebar⌘B");
   });
 });

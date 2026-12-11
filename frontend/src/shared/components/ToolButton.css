@@ -30,24 +30,3 @@
   opacity: 0.3;
   cursor: default;
 }
-
-.tooltip-popup {
-  z-index: 30;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: #2b3237;
-  color: #f4f6f4;
-  font-size: 11px;
-  line-height: 1;
-  box-shadow: 0 5px 14px rgb(24 30 34 / 18%);
-  transform-origin: var(--transform-origin);
-  transition:
-    opacity 100ms ease,
-    transform 100ms ease;
-}
-
-.tooltip-popup[data-starting-style],
-.tooltip-popup[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.96);
-}
