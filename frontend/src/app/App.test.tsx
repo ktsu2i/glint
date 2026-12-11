@@ -223,10 +223,8 @@ describe("App", () => {
     const { unmount } = render(<App />);
 
     expect(await screen.findByText("まだ本がありません")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "本棚", level: 1 })).toHaveProperty(
-      "className",
-      "visually-hidden",
-    );
+    expect(screen.getByRole("heading", { name: "すべての本", level: 1 })).toBeTruthy();
+    expect(screen.getByText("0冊")).toBeTruthy();
 
     fireEvent.click(addBookButton());
     expect(screen.getByText("選択しています…")).toBeTruthy();
@@ -276,7 +274,7 @@ describe("App", () => {
     );
   });
 
-  it("turns the top bar into the library search with Command-F and closes it with Escape", async () => {
+  it("opens the library search in the sidebar with Command-F and closes it with Escape", async () => {
     render(<App />);
     await screen.findByText("まだ本がありません");
 
@@ -431,6 +429,33 @@ describe("App", () => {
 
     expect((await screen.findByTestId("epub-reader")).textContent).toBe("Guide.epub section-3");
     expect(mocks.generateCoverThumbnail).not.toHaveBeenCalled();
+  });
+
+  it("filters the shelf from the sidebar, and leaves the search for the shelf", async () => {
+    const unopened = { ...summary, id: "book-2", title: "Fresh", lastOpenedAt: "" };
+    mocks.listBooks.mockResolvedValue([summary, unopened]);
+    render(<App />);
+
+    const filters = await screen.findByRole("navigation", { name: "本棚の絞り込み" });
+    const all = await within(filters).findByRole("button", { name: "すべての本（2冊）" });
+    expect(all.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(window, { key: "f", metaKey: true });
+    expect(await screen.findByRole("searchbox", { name: "検索語" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "本棚を検索", level: 1 })).toBeTruthy();
+
+    fireEvent.click(within(filters).getByRole("button", { name: "未読（1冊）" }));
+    expect(screen.queryByRole("searchbox", { name: "検索語" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "未読", level: 1 })).toBeTruthy();
+    expect(screen.getByText("1冊")).toBeTruthy();
+    const shelf = screen.getByRole("region", { name: "import済みの本" });
+    expect(
+      within(shelf)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual(["Fresh"]);
+
+    fireEvent.click(within(filters).getByRole("button", { name: "読了（0冊）" }));
+    expect(screen.getByText("この条件に合う本はありません。")).toBeTruthy();
   });
 
   it("renames the book that was last open", async () => {
