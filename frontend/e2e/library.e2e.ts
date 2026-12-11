@@ -12,7 +12,7 @@ test("imports a PDF, opens it, and keeps the reading position after a restart", 
   await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
   expect(await glint.lastDialog()).toEqual({
     kind: "open-file",
-    title: "Add a book to the library",
+    title: "Add books to the library",
   });
   expect(glint.sql("select title, format, page_count from books")).toEqual([
     { title: "generated-reader", format: "pdf", page_count: 3 },
@@ -31,6 +31,41 @@ test("imports a PDF, opens it, and keeps the reading position after a restart", 
 
   await expect(page.locator(".text-layer[data-page='2'] span").first()).toBeVisible();
   await expect(pageIndicator).toHaveText("2 / 3");
+});
+
+test("adds several books at once, stays in the library, and names files it could not add", async ({
+  glint,
+  page,
+}) => {
+  await glint.answerOpenFile(
+    pdf,
+    fixture("generated-reader.epub"),
+    fixture("generated-reader-drm.epub"),
+  );
+  await page.getByRole("button", { name: "Add Book", exact: true }).first().click();
+
+  await expect(page.locator("article")).toHaveCount(2);
+  await expect(page.getByRole("alert")).toContainText(
+    "Some files could not be added. generated-reader-drm.epub: This EPUB is DRM-protected and cannot be opened.",
+  );
+  await expect(page.locator(".text-layer")).toHaveCount(0);
+  expect(glint.sql("select format, last_opened_at from books order by format")).toEqual([
+    { format: "epub", last_opened_at: "" },
+    { format: "pdf", last_opened_at: "" },
+  ]);
+  const filters = page.getByRole("navigation", { name: "Library filters" });
+  await expect(filters.getByRole("button", { name: "Unread (2)" })).toBeVisible();
+  // The PDF gets its cover and search index without being opened.
+  await expect
+    .poll(() => glint.sql("select cover_thumbnail_status from books where format = 'pdf'"))
+    .toEqual([{ cover_thumbnail_status: "ready" }]);
+  await expect
+    .poll(() =>
+      glint.sql(
+        "select count(*) as count from book_segments s join books b on b.id = s.book_id where b.format = 'pdf'",
+      ),
+    )
+    .toEqual([{ count: 3 }]);
 });
 
 test("adds nothing when the file dialog is cancelled", async ({ glint, page }) => {

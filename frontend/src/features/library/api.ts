@@ -1,8 +1,8 @@
 import {
+  AddBooks,
   ListBooks,
   MarkBookCoverFailed,
   OpenBook,
-  OpenBookFile,
   PendingIndexBooks,
   RelinkBook,
   RemoveBook,
@@ -37,12 +37,26 @@ export type LibrarySearchHit = {
   pages: BookSearchResult[];
 };
 
+type BookAddFailure = {
+  name: string;
+  message: string;
+};
+
+export type AddedBooks = {
+  books: BookFile[];
+  failures: BookAddFailure[];
+};
+
 type LibrarySettings = {
   sortOrder: string;
 };
 
-export async function openBookFile(): Promise<BookFile> {
-  return (await OpenBookFile()) as BookFile;
+export async function addBooks(): Promise<AddedBooks> {
+  const added = await AddBooks();
+  return {
+    books: (added.books ?? []) as BookFile[],
+    failures: added.failures ?? [],
+  };
 }
 
 export async function listBooks(): Promise<BookSummary[]> {

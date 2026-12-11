@@ -8,6 +8,7 @@ export const en = {
   "error.loadAppearance": "Could not load appearance settings.",
   "error.saveAppearance": "Could not save appearance settings.",
   "error.addBook": "Could not add the book.",
+  "error.addSomeBooks": "Some files could not be added.",
   "error.openBook": "Could not open the book.",
   "error.removeBook": "Could not remove the book.",
   "error.renameBook": "Could not rename the book.",

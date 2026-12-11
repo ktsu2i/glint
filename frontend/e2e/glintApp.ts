@@ -58,9 +58,9 @@ export class GlintApp {
     return join(this.#configDir, "Glint", "library.sqlite3");
   }
 
-  /** Answers the next native file dialog with a path. */
-  async answerOpenFile(path: string): Promise<void> {
-    await writeFile(join(this.#root, "dialogs", "open-file"), path);
+  /** Answers the next native file dialog with one or more paths. */
+  async answerOpenFile(...paths: string[]): Promise<void> {
+    await writeFile(join(this.#root, "dialogs", "open-file"), paths.join("\n"));
   }
 
   /** Answers the next native confirmation. */

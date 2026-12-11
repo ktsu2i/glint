@@ -29,6 +29,7 @@ var pngDataURL = "data:image/png;base64," + base64.StdEncoding.EncodeToString(
 
 type fakeDialogs struct {
 	path          string
+	paths         []string
 	confirmed     bool
 	confirmErr    error
 	beforeConfirm func()
@@ -39,6 +40,18 @@ type fakeDialogs struct {
 func (f *fakeDialogs) ChooseBookFile(_ context.Context, title string) (string, error) {
 	f.titles = append(f.titles, title)
 	return f.path, nil
+}
+
+// ChooseBookFiles returns paths, or path alone when paths is unset.
+func (f *fakeDialogs) ChooseBookFiles(_ context.Context, title string) ([]string, error) {
+	f.titles = append(f.titles, title)
+	if f.paths != nil {
+		return f.paths, nil
+	}
+	if f.path == "" {
+		return nil, nil
+	}
+	return []string{f.path}, nil
 }
 
 func (f *fakeDialogs) Confirm(_ context.Context, request app.Confirmation) (bool, error) {
@@ -85,9 +98,20 @@ func (h *harness) writePDF(name, body string) string {
 func (h *harness) importPDF(name string) app.BookFile {
 	h.t.Helper()
 	h.dialogs.path = h.writePDF(name, "%PDF-1.7\nfixture")
-	book, err := h.service.OpenBookFile()
+	book, err := h.addBook()
 	require.NoError(h.t, err)
 	return book
+}
+
+// addBook adds the one file the fake dialog returns.
+func (h *harness) addBook() (app.BookFile, error) {
+	added, err := h.service.AddBooks()
+	if err != nil || len(added.Books) == 0 {
+		return app.BookFile{}, err
+	}
+	require.Len(h.t, added.Books, 1)
+	assert.Empty(h.t, added.Failures)
+	return added.Books[0], nil
 }
 
 func (h *harness) useJapanese() {
@@ -105,7 +129,7 @@ func (h *harness) get(url string) *httptest.ResponseRecorder {
 	return response
 }
 
-func TestOpenBookFileRegistersAssetAndReturnsBookFile(t *testing.T) {
+func TestAddBooksRegistersAssetAndReturnsBookFile(t *testing.T) {
 	h := newHarness(t)
 	content := "%PDF-1.7\nfixture"
 
@@ -114,23 +138,64 @@ func TestOpenBookFileRegistersAssetAndReturnsBookFile(t *testing.T) {
 	assert.Equal(t, "sample.pdf", book.Name)
 	assert.Equal(t, 1, book.InitialPage)
 	assert.True(t, strings.HasPrefix(book.URL, assetserver.BookRoutePrefix))
-	assert.Equal(t, []string{"Add a book to the library"}, h.dialogs.titles)
+	assert.Equal(t, []string{"Add books to the library"}, h.dialogs.titles)
 
 	response := h.get(book.URL)
 	assert.Equal(t, http.StatusOK, response.Code)
 	assert.Equal(t, content, response.Body.String())
 }
 
-func TestOpenBookFileDoesNothingWhenDialogIsCancelled(t *testing.T) {
+func TestAddBooksDoesNothingWhenDialogIsCancelled(t *testing.T) {
 	h := newHarness(t)
-	book, err := h.service.OpenBookFile()
+	added, err := h.service.AddBooks()
 	require.NoError(t, err)
-	assert.Empty(t, book.ID)
+	assert.Empty(t, added.Books)
+	assert.Empty(t, added.Failures)
+	assert.NotNil(t, added.Books)
+	assert.NotNil(t, added.Failures)
+}
+
+func TestAddBooksAddsEverySelectedFileAndReportsFailures(t *testing.T) {
+	h := newHarness(t)
+	h.dialogs.paths = []string{
+		h.writePDF("First.pdf", "%PDF-1.7\nfirst"),
+		h.writePDF("notes.txt", "plain"),
+		writeTestEPUB(t, h.root),
+		h.writePDF("broken.pdf", "not a pdf"),
+	}
+	added, err := h.service.AddBooks()
+	require.NoError(t, err)
+	require.Len(t, added.Books, 2)
+	assert.Equal(t, "First.pdf", added.Books[0].Name)
+	assert.Equal(t, "pdf", added.Books[0].Format)
+	assert.Equal(t, "epub", added.Books[1].Format)
+	assert.Equal(t, []app.BookAddFailure{
+		{Name: "notes.txt", Message: "Glint can only import PDF or EPUB files."},
+		{Name: "broken.pdf", Message: "This file is not a valid PDF and cannot be imported."},
+	}, added.Failures)
+	for _, book := range added.Books {
+		assert.Equal(t, http.StatusOK, h.get(book.URL).Code)
+	}
+	listed, err := h.service.ListBooks()
+	require.NoError(t, err)
+	require.Len(t, listed, 2)
+	for _, book := range listed {
+		assert.Empty(t, book.LastOpened, "books added together stay unread")
+	}
+
+	h.useJapanese()
+	h.dialogs.paths = []string{h.writePDF("notes.txt", "plain"), h.writePDF("Second.pdf", "%PDF-1.7\nsecond")}
+	added, err = h.service.AddBooks()
+	require.NoError(t, err)
+	require.Len(t, added.Books, 1)
+	assert.Equal(t, []app.BookAddFailure{
+		{Name: "notes.txt", Message: "PDF または EPUB のみ取り込めます。"},
+	}, added.Failures)
 }
 
 func TestDialogMethodsRequireStartup(t *testing.T) {
 	service := app.NewBooksService(nil, nil, nil, nil)
-	_, err := service.OpenBookFile()
+	_, err := service.AddBooks()
 	assert.ErrorIs(t, err, app.ErrNotReady)
 	_, err = service.RelinkBook("id")
 	assert.ErrorIs(t, err, app.ErrNotReady)
@@ -249,10 +314,10 @@ func TestBookErrorsAreLocalized(t *testing.T) {
 	_, err = h.service.SearchLibrary("   ")
 	assert.EqualError(t, err, "検索語は1〜200文字で入力してください。")
 	h.dialogs.path = h.writePDF("notes.txt", "plain")
-	_, err = h.service.OpenBookFile()
+	_, err = h.addBook()
 	assert.EqualError(t, err, "PDF または EPUB のみ取り込めます。")
 	h.dialogs.path = h.writePDF("no-header.pdf", "not a pdf")
-	_, err = h.service.OpenBookFile()
+	_, err = h.addBook()
 	assert.EqualError(t, err, "このファイルは正しいPDFではないため取り込めません。")
 }
 
@@ -339,7 +404,7 @@ func TestHighlightsRoundTripAsDTOs(t *testing.T) {
 func TestEPUBHighlightsRoundTripAsDTOs(t *testing.T) {
 	h := newHarness(t)
 	h.dialogs.path = writeTestEPUB(t, h.root)
-	book, err := h.service.OpenBookFile()
+	book, err := h.addBook()
 	require.NoError(t, err)
 	require.Equal(t, "epub", book.Format)
 
@@ -364,7 +429,7 @@ func TestEPUBHighlightsRoundTripAsDTOs(t *testing.T) {
 func TestBookmarksRoundTripAsDTOs(t *testing.T) {
 	h := newHarness(t)
 	h.dialogs.path = writeTestEPUB(t, h.root)
-	book, err := h.service.OpenBookFile()
+	book, err := h.addBook()
 	require.NoError(t, err)
 
 	location := app.BookmarkLocation{EPUB: &app.EPUBBookmarkLocation{Section: 1, CFI: "epubcfi(/6/2!/4/10/1:0)", Progress: 0.4}}
@@ -388,7 +453,7 @@ func TestBookmarksRoundTripAsDTOs(t *testing.T) {
 func TestOpenBookRestoresEPUBPlaceAndBindingDirection(t *testing.T) {
 	h := newHarness(t)
 	h.dialogs.path = writeTestEPUB(t, h.root)
-	book, err := h.service.OpenBookFile()
+	book, err := h.addBook()
 	require.NoError(t, err)
 	assert.Empty(t, book.InitialCFI)
 	assert.Equal(t, "ltr", book.BindingDirection)
@@ -411,7 +476,7 @@ func TestOpenBookRestoresEPUBPlaceAndBindingDirection(t *testing.T) {
 func TestOpenBookRestoresPageLayout(t *testing.T) {
 	h := newHarness(t)
 	h.dialogs.path = writeTestEPUB(t, h.root)
-	book, err := h.service.OpenBookFile()
+	book, err := h.addBook()
 	require.NoError(t, err)
 	assert.Empty(t, book.PageLayout)
 

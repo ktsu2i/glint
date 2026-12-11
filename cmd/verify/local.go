@@ -27,8 +27,9 @@ func dialog(p paths, args []string) error {
 		fmt.Print(string(data))
 		return nil
 	}
-	if len(args) != 2 {
-		return errors.New("usage: dialog open-file <path> | dialog confirm <accept|cancel> | dialog last")
+	usage := errors.New("usage: dialog open-file <path>... | dialog confirm <accept|cancel> | dialog last")
+	if len(args) < 2 || (args[0] != "open-file" && len(args) != 2) {
+		return usage
 	}
 	if _, err := os.Stat(p.dialogs); err != nil {
 		return errNotRunning
@@ -36,17 +37,22 @@ func dialog(p paths, args []string) error {
 	kind, value := args[0], args[1]
 	switch kind {
 	case "open-file":
-		path, err := filepath.Abs(value)
-		if err != nil {
-			return fmt.Errorf("resolve %s: %w", value, err)
+		chosen := make([]string, 0, len(args)-1)
+		for _, arg := range args[1:] {
+			path, err := filepath.Abs(arg)
+			if err != nil {
+				return fmt.Errorf("resolve %s: %w", arg, err)
+			}
+			if _, err := os.Stat(path); err != nil {
+				return fmt.Errorf("%s does not exist", path)
+			}
+			chosen = append(chosen, path)
 		}
-		if _, err := os.Stat(path); err != nil {
-			return fmt.Errorf("%s does not exist", path)
-		}
-		if err := writeAnswer(p, kind, path); err != nil {
+		// Each path goes on its own line; a dialog that takes one file reads the whole answer.
+		if err := writeAnswer(p, kind, strings.Join(chosen, "\n")); err != nil {
 			return err
 		}
-		fmt.Printf("the next file dialog returns %s\n", path)
+		fmt.Printf("the next file dialog returns %s\n", strings.Join(chosen, ", "))
 	case "confirm":
 		if value != "accept" && value != "cancel" {
 			return errors.New("usage: dialog confirm <accept|cancel>")

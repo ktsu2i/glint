@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 const mocks = vi.hoisted(() => ({
   listBooks: vi.fn(),
   markBookCoverFailed: vi.fn(),
+  addBooks: vi.fn(),
   openBook: vi.fn(),
-  openBookFile: vi.fn(),
   pendingIndexBooks: vi.fn(),
   indexBookPages: vi.fn(),
   relinkBook: vi.fn(),
@@ -26,8 +26,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../features/library/api", () => ({
   listBooks: mocks.listBooks,
   markBookCoverFailed: mocks.markBookCoverFailed,
+  addBooks: mocks.addBooks,
   openBook: mocks.openBook,
-  openBookFile: mocks.openBookFile,
   pendingIndexBooks: mocks.pendingIndexBooks,
   relinkBook: mocks.relinkBook,
   removeBook: mocks.removeBook,
@@ -218,8 +218,8 @@ describe("App", () => {
   });
 
   it("starts in the library, imports a PDF, saves the reading position, and returns", async () => {
-    let resolveEmpty!: (value: typeof openedBook) => void;
-    mocks.openBookFile.mockReturnValueOnce(
+    let resolveEmpty!: (value: { books: (typeof openedBook)[]; failures: [] }) => void;
+    mocks.addBooks.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveEmpty = resolve;
       }),
@@ -232,10 +232,10 @@ describe("App", () => {
 
     fireEvent.click(addBookButton());
     expect(screen.getByText("選択しています…")).toBeTruthy();
-    resolveEmpty({ ...openedBook, id: "", url: "" });
+    resolveEmpty({ books: [], failures: [] });
     await waitFor(() => expect(addBookButton()).toBeTruthy());
 
-    mocks.openBookFile.mockResolvedValueOnce(openedBook);
+    mocks.addBooks.mockResolvedValueOnce({ books: [openedBook], failures: [] });
     fireEvent.click(addBookButton());
     await waitFor(() => expect(screen.getByText("initial-3")).toBeTruthy());
 
@@ -252,8 +252,8 @@ describe("App", () => {
   });
 
   it("adds a book with Command-O and ignores repeats while the dialog is open", async () => {
-    let resolveOpen!: (value: typeof openedBook) => void;
-    mocks.openBookFile.mockReturnValueOnce(
+    let resolveOpen!: (value: { books: []; failures: [] }) => void;
+    mocks.addBooks.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveOpen = resolve;
       }),
@@ -262,14 +262,14 @@ describe("App", () => {
     await screen.findByText("まだ本がありません");
 
     fireEvent.keyDown(window, { key: "o" });
-    expect(mocks.openBookFile).not.toHaveBeenCalled();
+    expect(mocks.addBooks).not.toHaveBeenCalled();
 
     fireEvent.keyDown(window, { key: "o", metaKey: true });
-    await waitFor(() => expect(mocks.openBookFile).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.addBooks).toHaveBeenCalledTimes(1));
     fireEvent.keyDown(window, { key: "O", metaKey: true });
-    expect(mocks.openBookFile).toHaveBeenCalledTimes(1);
+    expect(mocks.addBooks).toHaveBeenCalledTimes(1);
 
-    act(() => resolveOpen({ ...openedBook, url: "" }));
+    act(() => resolveOpen({ books: [], failures: [] }));
     await waitFor(() =>
       expect(screen.getAllByRole("button", { name: "本を追加" })[1]).toHaveProperty(
         "disabled",
@@ -401,7 +401,10 @@ describe("App", () => {
   });
 
   it("generates a pending cover without blocking the reader", async () => {
-    mocks.openBookFile.mockResolvedValue({ ...openedBook, coverStatus: "pending" });
+    mocks.addBooks.mockResolvedValue({
+      books: [{ ...openedBook, coverStatus: "pending" }],
+      failures: [],
+    });
     render(<App />);
     await screen.findByText("まだ本がありません");
 
@@ -416,7 +419,7 @@ describe("App", () => {
     [new Error("dialog failed"), "dialog failed"],
     ["unknown", "本を追加できませんでした。"],
   ])("shows PDF selection errors", async (reason, message) => {
-    mocks.openBookFile.mockRejectedValueOnce(reason);
+    mocks.addBooks.mockRejectedValueOnce(reason);
     render(<App />);
     await screen.findByText("まだ本がありません");
 
@@ -427,8 +430,38 @@ describe("App", () => {
     );
   });
 
+  it("keeps several added books in the library and prepares each PDF in turn", async () => {
+    const second = { ...openedBook, id: "book-2", url: "/book/2", coverStatus: "pending" };
+    const epub = { ...openedBook, id: "book-3", url: "/book/3", format: "epub" };
+    mocks.addBooks.mockResolvedValue({
+      books: [{ ...openedBook, coverStatus: "pending" }, second, epub],
+      failures: [],
+    });
+    mocks.indexBookPages.mockResolvedValue({ pageCount: 12, persistedCount: 12 });
+    render(<App />);
+    await screen.findByText("まだ本がありません");
+
+    fireEvent.click(addBookButton());
+
+    await waitFor(() => expect(mocks.indexBookPages).toHaveBeenCalledTimes(2));
+    expect(mocks.saveBookCover.mock.calls).toEqual([
+      ["book-1", "data:image/png;base64,cover"],
+      ["book-2", "data:image/png;base64,cover"],
+    ]);
+    expect(mocks.generateCoverThumbnail.mock.calls).toEqual([["/book/1"], ["/book/2"]]);
+    expect(mocks.indexBookPages.mock.calls.map(([target]) => target.id)).toEqual([
+      "book-1",
+      "book-2",
+    ]);
+    expect(screen.queryByTestId("pdf-reader")).toBeNull();
+    expect(screen.queryByTestId("epub-reader")).toBeNull();
+  });
+
   it("opens an EPUB without generating a PDF cover", async () => {
-    mocks.openBookFile.mockResolvedValue({ ...openedBook, name: "Guide.epub", format: "epub" });
+    mocks.addBooks.mockResolvedValue({
+      books: [{ ...openedBook, name: "Guide.epub", format: "epub" }],
+      failures: [],
+    });
     render(<App />);
     await screen.findByText("まだ本がありません");
 

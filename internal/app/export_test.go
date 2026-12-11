@@ -40,6 +40,7 @@ func exportConfirmation(c confirmation) Confirmation {
 
 type Dialogs interface {
 	ChooseBookFile(ctx context.Context, title string) (string, error)
+	ChooseBookFiles(ctx context.Context, title string) ([]string, error)
 	Confirm(ctx context.Context, request Confirmation) (bool, error)
 }
 
@@ -47,6 +48,10 @@ type importedDialogs struct{ Dialogs }
 
 func (d importedDialogs) chooseBookFile(ctx context.Context, title string) (string, error) {
 	return d.ChooseBookFile(ctx, title)
+}
+
+func (d importedDialogs) chooseBookFiles(ctx context.Context, title string) ([]string, error) {
+	return d.ChooseBookFiles(ctx, title)
 }
 
 func (d importedDialogs) confirm(ctx context.Context, request confirmation) (bool, error) {
@@ -59,6 +64,10 @@ func (d exportedDialogs) ChooseBookFile(ctx context.Context, title string) (stri
 	return d.chooseBookFile(ctx, title)
 }
 
+func (d exportedDialogs) ChooseBookFiles(ctx context.Context, title string) ([]string, error) {
+	return d.chooseBookFiles(ctx, title)
+}
+
 func (d exportedDialogs) Confirm(ctx context.Context, request Confirmation) (bool, error) {
 	return d.confirm(ctx, request.internal())
 }
@@ -68,9 +77,10 @@ func (s *BooksService) SetDialogs(d Dialogs) { s.dialogs = importedDialogs{d} }
 func NewWailsDialogs(
 	app *application.App,
 	prompt func(*application.OpenFileDialogStruct) (string, error),
+	promptMany func(*application.OpenFileDialogStruct) ([]string, error),
 	show func(*application.MessageDialog, *application.Button),
 ) Dialogs {
-	return exportedDialogs{wailsDialogs{app: app, prompt: prompt, show: show}}
+	return exportedDialogs{wailsDialogs{app: app, prompt: prompt, promptMany: promptMany, show: show}}
 }
 
 func (b *base) ClearContext() { b.ctx = nil }

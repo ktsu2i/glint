@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({
+  addBooks: vi.fn(),
   openBook: vi.fn(),
-  openBookFile: vi.fn(),
   relinkBook: vi.fn(),
   removeBook: vi.fn(),
   renameBook: vi.fn(),
@@ -36,11 +36,12 @@ function renderActions() {
     replaceBook: vi.fn(),
   } as unknown as LibraryBooks;
   const onOpen = vi.fn();
+  const onAdded = vi.fn();
   const onRenamed = vi.fn();
-  const { result } = renderHook(() => useLibraryActions(library, { onOpen, onRenamed }), {
+  const { result } = renderHook(() => useLibraryActions(library, { onOpen, onAdded, onRenamed }), {
     wrapper,
   });
-  return { result, library, onOpen, onRenamed };
+  return { result, library, onOpen, onAdded, onRenamed };
 }
 
 beforeEach(() => {
@@ -48,6 +49,69 @@ beforeEach(() => {
 });
 
 describe("useLibraryActions", () => {
+  it("opens a single added book", async () => {
+    backend.addBooks.mockResolvedValue({ books: [opened], failures: [] });
+    const { result, library, onOpen, onAdded } = renderActions();
+
+    await act(() => result.current.importBook());
+
+    expect(onOpen).toHaveBeenCalledWith(opened);
+    expect(onAdded).not.toHaveBeenCalled();
+    expect(library.refresh).toHaveBeenCalledOnce();
+    expect(result.current.opening).toBe(false);
+  });
+
+  it("keeps several added books in the library", async () => {
+    const other = { ...opened, id: "book-2", url: "/book/2" };
+    backend.addBooks.mockResolvedValue({ books: [opened, other], failures: [] });
+    const { result, library, onOpen, onAdded } = renderActions();
+
+    await act(() => result.current.importBook());
+
+    expect(onAdded).toHaveBeenCalledWith([opened, other]);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(library.setError).toHaveBeenLastCalledWith("");
+    expect(library.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("adds the files it can and says which could not be added", async () => {
+    backend.addBooks.mockResolvedValue({
+      books: [opened],
+      failures: [
+        { name: "notes.txt", message: "Glint can only import PDF or EPUB files." },
+        { name: "broken.pdf", message: "This file is not a valid PDF and cannot be imported." },
+      ],
+    });
+    const { result, library, onOpen, onAdded } = renderActions();
+
+    await act(() => result.current.importBook());
+
+    expect(onAdded).toHaveBeenCalledWith([opened]);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(library.setError).toHaveBeenLastCalledWith(
+      `${messages["error.addSomeBooks"]} notes.txt: Glint can only import PDF or EPUB files. broken.pdf: This file is not a valid PDF and cannot be imported.`,
+    );
+    expect(library.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("adds nothing when the dialog is cancelled or every file fails", async () => {
+    backend.addBooks
+      .mockResolvedValueOnce({ books: [], failures: [] })
+      .mockResolvedValueOnce({ books: [], failures: [{ name: "a.txt", message: "No." }] });
+    const { result, library, onOpen, onAdded } = renderActions();
+
+    await act(() => result.current.importBook());
+    expect(library.setError).toHaveBeenLastCalledWith("");
+
+    await act(() => result.current.importBook());
+    expect(library.setError).toHaveBeenLastCalledWith(
+      `${messages["error.addSomeBooks"]} a.txt: No.`,
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(onAdded).not.toHaveBeenCalled();
+    expect(library.refresh).not.toHaveBeenCalled();
+  });
+
   it("does not open a book whose file is missing", async () => {
     const { result, onOpen } = renderActions();
 

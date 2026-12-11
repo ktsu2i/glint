@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const bindings = vi.hoisted(() => ({
+  addBooks: vi.fn(),
   listBooks: vi.fn(),
   markBookCoverFailed: vi.fn(),
   openBook: vi.fn(),
-  openBookFile: vi.fn(),
   pendingIndexBooks: vi.fn(),
   relinkBook: vi.fn(),
   removeBook: vi.fn(),
@@ -17,10 +17,10 @@ const bindings = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/booksservice", () => ({
+  AddBooks: bindings.addBooks,
   ListBooks: bindings.listBooks,
   MarkBookCoverFailed: bindings.markBookCoverFailed,
   OpenBook: bindings.openBook,
-  OpenBookFile: bindings.openBookFile,
   PendingIndexBooks: bindings.pendingIndexBooks,
   RelinkBook: bindings.relinkBook,
   RemoveBook: bindings.removeBook,
@@ -36,11 +36,11 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
 }));
 
 import {
+  addBooks,
   getLibrarySettings,
   listBooks,
   markBookCoverFailed,
   openBook,
-  openBookFile,
   pendingIndexBooks,
   relinkBook,
   removeBook,
@@ -72,9 +72,16 @@ describe("library api", () => {
       initialPage: 1,
       coverStatus: "ready",
     };
-    bindings.openBookFile.mockResolvedValue(book);
+    const failure = { name: "notes.txt", message: "Glint can only import PDF or EPUB files." };
+    bindings.addBooks.mockResolvedValue({ books: [book], failures: [failure] });
 
-    await expect(openBookFile()).resolves.toEqual(book);
+    await expect(addBooks()).resolves.toEqual({ books: [book], failures: [failure] });
+  });
+
+  it("treats missing added books and failures as empty", async () => {
+    bindings.addBooks.mockResolvedValue({ books: null, failures: null });
+
+    await expect(addBooks()).resolves.toEqual({ books: [], failures: [] });
   });
 
   it("delegates library persistence operations", async () => {

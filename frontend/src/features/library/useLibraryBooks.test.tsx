@@ -35,4 +35,18 @@ describe("useLibraryBooks", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe("no library");
   });
+
+  it("clears a load error once the library loads, but keeps an action's error", async () => {
+    backend.listBooks.mockRejectedValueOnce(new Error("no library")).mockResolvedValue([first]);
+    const { result } = renderHook(() => useLibraryBooks(), { wrapper });
+    await waitFor(() => expect(result.current.error).toBe("no library"));
+
+    await act(() => result.current.refresh());
+    expect(result.current.error).toBe("");
+    expect(result.current.books).toEqual([first]);
+
+    act(() => result.current.setError("Some files could not be added."));
+    await act(() => result.current.refresh());
+    expect(result.current.error).toBe("Some files could not be added.");
+  });
 });

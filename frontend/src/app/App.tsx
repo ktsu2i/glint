@@ -70,8 +70,30 @@ function AppContent() {
     [ensureCover, ensureBookIndexed, resetPosition],
   );
 
+  // Books added together stay in the library, so their covers and search
+  // indexes are prepared one book at a time in the background.
+  const prepareAddedBooks = useCallback(
+    (added: BookFile[]) => {
+      const prepare = async () => {
+        for (const addedBook of added) {
+          if (addedBook.format !== "epub") {
+            // oxlint-disable-next-line eslint/no-await-in-loop -- render one cover at a time.
+            await ensureCover(addedBook);
+          }
+        }
+        for (const addedBook of added) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- index one book at a time.
+          await ensureBookIndexed(addedBook);
+        }
+      };
+      void prepare();
+    },
+    [ensureCover, ensureBookIndexed],
+  );
+
   const actions = useLibraryActions(library, {
     onOpen: showReader,
+    onAdded: prepareAddedBooks,
     onRenamed: (renamed: BookSummary) =>
       setBook((current) =>
         current?.id === renamed.id ? { ...current, title: renamed.title } : current,

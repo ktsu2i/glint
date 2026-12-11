@@ -10,6 +10,7 @@ export const ja: Record<TranslationKey, string> = {
   "error.loadAppearance": "表示設定を読み込めませんでした。",
   "error.saveAppearance": "表示設定を保存できませんでした。",
   "error.addBook": "本を追加できませんでした。",
+  "error.addSomeBooks": "追加できなかったファイルがあります。",
   "error.openBook": "本を開けませんでした。",
   "error.removeBook": "本を削除できませんでした。",
   "error.renameBook": "本の名前を変更できませんでした。",
