@@ -458,6 +458,42 @@ describe("App", () => {
     expect(screen.getByText("この条件に合う本はありません。")).toBeTruthy();
   });
 
+  it("hides and shows the sidebar, and keeps it hidden after reading", async () => {
+    mocks.listBooks.mockResolvedValue([summary]);
+    mocks.openBook.mockResolvedValue(openedBook);
+    render(<App />);
+
+    await screen.findByRole("navigation", { name: "本棚の絞り込み" });
+    fireEvent.click(screen.getByRole("button", { name: "サイドバーを隠す" }));
+    expect(screen.queryByRole("navigation", { name: "本棚の絞り込み" })).toBeNull();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Guideを開く" }));
+    fireEvent.click(await screen.findByRole("button", { name: "back-to-library" }));
+    expect(await screen.findByRole("button", { name: "サイドバーを表示" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "本棚の絞り込み" })).toBeNull();
+
+    fireEvent.keyDown(window, { key: "s", metaKey: true, ctrlKey: true });
+    expect(screen.getByRole("navigation", { name: "本棚の絞り込み" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "s", metaKey: true });
+    expect(screen.getByRole("navigation", { name: "本棚の絞り込み" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "S", metaKey: true, ctrlKey: true });
+    expect(screen.queryByRole("navigation", { name: "本棚の絞り込み" })).toBeNull();
+  });
+
+  it("shows the sidebar to search, and leaves the search when it is hidden", async () => {
+    mocks.listBooks.mockResolvedValue([summary]);
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "サイドバーを隠す" }));
+    fireEvent.keyDown(window, { key: "f", metaKey: true });
+    expect(await screen.findByRole("searchbox", { name: "検索語" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "本棚を検索", level: 1 })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "サイドバーを隠す" }));
+    expect(screen.queryByRole("searchbox", { name: "検索語" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "すべての本", level: 1 })).toBeTruthy();
+  });
+
   it("renames the book that was last open", async () => {
     mocks.listBooks.mockResolvedValue([summary]);
     mocks.openBook.mockResolvedValue(openedBook);

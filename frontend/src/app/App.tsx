@@ -30,8 +30,9 @@ function AppContent() {
 
   const library = useLibraryBooks();
   const sort = useLibrarySortOrder();
-  // Kept here so the filter survives a trip to the reader and back.
+  // Kept here so the filter and the sidebar survive a trip to the reader and back.
   const filter = useState<LibraryFilter>("all");
+  const sidebar = useState(true);
   const search = useLibrarySearch(view === "search");
   const position = useReadingPosition(book);
   const { refresh } = library;
@@ -123,6 +124,7 @@ function AppContent() {
             actions={actions}
             sort={sort}
             filter={filter}
+            sidebar={sidebar}
             onOpenSearch={openSearch}
             onCloseSearch={closeSearch}
           />

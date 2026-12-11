@@ -6,6 +6,10 @@
   grid-template-rows: 52px minmax(0, 1fr);
 }
 
+.library-screen[data-sidebar="hidden"] {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
 .library-sidebar {
   grid-row: 1 / -1;
   grid-column: 1;
@@ -256,8 +260,24 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 16px 0 20px;
+  padding: 0 16px 0 12px;
   --wails-draggable: drag;
+}
+
+/* Without the sidebar, the top bar starts after the window's traffic lights. */
+.library-screen[data-sidebar="hidden"] .library-topbar {
+  padding-left: 84px;
+}
+
+.library-sidebar-toggle {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  color: var(--ambient-muted);
+}
+
+.library-sidebar-toggle:hover {
+  color: var(--ambient-ink);
 }
 
 .library-topbar-title {

@@ -1,4 +1,4 @@
-import { PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { LibrarySortOrder } from "./librarySort";
 import { LibrarySortMenu } from "./LibrarySortMenu";
@@ -9,6 +9,8 @@ type LibraryTopBarProps = {
   count: number | null;
   opening: boolean;
   sortOrder: LibrarySortOrder | null;
+  sidebarOpen: boolean;
+  onToggleSidebar: () => void;
   onImport: () => void;
   onSortOrderChange: (order: LibrarySortOrder) => void;
 };
@@ -18,12 +20,25 @@ export function LibraryTopBar({
   count,
   opening,
   sortOrder,
+  sidebarOpen,
+  onToggleSidebar,
   onImport,
   onSortOrderChange,
 }: LibraryTopBarProps) {
   const { t } = useTranslation();
+  const sidebarLabel = sidebarOpen ? t("library.hideSidebar") : t("library.showSidebar");
   return (
     <header className="library-topbar">
+      <button
+        type="button"
+        className="glass-button library-sidebar-toggle"
+        aria-label={sidebarLabel}
+        title={`${sidebarLabel} (⌃⌘S)`}
+        aria-keyshortcuts="Control+Meta+S"
+        onClick={onToggleSidebar}
+      >
+        <SidebarSimpleIcon size={17} aria-hidden="true" />
+      </button>
       <h1 id="library-title" className="library-topbar-title">
         {title}
       </h1>

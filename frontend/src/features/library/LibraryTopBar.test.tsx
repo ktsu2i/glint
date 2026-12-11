@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { LibraryTopBar } from "./LibraryTopBar";
@@ -8,6 +8,8 @@ const defaultProps = {
   count: 1,
   opening: false,
   sortOrder: "recent" as const,
+  sidebarOpen: true,
+  onToggleSidebar: vi.fn(),
   onImport: vi.fn(),
   onSortOrderChange: vi.fn(),
 };
@@ -44,5 +46,18 @@ describe("LibraryTopBar", () => {
     const button = screen.getByRole("button", { name: "Add Book" });
     expect(button.getAttribute("aria-keyshortcuts")).toBe("Meta+O");
     expect(button.querySelector("kbd")?.textContent).toBe("⌘O");
+  });
+
+  it("names the sidebar toggle after what it does next", () => {
+    const onToggleSidebar = vi.fn();
+    const { unmount } = renderTopBar({ onToggleSidebar });
+    const hide = screen.getByRole("button", { name: "Hide sidebar" });
+    expect(hide.getAttribute("aria-keyshortcuts")).toBe("Control+Meta+S");
+    fireEvent.click(hide);
+    expect(onToggleSidebar).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderTopBar({ sidebarOpen: false });
+    expect(screen.getByRole("button", { name: "Show sidebar" })).toBeTruthy();
   });
 });

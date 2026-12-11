@@ -87,3 +87,25 @@ test("filters the shelf from the sidebar and keeps the filter after reading", as
     "true",
   );
 });
+
+test("hides the sidebar and keeps it hidden after reading", async ({ glint, page }) => {
+  await glint.answerOpenFile(pdf);
+  await page.getByRole("button", { name: "Add Book", exact: true }).first().click();
+  await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+
+  const filters = page.getByRole("navigation", { name: "Library filters" });
+  await expect(filters).toBeVisible();
+  await page.getByRole("button", { name: "Hide sidebar" }).click();
+  await expect(filters).toHaveCount(0);
+  await expect(page.locator("article")).toHaveCount(1);
+
+  await page.getByRole("button", { name: /^Open generated-reader/ }).click();
+  await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Show sidebar" })).toBeVisible();
+  await expect(filters).toHaveCount(0);
+
+  await page.keyboard.press("Control+Meta+S");
+  await expect(filters).toBeVisible();
+});
