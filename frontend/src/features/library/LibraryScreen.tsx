@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Library } from "./Library";
 import { LibrarySearchField, LibrarySearchResults } from "./LibrarySearch";
+import { filterBooks, type LibraryFilter } from "./libraryFilter";
+import { LibrarySidebar } from "./LibrarySidebar";
 import { LibraryTopBar } from "./LibraryTopBar";
 import { sortBooks, type useLibrarySortOrder } from "./librarySort";
 import type { LibraryActions } from "./useLibraryActions";
@@ -15,6 +17,7 @@ type LibraryScreenProps = {
   search: LibrarySearch;
   actions: LibraryActions;
   sort: ReturnType<typeof useLibrarySortOrder>;
+  filter: [LibraryFilter, (filter: LibraryFilter) => void];
   onOpenSearch: () => void;
   onCloseSearch: () => void;
 };
@@ -25,13 +28,14 @@ export function LibraryScreen({
   search,
   actions,
   sort: [sortOrder, setSortOrder],
+  filter: [filter, setFilter],
   onOpenSearch,
   onCloseSearch,
 }: LibraryScreenProps) {
   const { t, i18n } = useTranslation();
   const shelfBooks = useMemo(
-    () => sortBooks(library.books, sortOrder, i18n.language),
-    [library.books, sortOrder, i18n.language],
+    () => sortBooks(filterBooks(library.books, filter), sortOrder, i18n.language),
+    [library.books, filter, sortOrder, i18n.language],
   );
   const [searchFocusSignal, setSearchFocusSignal] = useState(0);
 
@@ -82,13 +86,21 @@ export function LibraryScreen({
     return () => window.removeEventListener("keydown", closeLibrarySearch);
   }, [mode, onCloseSearch]);
 
+  const searching = mode === "search";
+  const changeFilter = (next: LibraryFilter) => {
+    setFilter(next);
+    if (searching) {
+      onCloseSearch();
+    }
+  };
+
   return (
     <div className="library-screen ambient">
-      <LibraryTopBar
-        title={t("app.library")}
-        opening={actions.opening}
+      <LibrarySidebar
+        books={library.books}
+        filter={filter}
         search={
-          mode === "search" ? (
+          searching ? (
             <LibrarySearchField
               key={searchFocusSignal}
               searchInput={search.input}
@@ -100,13 +112,21 @@ export function LibraryScreen({
             />
           ) : null
         }
-        sortOrder={sortOrder}
-        onImport={() => void actions.importBook()}
+        busyBookId={actions.busyBookId}
+        onFilterChange={changeFilter}
         onSearch={openSearch}
+        onOpen={actions.openBook}
+      />
+      <LibraryTopBar
+        title={searching ? t("librarySearch.title") : t(`libraryFilter.${filter}`)}
+        count={searching || library.loading ? null : shelfBooks.length}
+        opening={actions.opening}
+        sortOrder={searching ? null : sortOrder}
+        onImport={() => void actions.importBook()}
         onSortOrderChange={setSortOrder}
       />
       <div className="library-content">
-        {mode === "search" ? (
+        {searching ? (
           <LibrarySearchResults
             books={library.books}
             busyBookId={actions.busyBookId}
@@ -122,6 +142,7 @@ export function LibraryScreen({
         ) : (
           <Library
             books={shelfBooks}
+            filtered={library.books.length > 0}
             loading={library.loading}
             error={library.error}
             busyBookId={actions.busyBookId}

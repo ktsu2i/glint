@@ -1,0 +1,41 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { I18nProvider } from "../../shared/i18n/i18n";
+import { LibraryTopBar } from "./LibraryTopBar";
+
+const defaultProps = {
+  title: "All Books",
+  count: 1,
+  opening: false,
+  sortOrder: "recent" as const,
+  onImport: vi.fn(),
+  onSortOrderChange: vi.fn(),
+};
+
+function renderTopBar(props: Partial<Parameters<typeof LibraryTopBar>[0]> = {}) {
+  return render(
+    <I18nProvider initialLanguage="en">
+      <LibraryTopBar {...defaultProps} {...props} />
+    </I18nProvider>,
+  );
+}
+
+describe("LibraryTopBar", () => {
+  it("titles the shelf and counts its books in the singular and plural", () => {
+    const { unmount } = renderTopBar();
+    expect(screen.getByRole("heading", { name: "All Books", level: 1 })).toBeTruthy();
+    expect(screen.getByText("1 book")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sort books: Recently Opened" })).toBeTruthy();
+    unmount();
+
+    renderTopBar({ count: 2 });
+    expect(screen.getByText("2 books")).toBeTruthy();
+  });
+
+  it("hides the count and the sort menu while searching", () => {
+    renderTopBar({ title: "Search the library", count: null, sortOrder: null });
+    expect(screen.queryByText(/book/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Sort books/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add Book" })).toBeTruthy();
+  });
+});

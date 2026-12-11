@@ -62,3 +62,28 @@ test("removes a book only after the confirmation is accepted", async ({ glint, p
   await expect(card).toHaveCount(0);
   expect(glint.sql("select count(*) as count from books")).toEqual([{ count: 0 }]);
 });
+
+test("filters the shelf from the sidebar and keeps the filter after reading", async ({
+  glint,
+  page,
+}) => {
+  await glint.answerOpenFile(pdf);
+  await page.getByRole("button", { name: "Add Book", exact: true }).first().click();
+  await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+
+  const filters = page.getByRole("navigation", { name: "Library filters" });
+  await filters.getByRole("button", { name: "Unread (0)" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Unread");
+  await expect(page.getByText("No books match this filter.")).toBeVisible();
+
+  await filters.getByRole("button", { name: "Reading (1)" }).click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Continue generated-reader/ }).click();
+  await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await expect(filters.getByRole("button", { name: "Reading (1)" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});

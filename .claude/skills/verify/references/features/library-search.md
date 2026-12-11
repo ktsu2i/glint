@@ -4,7 +4,7 @@ Search across every book in the library, from the library screen. Titles are mat
 
 ## Sub-features
 
-- open: "Search the library (⌘F)" in the top bar, or ⌘F on the library screen, opens the "Search the library" region with the "Search query" box focused; Escape closes it
+- open: "Search the library (⌘F)" at the top of the sidebar, or ⌘F on the library screen, opens the "Search the library" region with the "Search query" box focused; Escape closes it
 - titles: the "Titles" section lists books whose display title contains every term (case-insensitive, NFKC); each entry opens the book ("Open <title>"), or offers to choose the file again when it is missing
 - text: the "Text" section lists books whose indexed text matches, with "Matches in N books", per-book match counts, and up to 3 pages or sections per book with excerpts and marked terms; at most 30 books
 - jump: "Open <title> at page N" opens the book at that page (PDF) or at the start of section N (EPUB)
@@ -13,7 +13,7 @@ Search across every book in the library, from the library screen. Titles are mat
 
 ## How to get to it (user POV)
 
-On the library screen, click the magnifying glass in the top bar or press ⌘F.
+On the library screen, click the search field at the top of the sidebar or press ⌘F. The search box replaces that field; choosing a sidebar filter closes the search.
 
 ## Driving it with go tool verify
 

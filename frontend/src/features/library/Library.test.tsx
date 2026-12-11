@@ -68,29 +68,6 @@ describe("Library", () => {
     expect(onOpen).toHaveBeenCalledWith(availableBook);
   });
 
-  it("continues the most recently opened book from the hero", () => {
-    const onOpen = vi.fn();
-    const older = {
-      ...availableBook,
-      id: "book-0",
-      title: "Older Notes",
-      lastOpenedAt: "2026-06-01T00:00:00Z",
-    };
-    render(<Library {...defaultProps} books={[older, availableBook]} onOpen={onOpen} />);
-
-    const hero = screen.getByRole("region", { name: "最近開いた本" });
-    expect(within(hero).getByRole("heading", { name: "Systems Guide" })).toBeTruthy();
-    expect(within(hero).getByText("50 / 200ページ")).toBeTruthy();
-    expect(within(hero).queryByText("最近開いた本")).toBeNull();
-    fireEvent.click(within(hero).getByRole("button", { name: "Systems Guideの続きを読む" }));
-    expect(onOpen).toHaveBeenCalledWith(availableBook);
-  });
-
-  it("has no hero before any book is opened", () => {
-    render(<Library {...defaultProps} books={[{ ...availableBook, lastOpenedAt: "" }]} />);
-    expect(screen.queryByRole("region", { name: "最近開いた本" })).toBeNull();
-  });
-
   it("has no shelf heading, only the covers in the given order", () => {
     const unopened = {
       ...availableBook,
@@ -243,25 +220,6 @@ describe("Library", () => {
     expect(within(shelf).getAllByText("EPUB").length).toBeGreaterThan(0);
   });
 
-  it("continues the latest valid opening, with a placeholder when there is no cover", () => {
-    const books: BookSummary[] = [
-      {
-        ...availableBook,
-        id: "latest",
-        title: "Latest",
-        coverUrl: "",
-        lastOpenedAt: "2026-06-22T00:00:00Z",
-      },
-      { ...availableBook, id: "older", title: "Older", lastOpenedAt: "2026-06-20T00:00:00Z" },
-      { ...availableBook, id: "broken", title: "Broken", lastOpenedAt: "not a date" },
-    ];
-    render(<Library {...defaultProps} books={books} />);
-
-    const hero = screen.getByRole("region", { name: "最近開いた本" });
-    expect(within(hero).getByRole("heading", { name: "Latest" })).toBeTruthy();
-    expect(hero.querySelector(".placeholder-cover")).not.toBeNull();
-  });
-
   it("says a missing book is being relinked", () => {
     render(
       <Library
@@ -287,6 +245,16 @@ describe("Library", () => {
   it("says a book is opening", () => {
     render(<Library {...defaultProps} books={[availableBook]} busyBookId="book-1" />);
 
-    expect(screen.getAllByText("開いています…")).toHaveLength(2);
+    expect(screen.getAllByText("開いています…")).toHaveLength(1);
+  });
+
+  it("says when the filter hides every book, instead of the empty library", () => {
+    render(<Library {...defaultProps} filtered />);
+
+    expect(screen.getByRole("status")).toHaveProperty(
+      "textContent",
+      "この条件に合う本はありません。",
+    );
+    expect(screen.queryByText("まだ本がありません")).toBeNull();
   });
 });

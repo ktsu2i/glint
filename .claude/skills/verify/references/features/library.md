@@ -5,9 +5,10 @@ The bookshelf screen: importing books, sorting, renaming, removing, covers, and 
 ## Sub-features
 
 - import: choose a file from "Add Book" (the empty library shows a second "Add Book"; `click` picks the top bar one, which comes first. ⌘O also works anywhere in the library), import it, and open it in the reader right away
-- recently-opened: the last opened book appears under "Recently opened"; "Continue" opens it where it was left
+- recently-opened: the last opened book appears under "Recently opened" at the bottom of the sidebar; "Continue" opens it where it was left
 - book-card: each card under "Imported books". Clicking opens the book. Shows progress such as `2 / 3 pages`
 - sort: the "Sort books: …" menu switches between Recently Opened, Date Added, Title, and Reading Progress
+- filter: the "Library filters" sidebar narrows the shelf to All Books, Reading, Unread, Finished, PDF, or EPUB. Each button is named with its count, such as `Reading (2)`, and the chosen one is `[pressed]`. The top bar title and count follow the filter. The filter survives a trip to the reader but not a restart
 - book-menu: right-click a card for Rename, Choose File Again… (only when the file is missing), and Remove from Library
 - remove: removes the book after a confirmation, together with its highlights, bookmarks, reading position, and text index
 - cover: after import, a cover is generated from the first PDF page and shown on the card
@@ -39,6 +40,11 @@ go tool verify press Meta+o
 # continue reading
 go tool verify click button "Library"
 go tool verify click button "/Continue generated-reader/"
+
+# filter the shelf from the sidebar
+go tool verify click button "/^PDF \\(/"
+go tool verify snapshot          # heading "PDF" [level=1], "1 book", only the PDF card
+go tool verify click button "/^All Books/"
 
 # remove (cancel first, then accept)
 go tool verify right-click article
