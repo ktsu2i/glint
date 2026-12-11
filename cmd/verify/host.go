@@ -514,7 +514,8 @@ func (h *host) startApp(ctx context.Context) error {
 		_ = logFile.Close()
 		close(app.exited)
 	}()
-	if err := waitForApp(ctx, h.appPort, app.exited, 30*time.Second); err != nil {
+	answers := func() bool { return appAnswers(ctx, h.appPort) }
+	if err := waitForApp(ctx, answers, app.exited, 30*time.Second); err != nil {
 		app.stop()
 		return err
 	}
@@ -542,10 +543,12 @@ func (a *appProcess) stopWithin(timeout time.Duration) {
 	}
 }
 
-func waitForApp(ctx context.Context, port int, exited <-chan struct{}, timeout time.Duration) error {
+// waitForApp asks answers every 200 ms until the app is ready, exits, or the
+// timeout passes.
+func waitForApp(ctx context.Context, answers func() bool, exited <-chan struct{}, timeout time.Duration) error {
 	deadline := time.After(timeout)
 	for {
-		if appAnswers(ctx, port) {
+		if answers() {
 			return nil
 		}
 		select {
