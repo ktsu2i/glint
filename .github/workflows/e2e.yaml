@@ -58,9 +58,35 @@ jobs:
           GLINT_E2E_BINARY: ${{ runner.temp }}/glint-e2e
         run: go build -tags 'server verify' -o "$GLINT_E2E_BINARY" .
 
+      - name: Get the Playwright version
+        id: playwright
+        working-directory: frontend
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      # WebKit's system dependencies are about 180 MB of apt packages, and a slow
+      # mirror can stall the job, so the .deb files and the browser are cached.
+      - name: Cache WebKit and its apt packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-archives
+          key: webkit-${{ runner.os }}-${{ runner.arch }}-playwright-${{ steps.playwright.outputs.version }}
+          restore-keys: |
+            webkit-${{ runner.os }}-${{ runner.arch }}-
+
+      # apt installs the cached .deb files instead of downloading them again.
       - name: Install WebKit
         working-directory: frontend
-        run: pnpm exec playwright install --with-deps webkit
+        run: |
+          mkdir -p ~/apt-archives
+          echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-downloaded-packages
+          find ~/apt-archives -maxdepth 1 -name '*.deb' -exec sudo cp -t /var/cache/apt/archives/ {} +
+          pnpm exec playwright install --with-deps webkit
+          sudo apt-get autoclean
+          rm -f ~/apt-archives/*.deb
+          find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t ~/apt-archives/ {} +
+          du -sh ~/apt-archives
 
       - name: Run e2e tests
         working-directory: frontend
