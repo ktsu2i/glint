@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/mxschmitt/playwright-go"
@@ -248,26 +249,40 @@ func TestHostServesCommandsUntilShutdown(t *testing.T) {
 }
 
 func TestWaitForAppReportsAllStartupOutcomes(t *testing.T) {
-	ctx := t.Context()
-	exited := make(chan struct{})
-	close(exited)
-	assert.ErrorContains(t, verify.WaitForApp(ctx, 0, exited, time.Hour), "exited during startup")
-	assert.ErrorContains(t, verify.WaitForApp(ctx, 0, nil, time.Millisecond), "did not answer within")
-	cancelled, cancel := context.WithCancel(ctx)
-	cancel()
-	assert.ErrorIs(t, verify.WaitForApp(cancelled, 0, nil, time.Hour), context.Canceled)
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		never := func() bool { return false }
+		exited := make(chan struct{})
+		close(exited)
+		assert.ErrorContains(t, verify.WaitForApp(ctx, never, exited, time.Hour), "exited during startup")
+		assert.ErrorContains(t, verify.WaitForApp(ctx, never, nil, time.Hour), "did not answer within 1h0m0s")
+		cancelled, cancel := context.WithCancel(ctx)
+		cancel()
+		assert.ErrorIs(t, verify.WaitForApp(cancelled, never, nil, time.Hour), context.Canceled)
 
-	var requests atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if requests.Add(1) == 1 {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
+		asked := 0
+		answers := func() bool {
+			asked++
+			return asked == 2
 		}
-		w.WriteHeader(http.StatusOK)
+		started := time.Now()
+		require.NoError(t, verify.WaitForApp(ctx, answers, nil, time.Hour), "an app still starting is asked again")
+		assert.Equal(t, 2, asked)
+		assert.Equal(t, 200*time.Millisecond, time.Since(started))
+	})
+}
+
+func TestAppAnswersOnlyWhenTheAppIsReady(t *testing.T) {
+	var status atomic.Int32
+	status.Store(http.StatusServiceUnavailable)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(int(status.Load()))
 	}))
 	t.Cleanup(server.Close)
-	require.NoError(t, verify.WaitForApp(ctx, serverPort(t, server), nil, time.Hour), "an app still starting is asked again")
-	assert.Equal(t, int32(2), requests.Load())
+	port := serverPort(t, server)
+	assert.False(t, verify.AppAnswers(t.Context(), port), "an app still starting does not answer")
+	status.Store(http.StatusOK)
+	assert.True(t, verify.AppAnswers(t.Context(), port))
 }
 
 func TestRestartAppReportsProcessAndReloadErrors(t *testing.T) {
