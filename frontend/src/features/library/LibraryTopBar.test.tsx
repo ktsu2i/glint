@@ -38,4 +38,11 @@ describe("LibraryTopBar", () => {
     expect(screen.queryByRole("button", { name: /Sort books/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Add Book" })).toBeTruthy();
   });
+
+  it("shows the shortcut that adds a book", () => {
+    renderTopBar();
+    const button = screen.getByRole("button", { name: "Add Book" });
+    expect(button.getAttribute("aria-keyshortcuts")).toBe("Meta+O");
+    expect(button.querySelector("kbd")?.textContent).toBe("⌘O");
+  });
 });
