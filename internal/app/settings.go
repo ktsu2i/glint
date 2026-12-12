@@ -16,6 +16,14 @@ type SaveAppearanceSettingsRequest struct {
 	Theme string `json:"theme"`
 }
 
+type AccentSettings struct {
+	Accent string `json:"accent"`
+}
+
+type SaveAccentSettingsRequest struct {
+	Accent string `json:"accent"`
+}
+
 type LanguageSettings struct {
 	Language string `json:"language"`
 }
@@ -45,6 +53,7 @@ type PageLayoutSettings struct {
 
 const (
 	appearanceChangedEvent = "settings:appearance-changed"
+	accentChangedEvent     = "settings:accent-changed"
 	languageChangedEvent   = "settings:language-changed"
 )
 
@@ -106,6 +115,38 @@ func (s *SettingsService) SaveAppearanceSettings(request SaveAppearanceSettingsR
 	}
 	result := AppearanceSettings{Theme: string(saved.Theme)}
 	s.emit(appearanceChangedEvent, result)
+	return result, nil
+}
+
+func (s *SettingsService) GetAccentSettings() (AccentSettings, error) {
+	if !s.ready() {
+		return AccentSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetAccent(s.ctx)
+	if err != nil {
+		return AccentSettings{}, err
+	}
+	return AccentSettings{Accent: string(saved.Accent)}, nil
+}
+
+func (s *SettingsService) SaveAccentSettings(request SaveAccentSettingsRequest) (AccentSettings, error) {
+	if !s.ready() {
+		return AccentSettings{}, errNotReady
+	}
+	saved, err := s.settings.SaveAccent(s.ctx, settings.SaveAccentSettingsRequest{
+		Accent: settings.Accent(request.Accent),
+	})
+	if errors.Is(err, settings.ErrInvalidAccent) {
+		return AccentSettings{}, s.text.error(s.ctx,
+			"Accent color must be evergreen, violet, ember, cobalt, coral, or graphite.",
+			"アクセントカラーは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
+		)
+	}
+	if err != nil {
+		return AccentSettings{}, err
+	}
+	result := AccentSettings{Accent: string(saved.Accent)}
+	s.emit(accentChangedEvent, result)
 	return result, nil
 }
 

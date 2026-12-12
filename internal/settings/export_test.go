@@ -1,6 +1,7 @@
 package settings
 
 const (
+	AppearanceAccentSettingKey     = appearanceAccentSettingKey
 	AppearanceThemeSettingKey      = appearanceThemeSettingKey
 	DefaultPageLayoutSettingKey    = defaultPageLayoutSettingKey
 	LanguageSettingKey             = languageSettingKey

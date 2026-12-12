@@ -31,6 +31,22 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
 	}, emitter.events)
 
+	accent, err := service.GetAccentSettings()
+	require.NoError(t, err)
+	assert.Equal(t, "evergreen", accent.Accent)
+	accent, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "ember"})
+	require.NoError(t, err)
+	assert.Equal(t, "ember", accent.Accent)
+	accent, err = service.GetAccentSettings()
+	require.NoError(t, err)
+	assert.Equal(t, "ember", accent.Accent)
+	_, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "teal"})
+	assert.EqualError(t, err, "Accent color must be evergreen, violet, ember, cobalt, coral, or graphite.")
+	assert.Equal(t, []emittedEvent{
+		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
+		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
+	}, emitter.events)
+
 	language, err := service.SaveLanguageSettings(app.SaveLanguageSettingsRequest{Language: "ja"})
 	require.NoError(t, err)
 	assert.Equal(t, "ja", language.Language)
@@ -41,6 +57,7 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	assert.EqualError(t, err, "言語は en または ja を指定してください。")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
+		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
 		{name: "settings:language-changed", data: app.LanguageSettings{Language: "ja"}},
 	}, emitter.events)
 }
@@ -174,6 +191,11 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 		{"get appearance", func() error { _, err := service.GetAppearanceSettings(); return err }},
 		{"save appearance", func() error {
 			_, err := service.SaveAppearanceSettings(app.SaveAppearanceSettingsRequest{Theme: "dark"})
+			return err
+		}},
+		{"get accent", func() error { _, err := service.GetAccentSettings(); return err }},
+		{"save accent", func() error {
+			_, err := service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "violet"})
 			return err
 		}},
 		{"get language", func() error { _, err := service.GetLanguageSettings(); return err }},

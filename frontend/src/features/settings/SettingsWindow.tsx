@@ -15,6 +15,7 @@ import {
   saveAppearanceSettings,
   savePageLayoutSettings,
   saveReaderBarsSettings,
+  type AccentPreference,
   type LanguagePreference,
   type ThemePreference,
 } from "../../shared/api/settings";
@@ -22,11 +23,20 @@ import { onAppearanceChanged } from "../../shared/api/events";
 import { I18nProvider, useLanguageSettings } from "../../shared/i18n/i18n";
 import { McpSettingsPanel } from "./McpSettingsPanel";
 import { syncDocumentTheme } from "./theme";
+import { useAccentSettings } from "./useAccentSettings";
 import "./settings.css";
 
 type SettingsTab = "appearance" | "language" | "reading" | "mcp";
 
 const themeOptions: ThemePreference[] = ["light", "dark", "system"];
+const accentOptions: AccentPreference[] = [
+  "evergreen",
+  "violet",
+  "ember",
+  "cobalt",
+  "coral",
+  "graphite",
+];
 const languageOptions: LanguagePreference[] = ["en", "ja"];
 const layoutOptions: PageLayout[] = ["single", "spread"];
 type BarsOption = "show" | "hide";
@@ -46,6 +56,13 @@ export function SettingsWindow() {
     error: languageError,
     changeLanguage,
   } = useLanguageSettings();
+  const {
+    accent,
+    loading: accentLoading,
+    saving: savingAccent,
+    error: accentError,
+    changeAccent,
+  } = useAccentSettings();
   const [tab, setTab] = useState<SettingsTab>("appearance");
   const [theme, setTheme] = useState<ThemePreference>("system");
   const [themeLoading, setThemeLoading] = useState(true);
@@ -186,6 +203,14 @@ export function SettingsWindow() {
     dark: [t("settings.themeDark"), t("settings.themeDarkDescription")],
     system: [t("settings.themeSystem"), t("settings.themeSystemDescription")],
   };
+  const accentLabels: Record<AccentPreference, string> = {
+    evergreen: t("settings.accentEvergreen"),
+    violet: t("settings.accentViolet"),
+    ember: t("settings.accentEmber"),
+    cobalt: t("settings.accentCobalt"),
+    coral: t("settings.accentCoral"),
+    graphite: t("settings.accentGraphite"),
+  };
   const languageCopy: Record<LanguagePreference, [string, string]> = {
     en: [t("settings.english"), t("settings.englishDescription")],
     ja: [t("settings.japanese"), t("settings.japaneseDescription")],
@@ -276,6 +301,35 @@ export function SettingsWindow() {
                     <strong>{label}</strong>
                     <small id={`settings-theme-${option}-description`}>{description}</small>
                   </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="settings-panel-heading">
+            <h2>{t("settings.accent")}</h2>
+            <p>{t("settings.accentDescription")}</p>
+          </div>
+          {accentError && (
+            <p className="settings-error" role="alert">
+              {accentError}
+            </p>
+          )}
+          <div className="settings-accent-options" role="group" aria-label={t("settings.accent")}>
+            {accentOptions.map((option) => {
+              const selected = accent === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  className={`settings-accent-option is-${option}`}
+                  aria-pressed={selected}
+                  disabled={accentLoading || savingAccent}
+                  onClick={() => void changeAccent(option)}
+                >
+                  <span className="settings-accent-swatch" aria-hidden="true">
+                    {selected ? <CheckIcon size={14} weight="bold" /> : null}
+                  </span>
+                  <span>{accentLabels[option]}</span>
                 </button>
               );
             })}

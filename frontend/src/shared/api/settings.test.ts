@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const bindings = vi.hoisted(() => ({
+  getAccentSettings: vi.fn(),
+  saveAccentSettings: vi.fn(),
   getAppearanceSettings: vi.fn(),
   saveAppearanceSettings: vi.fn(),
   getLanguageSettings: vi.fn(),
@@ -12,6 +14,8 @@ const bindings = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
+  GetAccentSettings: bindings.getAccentSettings,
+  SaveAccentSettings: bindings.saveAccentSettings,
   GetAppearanceSettings: bindings.getAppearanceSettings,
   SaveAppearanceSettings: bindings.saveAppearanceSettings,
   GetLanguageSettings: bindings.getLanguageSettings,
@@ -23,10 +27,12 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
 }));
 
 import {
+  getAccentSettings,
   getAppearanceSettings,
   getLanguageSettings,
   getPageLayoutSettings,
   getReaderBarsSettings,
+  saveAccentSettings,
   saveAppearanceSettings,
   saveLanguageSettings,
   savePageLayoutSettings,
@@ -45,6 +51,15 @@ describe("settings api", () => {
     await expect(getAppearanceSettings()).resolves.toEqual({ theme: "dark" });
     await expect(saveAppearanceSettings("system")).resolves.toEqual({ theme: "system" });
     expect(bindings.saveAppearanceSettings).toHaveBeenCalledWith({ theme: "system" });
+  });
+
+  it("delegates the accent color through a typed accent contract", async () => {
+    bindings.getAccentSettings.mockResolvedValue({ accent: "evergreen" });
+    bindings.saveAccentSettings.mockResolvedValue({ accent: "ember" });
+
+    await expect(getAccentSettings()).resolves.toEqual({ accent: "evergreen" });
+    await expect(saveAccentSettings("ember")).resolves.toEqual({ accent: "ember" });
+    expect(bindings.saveAccentSettings).toHaveBeenCalledWith({ accent: "ember" });
   });
 
   it("delegates language settings through a typed language contract", async () => {

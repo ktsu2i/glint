@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   saveBookCover: vi.fn(),
   saveReadingPosition: vi.fn(),
   generateCoverThumbnail: vi.fn(),
+  getAccentSettings: vi.fn(),
   getAppearanceSettings: vi.fn(),
   getLanguageSettings: vi.fn(),
   getLibrarySettings: vi.fn(),
@@ -53,6 +54,7 @@ vi.mock("../features/reader/api", () => ({
   saveReadingPosition: mocks.saveReadingPosition,
 }));
 vi.mock("../shared/api/settings", () => ({
+  getAccentSettings: mocks.getAccentSettings,
   getAppearanceSettings: mocks.getAppearanceSettings,
   getLanguageSettings: mocks.getLanguageSettings,
   saveAppearanceSettings: mocks.saveAppearanceSettings,
@@ -63,6 +65,7 @@ const settingsEvents = vi.hoisted(() => ({
   language: [] as Array<(language: string) => void>,
 }));
 vi.mock("../shared/api/events", () => ({
+  onAccentChanged: () => () => {},
   onAppearanceChanged: (callback: (theme: string) => void) => {
     settingsEvents.appearance.push(callback);
     return () => {
@@ -170,6 +173,7 @@ beforeEach(() => {
   mocks.markBookCoverFailed.mockResolvedValue(undefined);
   mocks.generateCoverThumbnail.mockResolvedValue("data:image/png;base64,cover");
   mocks.getAppearanceSettings.mockResolvedValue({ theme: "system" });
+  mocks.getAccentSettings.mockResolvedValue({ accent: "evergreen" });
   mocks.getLanguageSettings.mockResolvedValue({ language: "ja" });
   mocks.getLibrarySettings.mockResolvedValue({ sortOrder: "recent" });
   mocks.saveLibrarySettings.mockImplementation(async (settings: unknown) => settings);
