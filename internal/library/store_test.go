@@ -309,6 +309,8 @@ func TestStoreRenamesBookDisplayNameIndependentlyOfFileName(t *testing.T) {
 
 	_, err = store.Rename(t.Context(), book.ID, "   ", now.Add(3*time.Minute))
 	assert.ErrorIs(t, err, library.ErrInvalidDisplayName)
+	_, err = store.Rename(t.Context(), book.ID, strings.Repeat("あ", library.MaxDisplayNameLength), now.Add(4*time.Minute))
+	require.NoError(t, err, "a name of exactly the maximum length is accepted")
 	_, err = store.Rename(t.Context(), book.ID, strings.Repeat("あ", library.MaxDisplayNameLength+1), now.Add(4*time.Minute))
 	assert.ErrorIs(t, err, library.ErrInvalidDisplayName)
 	_, err = store.Rename(t.Context(), "missing", "ignored", now.Add(5*time.Minute))
@@ -489,6 +491,22 @@ func TestStoreRecordsSourceStatAndResetsCover(t *testing.T) {
 	assert.Empty(t, saved.CoverThumbnailPath)
 	assert.EqualValues(t, 20, saved.SizeBytes)
 	assert.Equal(t, "2026-11-29T09:00:01.000000123Z", saved.SourceModTime)
+}
+
+func TestStoreRelinkKeepsTheCoverOfTheSameFile(t *testing.T) {
+	store, err := openStore(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", library.BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	require.NoError(t, store.SaveCover(ctx, book.ID, "/tmp/cover.png", now))
+
+	relinked, err := store.Relink(ctx, book.ID, "/moved/Guide.pdf", "hash", 20, now.Add(time.Minute))
+	require.NoError(t, err)
+	assert.Equal(t, "/tmp/cover.png", relinked.CoverThumbnailPath)
+	assert.Equal(t, "ready", relinked.CoverThumbnailStatus)
 }
 
 func openStore(path string) (*library.Store, error) {

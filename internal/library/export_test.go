@@ -8,12 +8,16 @@ import (
 )
 
 const (
-	LibraryMatchRowCeiling = libraryMatchRowCeiling
-	MaxBookSearchTerms     = maxBookSearchTerms
-	RectTolerance          = rectTolerance
-	SearchExcerptRunes     = searchExcerptRunes
-	SegmentTextFormNFKC    = segmentTextFormNFKC
-	SegmentTextFormSetting = segmentTextFormSetting
+	LibraryMatchRowCeiling  = libraryMatchRowCeiling
+	MaxBookSearchRunes      = maxBookSearchRunes
+	MaxBookSearchTerms      = maxBookSearchTerms
+	MaxSegmentHeadingBytes  = maxSegmentHeadingBytes
+	MaxSegmentLocationBytes = maxSegmentLocationBytes
+	MaxSegmentTextBytes     = maxSegmentTextBytes
+	RectTolerance           = rectTolerance
+	SearchExcerptRunes      = searchExcerptRunes
+	SegmentTextFormNFKC     = segmentTextFormNFKC
+	SegmentTextFormSetting  = segmentTextFormSetting
 )
 
 var (

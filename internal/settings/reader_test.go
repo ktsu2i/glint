@@ -55,6 +55,18 @@ func TestReaderSettingsPersist(t *testing.T) {
 	assert.Equal(t, saved, loaded)
 }
 
+func TestReaderSettingsAcceptFontScaleBounds(t *testing.T) {
+	manager, _ := newTestManager()
+
+	for _, scale := range []int{settings.MinEPUBFontScale, settings.MaxEPUBFontScale} {
+		request := validReaderSettings()
+		request.EPUBFontScale = scale
+		saved, err := manager.SaveReader(t.Context(), request)
+		require.NoError(t, err)
+		assert.Equal(t, scale, saved.EPUBFontScale)
+	}
+}
+
 func TestReaderSettingsRejectInvalidValues(t *testing.T) {
 	manager, store := newTestManager()
 

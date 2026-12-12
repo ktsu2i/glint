@@ -71,8 +71,11 @@ func TestInspectEPUBReportsIOFailures(t *testing.T) {
 
 	file, err := os.OpenFile(path, os.O_WRONLY, 0)
 	require.NoError(t, err)
-	require.NoError(t, file.Truncate(books.MaxEPUBFileBytes+1))
+	require.NoError(t, file.Truncate(books.MaxEPUBFileBytes))
 	require.NoError(t, file.Close())
+	_, _, err = books.InspectEPUB(path)
+	require.ErrorIs(t, err, zip.ErrFormat, "a file of exactly the size limit is read")
+	require.NoError(t, os.Truncate(path, books.MaxEPUBFileBytes+1))
 	_, _, err = books.InspectEPUB(path)
 	assert.ErrorContains(t, err, "too large")
 
@@ -205,6 +208,8 @@ func TestEPUBImageTypesAndTextHelpers(t *testing.T) {
 	}
 	assert.Equal(t, "a\nb", books.NormalizeWhitespace("a\r\nb"))
 	assert.Equal(t, "本", books.TruncateUTF8("本", 3))
+	assert.Empty(t, books.TruncateUTF8("\x80\x80", 1), "a cut never moves before the start")
+	assert.Equal(t, "image/png", books.GuessImageMediaType(".png"), "a dot at the start still starts an extension")
 	assert.Empty(t, books.FirstNonEmpty([]string{"  "}))
 	href, media := books.ResolveCoverItem(nil, "")
 	assert.Empty(t, href)

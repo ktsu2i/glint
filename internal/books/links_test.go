@@ -24,6 +24,17 @@ func TestExternalLinkAcceptsWebAndEmailLinks(t *testing.T) {
 	}
 }
 
+func TestExternalLinkAcceptsTheLongestLink(t *testing.T) {
+	t.Parallel()
+	prefix := "https://example.com/"
+	raw := prefix + strings.Repeat("a", books.MaxLinkBytes-len(prefix))
+	got, err := books.ExternalLink(raw)
+	require.NoError(t, err)
+	assert.Equal(t, raw, got)
+	_, err = books.ExternalLink(raw + "a")
+	assert.ErrorIs(t, err, books.ErrUnsupportedLink)
+}
+
 func TestExternalLinkRejectsOtherLinks(t *testing.T) {
 	t.Parallel()
 	for _, raw := range []string{

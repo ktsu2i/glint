@@ -280,6 +280,9 @@ func TestSaveCoverRejectsInvalidContent(t *testing.T) {
 	opened := h.importBook(h.writePDF("Cover.pdf", "%PDF-1.7\nfixture"))
 	assert.ErrorIs(t, h.service.SaveCover(t.Context(), opened.Book.ID, []byte("not a png")), books.ErrInvalidCover)
 	assert.ErrorIs(t, h.service.SaveCover(t.Context(), opened.Book.ID, make([]byte, books.MaxCoverBytes+1)), books.ErrInvalidCover)
+	largest := append(append([]byte(nil), pngCover[:8]...), make([]byte, books.MaxCoverBytes-8)...)
+	require.NoError(t, h.service.SaveCover(t.Context(), opened.Book.ID, largest), "a cover of exactly the size limit is saved")
+	require.NoError(t, h.service.SaveCover(t.Context(), opened.Book.ID, pngCover[:8]), "the PNG signature alone is enough")
 	assert.Error(t, h.service.SaveCover(t.Context(), "missing", pngCover))
 }
 
@@ -560,6 +563,17 @@ func TestPendingIndexTargetsListsAvailablePDFsWithMissingPages(t *testing.T) {
 	reopened, err := h.service.Open(t.Context(), partial.Book.ID)
 	require.NoError(t, err)
 	assert.Equal(t, 3, reopened.NextSegment)
+}
+
+func TestPendingIndexTargetsIncludeABookMissingOnlyItsLastPage(t *testing.T) {
+	h := newHarness(t)
+	book := h.importBook(h.writePDF("Almost.pdf", "%PDF-1.7\nalmost"))
+	h.saveSegments(book.Book.ID, 3, pdfSegment(1, "one"), pdfSegment(2, "two"))
+
+	targets, err := h.service.PendingIndexTargets(t.Context())
+	require.NoError(t, err)
+	require.Len(t, targets, 1)
+	assert.Equal(t, 3, targets[0].NextSegment)
 }
 
 func TestStoresEPUBSectionHeadings(t *testing.T) {

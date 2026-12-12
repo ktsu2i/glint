@@ -72,6 +72,10 @@ func TestSettingsPropagateStoreErrors(t *testing.T) {
 		EPUBMargin:     settings.EPUBSpacingNormal,
 	})
 	assert.ErrorIs(t, err, store.err)
+	_, err = manager.SaveMCP(ctx, settings.MCPSettings{Enabled: false})
+	assert.ErrorIs(t, err, store.err)
+	_, err = manager.SaveReaderBars(ctx, settings.ReaderBarsSettings{ShowOnOpen: false})
+	assert.ErrorIs(t, err, store.err)
 	_, found, err := manager.GetMainWindowState(ctx)
 	assert.ErrorIs(t, err, store.err)
 	assert.False(t, found)

@@ -37,9 +37,10 @@ func TestMainWindowStateRoundTrips(t *testing.T) {
 func TestMainWindowStateRejectsEmptyBounds(t *testing.T) {
 	manager, store := newTestManager()
 
-	err := manager.SaveMainWindowState(t.Context(), settings.WindowState{Bounds: settings.WindowBounds{Width: 0, Height: 700}})
-
-	assert.ErrorIs(t, err, settings.ErrInvalidWindowSize)
+	for _, bounds := range []settings.WindowBounds{{Width: 0, Height: 700}, {Width: 1100, Height: 0}} {
+		err := manager.SaveMainWindowState(t.Context(), settings.WindowState{Bounds: bounds})
+		assert.ErrorIs(t, err, settings.ErrInvalidWindowSize)
+	}
 	assert.NotContains(t, store.values, settings.MainWindowSettingKey)
 }
 
@@ -101,6 +102,21 @@ func TestPlaceWindow(t *testing.T) {
 			want:    settings.WindowBounds{X: 1512, Y: 100, Width: 1200, Height: 800},
 		},
 		{
+			name:   "compares overlaps by area",
+			bounds: settings.WindowBounds{X: 0, Y: 0, Width: 700, Height: 400},
+			screens: []settings.Screen{
+				{WorkArea: settings.WindowBounds{X: 0, Y: 300, Width: 400, Height: 500}},
+				{WorkArea: settings.WindowBounds{X: 400, Y: 100, Width: 300, Height: 300}},
+			},
+			want: settings.WindowBounds{X: 400, Y: 100, Width: 300, Height: 300},
+		},
+		{
+			name:    "uses the first listed screen when overlaps tie",
+			bounds:  settings.WindowBounds{X: 1212, Y: 100, Width: 600, Height: 800},
+			screens: []settings.Screen{primary, {WorkArea: settings.WindowBounds{X: 1512, Y: 25, Width: 1512, Height: 920}}},
+			want:    settings.WindowBounds{X: 912, Y: 100, Width: 600, Height: 800},
+		},
+		{
 			name:    "centres on the primary screen wherever it is listed",
 			bounds:  settings.WindowBounds{X: 5000, Y: 0, Width: 1100, Height: 720},
 			screens: []settings.Screen{external, primary},
@@ -110,6 +126,12 @@ func TestPlaceWindow(t *testing.T) {
 			name:    "centres on another screen without a primary one",
 			bounds:  settings.WindowBounds{X: 5000, Y: 0, Width: 1100, Height: 720},
 			screens: []settings.Screen{{WorkArea: settings.WindowBounds{}}, external},
+			want:    settings.WindowBounds{X: 2242, Y: 47, Width: 1100, Height: 720},
+		},
+		{
+			name:    "skips a screen without height when falling back",
+			bounds:  settings.WindowBounds{X: 5000, Y: 0, Width: 1100, Height: 720},
+			screens: []settings.Screen{{WorkArea: settings.WindowBounds{Width: 1512}}, external},
 			want:    settings.WindowBounds{X: 2242, Y: 47, Width: 1100, Height: 720},
 		},
 		{

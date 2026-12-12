@@ -272,6 +272,72 @@ func TestSaveBookSegmentsRejectsInvalidSegments(t *testing.T) {
 	assert.Equal(t, "page:1", results[0].Location)
 }
 
+func TestSaveBookSegmentsAcceptsSegmentsAtTheirLimits(t *testing.T) {
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, time.Now())
+	require.NoError(t, err)
+
+	_, err = store.SaveBookSegments(t.Context(), book.ID, []library.BookSegment{{
+		Ordinal:     1,
+		Kind:        library.SegmentKindPage,
+		Location:    strings.Repeat("l", library.MaxSegmentLocationBytes),
+		HeadingPath: strings.Repeat("h", library.MaxSegmentHeadingBytes),
+		Text:        strings.Repeat("t", library.MaxSegmentTextBytes),
+	}}, 1, time.Now())
+	require.NoError(t, err)
+}
+
+func TestNormalizeBookSearchQueryAcceptsQueriesAtTheirLimits(t *testing.T) {
+	_, _, err := library.NormalizeBookSearchQuery(strings.Repeat("a", library.MaxBookSearchRunes))
+	require.NoError(t, err)
+	_, terms, err := library.NormalizeBookSearchQuery(strings.Repeat("go ", library.MaxBookSearchTerms))
+	require.NoError(t, err)
+	assert.Len(t, terms, library.MaxBookSearchTerms)
+	assert.Equal(t, "AZ", library.FoldCase("az"), "the ends of the ASCII lowercase range fold too")
+}
+
+func TestSearchExcerptStartsAtTheEarliestTermWithoutAPhraseMatch(t *testing.T) {
+	store, err := openStore(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	now := time.Now()
+	_, err = store.Import(t.Context(), "book", "/tmp/Guide.pdf", "hash", library.BookFormatPDF, 1, now)
+	require.NoError(t, err)
+	filler := strings.Repeat("filler ", 50)
+	text := filler + "beta " + filler + "alpha " + filler
+	_, err = store.SaveBookSegments(t.Context(), "book", []library.BookSegment{pageSegment(1, text)}, 1, now)
+	require.NoError(t, err)
+
+	results, err := store.SearchBookSegments(t.Context(), "book", "alpha beta", 20)
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	assert.Equal(t, library.SearchExcerpt(strings.TrimSpace(text), strings.Index(text, "beta")), results[0].Excerpt)
+}
+
+func TestSearchLibraryListsTiedSegmentsInReadingOrder(t *testing.T) {
+	store, err := openStore(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	now := time.Now()
+	_, err = store.Import(t.Context(), "book", "/tmp/Guide.pdf", "hash", library.BookFormatPDF, 3, now)
+	require.NoError(t, err)
+	_, err = store.SaveBookSegments(t.Context(), "book", []library.BookSegment{
+		pageSegment(1, "go api"), pageSegment(2, "go api"), pageSegment(3, "go api"),
+	}, 3, now)
+	require.NoError(t, err)
+
+	hits, err := store.SearchLibrarySegments(t.Context(), "go api", 3, 10)
+	require.NoError(t, err)
+	require.Len(t, hits, 1)
+	ordinals := make([]int, 0, len(hits[0].Segments))
+	for _, segment := range hits[0].Segments {
+		ordinals = append(ordinals, segment.Ordinal)
+	}
+	assert.Equal(t, []int{1, 2, 3}, ordinals)
+}
+
 func TestFirstMissingOrdinalFindsTheEarliestGap(t *testing.T) {
 	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
 	require.NoError(t, err)
@@ -398,31 +464,37 @@ func TestSearchLibraryKeepsTheBestRankedSegmentsPastTheRowCeiling(t *testing.T) 
 
 	// More long, weakly matching pages than the ceiling, imported before the one strong match.
 	pages := library.LibraryMatchRowCeiling + 10
-	_, err = store.Import(ctx, "weak", "/tmp/Weak.pdf", "hash-weak", "pdf", 1, now)
+	_, err = store.Import(ctx, "a-weak", "/tmp/Weak.pdf", "hash-weak", "pdf", 1, now)
 	require.NoError(t, err)
 	for first := 1; first <= pages; first += 50 {
 		batch := make([]library.BookSegment, 0, 50)
 		for page := first; page < first+50 && page <= pages; page++ {
 			batch = append(batch, pageSegment(page, filler+"zettelkasten"+filler))
 		}
-		_, err = store.SaveBookSegments(ctx, "weak", batch, pages, now)
+		_, err = store.SaveBookSegments(ctx, "a-weak", batch, pages, now)
 		require.NoError(t, err)
 	}
-	_, err = store.Import(ctx, "strong", "/tmp/Strong.pdf", "hash-strong", "pdf", 1, now)
+	_, err = store.Import(ctx, "b-strong", "/tmp/Strong.pdf", "hash-strong", "pdf", 1, now)
 	require.NoError(t, err)
-	_, err = store.SaveBookSegments(ctx, "strong", []library.BookSegment{
-		pageSegment(1, "zettelkasten zettelkasten zettelkasten"),
+	_, err = store.SaveBookSegments(ctx, "b-strong", []library.BookSegment{
+		pageSegment(1, "zettelkasten zettelkasten zettelkasten it"),
 	}, 1, now)
 	require.NoError(t, err)
 
 	hits, err := store.SearchLibrarySegments(ctx, "zettelkasten", 3, 10)
 	require.NoError(t, err)
 	require.Len(t, hits, 2)
-	assert.Equal(t, "weak", hits[0].BookID)
+	assert.Equal(t, "a-weak", hits[0].BookID)
 	assert.Equal(t, library.LibraryMatchRowCeiling-1, hits[0].TotalMatches)
-	assert.Equal(t, "strong", hits[1].BookID)
+	assert.Equal(t, "b-strong", hits[1].BookID)
 	assert.Equal(t, 3, hits[1].TotalMatches)
-	assert.Equal(t, "zettelkasten zettelkasten zettelkasten", hits[1].Segments[0].Excerpt)
+	assert.Equal(t, "zettelkasten zettelkasten zettelkasten it", hits[1].Segments[0].Excerpt)
+
+	// A short term needs LIKE, so the rows past the ceiling must still be cut by rank, not by book ID.
+	hits, err = store.SearchLibrarySegments(ctx, "zettelkasten it", 3, 10)
+	require.NoError(t, err)
+	require.Len(t, hits, 2)
+	assert.Equal(t, "b-strong", hits[1].BookID)
 }
 
 func TestSearchBookSkipsOtherBooksInsideItsSegmentRange(t *testing.T) {
@@ -458,4 +530,10 @@ func TestSearchBookSkipsOtherBooksInsideItsSegmentRange(t *testing.T) {
 	pages, err = store.SearchBookSegments(ctx, "unindexed", "goroutines", 20)
 	require.NoError(t, err)
 	assert.Empty(t, pages)
+}
+
+func TestCompactSpacesTrimsASingleTrailingSpace(t *testing.T) {
+	assert.Equal(t, "go api", library.CompactSpaces("go api "))
+	assert.Equal(t, "go api", library.CompactSpaces("go api"))
+	assert.Empty(t, library.CompactSpaces(""))
 }
