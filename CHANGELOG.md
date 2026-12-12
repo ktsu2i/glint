@@ -1,5 +1,27 @@
 # Changelog
 
+## [v0.11.0](https://github.com/ktsu2i/glint/compare/v0.10.0...v0.11.0) - 2026-12-12
+
+### New Features
+- feat: group books into collections on the shelf by @ktsu2i in https://github.com/ktsu2i/glint/pull/179
+- feat: move status and format filters to a menu next to sort by @ktsu2i in https://github.com/ktsu2i/glint/pull/180
+- feat: add a Cmd+N shortcut for a new collection by @ktsu2i in https://github.com/ktsu2i/glint/pull/182
+- feat: let readers pick an accent color in settings by @ktsu2i in https://github.com/ktsu2i/glint/pull/187
+- feat: repaint the app icon in the chosen accent color by @ktsu2i in https://github.com/ktsu2i/glint/pull/189
+- feat: redesign the settings window around a sidebar by @ktsu2i in https://github.com/ktsu2i/glint/pull/190
+- feat: pick a color theme and an app icon separately by @ktsu2i in https://github.com/ktsu2i/glint/pull/191
+- feat: add white app icons in a second row by @ktsu2i in https://github.com/ktsu2i/glint/pull/193
+- feat: add a gallery of app icons by @ktsu2i in https://github.com/ktsu2i/glint/pull/194
+### Other Changes
+- feat: add several books at once by @ktsu2i in https://github.com/ktsu2i/glint/pull/176
+- docs: update the README demo GIF by @ktsu2i in https://github.com/ktsu2i/glint/pull/178
+- feat: let MCP clients list collections and filter books by @ktsu2i in https://github.com/ktsu2i/glint/pull/181
+- feat: shorten the empty collections hint by @ktsu2i in https://github.com/ktsu2i/glint/pull/183
+- perf: speed up library and in-book search by @ktsu2i in https://github.com/ktsu2i/glint/pull/185
+- test: cover boundaries and branches found by mutation testing by @ktsu2i in https://github.com/ktsu2i/glint/pull/186
+- feat: replace the app icon with the bookmark mark by @ktsu2i in https://github.com/ktsu2i/glint/pull/188
+- feat: rename the integrations tab to AI and drop the MCP access switch by @ktsu2i in https://github.com/ktsu2i/glint/pull/192
+
 ## [v0.10.0](https://github.com/ktsu2i/glint/compare/v0.9.0...v0.10.0) - 2026-12-11
 
 ### New Features
