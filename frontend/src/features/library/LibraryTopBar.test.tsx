@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "../../shared/i18n/i18n";
+import { noLibraryFilter } from "./libraryFilter";
 import { LibraryTopBar } from "./LibraryTopBar";
 
 const defaultProps = {
@@ -9,10 +10,13 @@ const defaultProps = {
   count: 1,
   opening: false,
   sortOrder: "recent" as const,
+  shelfBooks: [],
+  filter: noLibraryFilter,
   sidebarOpen: true,
   onToggleSidebar: vi.fn(),
   onImport: vi.fn(),
   onSortOrderChange: vi.fn(),
+  onFilterChange: vi.fn(),
 };
 
 function renderTopBar(props: Partial<Parameters<typeof LibraryTopBar>[0]> = {}) {
@@ -31,16 +35,24 @@ describe("LibraryTopBar", () => {
     expect(screen.getByRole("heading", { name: "All Books", level: 1 })).toBeTruthy();
     expect(screen.getByText("1 book")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sort books: Recently Opened" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filter books" })).toBeTruthy();
     unmount();
 
     renderTopBar({ count: 2 });
     expect(screen.getByText("2 books")).toBeTruthy();
   });
 
-  it("hides the count and the sort menu while searching", () => {
-    renderTopBar({ title: "Search the library", count: null, sortOrder: null });
+  it("names the filter next to the count", () => {
+    renderTopBar({ count: 3, filter: { status: "unread", format: "epub" } });
+    expect(screen.getByText("3 books · Unread · EPUB")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filter books: Unread · EPUB" })).toBeTruthy();
+  });
+
+  it("hides the count, the sort menu, and the filter menu while searching", () => {
+    renderTopBar({ title: "Search the library", count: null, sortOrder: null, filter: null });
     expect(screen.queryByText(/book/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Sort books/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Filter books/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Add Book" })).toBeTruthy();
   });
 

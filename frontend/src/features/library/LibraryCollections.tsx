@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../../shared/api/books";
 import type { Collection } from "./api";
 import { carriesBook, draggedBookId } from "./bookDrag";
-import { collectionFilter, countBooks, type LibraryFilter } from "./libraryFilter";
+import { collectionShelf, shelfBooks, type LibraryShelf } from "./libraryFilter";
 
 const MAX_COLLECTION_NAME_LENGTH = 100;
 
@@ -69,8 +69,8 @@ function CollectionNameField({
 type LibraryCollectionsProps = {
   books: BookSummary[];
   collections: Collection[];
-  filter: LibraryFilter;
-  onFilterChange: (filter: LibraryFilter) => void;
+  shelf: LibraryShelf;
+  onShelfChange: (shelf: LibraryShelf) => void;
   onCreate: (name: string) => Promise<boolean>;
   onRename: (id: number, name: string) => Promise<boolean>;
   onRemove: (id: number) => Promise<boolean>;
@@ -80,8 +80,8 @@ type LibraryCollectionsProps = {
 export function LibraryCollections({
   books,
   collections,
-  filter,
-  onFilterChange,
+  shelf,
+  onShelfChange,
   onCreate,
   onRename,
   onRemove,
@@ -122,13 +122,9 @@ export function LibraryCollections({
   }
 
   return (
-    <div
-      className="library-sidebar-group"
-      role="group"
-      aria-labelledby="library-filter-collections"
-    >
+    <div className="library-sidebar-group" role="group" aria-labelledby="library-shelf-collections">
       <div className="library-sidebar-heading">
-        <h2 id="library-filter-collections" className="library-sidebar-label">
+        <h2 id="library-shelf-collections" className="library-sidebar-label">
           {t("collections.heading")}
         </h2>
         <button
@@ -158,22 +154,22 @@ export function LibraryCollections({
             />
           );
         }
-        const value = collectionFilter(collection.id);
-        const count = countBooks(books, value, collections);
+        const value = collectionShelf(collection.id);
+        const count = shelfBooks(books, value, collections).length;
         return (
           <ContextMenu.Root key={collection.id}>
             <ContextMenu.Trigger
               render={
                 <button
                   type="button"
-                  aria-label={t("libraryFilter.itemLabel", { label: collection.name, count })}
+                  aria-label={t("library.itemLabel", { label: collection.name, count })}
                 />
               }
               className="library-sidebar-item"
-              data-filter="collection"
+              data-shelf="collection"
               data-drop-target={dropTargetId === collection.id ? "" : undefined}
-              aria-pressed={filter === value}
-              onClick={() => onFilterChange(value)}
+              aria-pressed={shelf === value}
+              onClick={() => onShelfChange(value)}
               onDragEnter={(event) => dragOver(event, collection.id)}
               onDragOver={(event) => dragOver(event, collection.id)}
               onDragLeave={dragLeave}

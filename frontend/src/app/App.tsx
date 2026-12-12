@@ -1,6 +1,10 @@
 import { lazy, Suspense, useCallback, useState } from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { LibraryFilter } from "../features/library/libraryFilter";
+import {
+  noLibraryFilter,
+  type LibraryFilter,
+  type LibraryShelf,
+} from "../features/library/libraryFilter";
 import { LibraryScreen } from "../features/library/LibraryScreen";
 import { useLibrarySortOrder } from "../features/library/librarySort";
 import { useBookIndexing, useCoverGeneration } from "../features/library/useBookPreparation";
@@ -32,8 +36,9 @@ function AppContent() {
   const library = useLibraryBooks();
   const collections = useLibraryCollections(library.setError);
   const sort = useLibrarySortOrder();
-  // Kept here so the filter and the sidebar survive a trip to the reader and back.
-  const filter = useState<LibraryFilter>("all");
+  // Kept here so the shelf, the filter, and the sidebar survive a trip to the reader and back.
+  const shelf = useState<LibraryShelf>("all");
+  const filter = useState<LibraryFilter>(noLibraryFilter);
   const sidebar = useState(true);
   const search = useLibrarySearch(view === "search");
   const position = useReadingPosition(book);
@@ -148,6 +153,7 @@ function AppContent() {
             search={search}
             actions={actions}
             sort={sort}
+            shelf={shelf}
             filter={filter}
             sidebar={sidebar}
             onOpenSearch={openSearch}

@@ -8,7 +8,7 @@ test("groups books in a collection by dragging, keeps it after a restart, and de
   await page.getByRole("button", { name: "Add Book", exact: true }).first().click();
   await expect(page.locator("article")).toHaveCount(2);
 
-  const filters = page.getByRole("navigation", { name: "Library filters" });
+  const filters = page.getByRole("navigation", { name: "Library and collections" });
   await filters.getByRole("button", { name: "New Collection", exact: true }).click();
   await page.getByRole("textbox", { name: "Collection name", exact: true }).fill("Work");
   await page.keyboard.press("Enter");

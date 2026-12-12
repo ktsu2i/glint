@@ -13,7 +13,7 @@ Search across every book in the library, from the library screen. Titles are mat
 
 ## How to get to it (user POV)
 
-On the library screen, click the search field at the top of the sidebar or press ⌘F. The search box replaces that field; choosing a sidebar filter closes the search.
+On the library screen, click the search field at the top of the sidebar or press ⌘F. The search box replaces that field; choosing a shelf in the sidebar closes the search.
 
 ## Driving it with go tool verify
 

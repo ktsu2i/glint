@@ -3,12 +3,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../../shared/api/books";
 import { PlaceholderCover } from "./Library";
-import {
-  countBooks,
-  libraryFormatFilters,
-  libraryStatusFilters,
-  type LibraryFilter,
-} from "./libraryFilter";
+import type { LibraryShelf } from "./libraryFilter";
 import { readingProgress } from "./librarySort";
 import { useProgressLabel } from "./useProgressLabel";
 
@@ -30,36 +25,33 @@ function mostRecentBook(books: readonly BookSummary[]): BookSummary | null {
 
 type LibrarySidebarProps = {
   books: BookSummary[];
-  filter: LibraryFilter;
+  shelf: LibraryShelf;
   search: ReactElement | null;
-  /** The reader's own collections, shown after the built-in filters. */
+  /** The reader's own collections, shown after the whole library. */
   collections?: ReactNode;
   busyBookId: string;
-  onFilterChange: (filter: LibraryFilter) => void;
+  onShelfChange: (shelf: LibraryShelf) => void;
   onSearch: () => void;
   onOpen: (book: BookSummary) => Promise<void>;
 };
 
 export function LibrarySidebar({
   books,
-  filter,
+  shelf,
   search,
   collections,
   busyBookId,
-  onFilterChange,
+  onShelfChange,
   onSearch,
   onOpen,
 }: LibrarySidebarProps) {
   const { t } = useTranslation();
   const progressLabel = useProgressLabel();
   const recent = mostRecentBook(books);
-  const groups = [
-    { id: "status", label: t("libraryFilter.status"), filters: libraryStatusFilters },
-    { id: "format", label: t("libraryFilter.format"), filters: libraryFormatFilters },
-  ];
+  const allLabel = t("libraryShelf.all");
 
   return (
-    <nav className="library-sidebar glass" aria-label={t("libraryFilter.navigation")}>
+    <nav className="library-sidebar glass" aria-label={t("libraryShelf.navigation")}>
       <div className="library-sidebar-search">
         {search ?? (
           <button
@@ -76,39 +68,25 @@ export function LibrarySidebar({
         )}
       </div>
 
-      {groups.map((group) => (
-        <div
-          key={group.id}
-          className="library-sidebar-group"
-          role="group"
-          aria-labelledby={`library-filter-${group.id}`}
+      <div className="library-sidebar-group" role="group" aria-labelledby="library-shelf-library">
+        <h2 id="library-shelf-library" className="library-sidebar-label">
+          {t("libraryShelf.library")}
+        </h2>
+        <button
+          type="button"
+          className="library-sidebar-item"
+          data-shelf="all"
+          aria-label={t("library.itemLabel", { label: allLabel, count: books.length })}
+          aria-pressed={shelf === "all"}
+          onClick={() => onShelfChange("all")}
         >
-          <h2 id={`library-filter-${group.id}`} className="library-sidebar-label">
-            {group.label}
-          </h2>
-          {group.filters.map((value) => {
-            const label = t(`libraryFilter.${value}`);
-            const count = countBooks(books, value);
-            return (
-              <button
-                key={value}
-                type="button"
-                className="library-sidebar-item"
-                data-filter={value}
-                aria-label={t("libraryFilter.itemLabel", { label, count })}
-                aria-pressed={filter === value}
-                onClick={() => onFilterChange(value)}
-              >
-                <span className="library-sidebar-dot" aria-hidden="true" />
-                <span className="library-sidebar-item-label">{label}</span>
-                <span className="library-sidebar-count" aria-hidden="true">
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ))}
+          <span className="library-sidebar-dot" aria-hidden="true" />
+          <span className="library-sidebar-item-label">{allLabel}</span>
+          <span className="library-sidebar-count" aria-hidden="true">
+            {books.length}
+          </span>
+        </button>
+      </div>
 
       {collections}
 

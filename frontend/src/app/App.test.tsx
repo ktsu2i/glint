@@ -484,22 +484,22 @@ describe("App", () => {
     expect(mocks.generateCoverThumbnail).not.toHaveBeenCalled();
   });
 
-  it("filters the shelf from the sidebar, and leaves the search for the shelf", async () => {
+  it("filters the shelf from the top bar, within a collection, and leaves the search for the shelf", async () => {
     const unopened = { ...summary, id: "book-2", title: "Fresh", lastOpenedAt: "" };
     mocks.listBooks.mockResolvedValue([summary, unopened]);
+    mocks.listCollections.mockResolvedValue([{ id: 7, name: "Work", bookIds: ["book-1"] }]);
     render(<App />);
 
-    const filters = await screen.findByRole("navigation", { name: "本棚の絞り込み" });
-    const all = await within(filters).findByRole("button", { name: "すべての本（2冊）" });
+    const places = await screen.findByRole("navigation", { name: "本棚とコレクション" });
+    const all = await within(places).findByRole("button", { name: "すべての本（2冊）" });
     expect(all.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.keyDown(window, { key: "f", metaKey: true });
-    expect(await screen.findByRole("searchbox", { name: "検索語" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "本棚を検索", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "本を絞り込む" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "未読（1冊）" }));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
-    fireEvent.click(within(filters).getByRole("button", { name: "未読（1冊）" }));
-    expect(screen.queryByRole("searchbox", { name: "検索語" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "未読", level: 1 })).toBeTruthy();
-    expect(screen.getByText("1冊")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "すべての本", level: 1 })).toBeTruthy();
+    expect(screen.getByText("1冊 · 未読")).toBeTruthy();
     const shelf = screen.getByRole("region", { name: "import済みの本" });
     expect(
       within(shelf)
@@ -507,8 +507,22 @@ describe("App", () => {
         .map((heading) => heading.textContent),
     ).toEqual(["Fresh"]);
 
-    fireEvent.click(within(filters).getByRole("button", { name: "読了（0冊）" }));
+    // The filter stays when the shelf changes, so it narrows the collection too.
+    fireEvent.click(await within(places).findByRole("button", { name: "Work（1冊）" }));
+    expect(screen.getByRole("heading", { name: "Work", level: 1 })).toBeTruthy();
+    expect(screen.getByText("0冊 · 未読")).toBeTruthy();
     expect(screen.getByText("この条件に合う本はありません。")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "f", metaKey: true });
+    expect(await screen.findByRole("searchbox", { name: "検索語" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "本棚を検索", level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /本を絞り込む/ })).toBeNull();
+
+    fireEvent.click(within(places).getByRole("button", { name: "すべての本（2冊）" }));
+    expect(screen.queryByRole("searchbox", { name: "検索語" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "本を絞り込む: 未読" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "絞り込みを解除" }));
+    await waitFor(() => expect(screen.getByText("2冊")).toBeTruthy());
   });
 
   it("shows a collection on the shelf, changes its books from the menu, and leaves it when deleted", async () => {
@@ -524,7 +538,7 @@ describe("App", () => {
     });
     render(<App />);
 
-    const filters = await screen.findByRole("navigation", { name: "本棚の絞り込み" });
+    const filters = await screen.findByRole("navigation", { name: "本棚とコレクション" });
     fireEvent.click(await within(filters).findByRole("button", { name: "Work（1冊）" }));
     expect(screen.getByRole("heading", { name: "Work", level: 1 })).toBeTruthy();
     const shelf = screen.getByRole("region", { name: "import済みの本" });
@@ -565,7 +579,7 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "すべての本", level: 1 })).toBeTruthy();
   });
 
-  it("keeps the filter when another collection is deleted", async () => {
+  it("keeps the shown collection when another collection is deleted", async () => {
     mocks.listBooks.mockResolvedValue([summary]);
     mocks.listCollections.mockResolvedValue([
       { id: 1, name: "Shown", bookIds: [] },
@@ -577,7 +591,7 @@ describe("App", () => {
     });
     render(<App />);
 
-    const filters = await screen.findByRole("navigation", { name: "本棚の絞り込み" });
+    const filters = await screen.findByRole("navigation", { name: "本棚とコレクション" });
     fireEvent.click(await within(filters).findByRole("button", { name: "Shown（0冊）" }));
     fireEvent.contextMenu(within(filters).getByRole("button", { name: "Gone（0冊）" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "コレクションを削除" }));
@@ -590,22 +604,22 @@ describe("App", () => {
     mocks.openBook.mockResolvedValue(openedBook);
     render(<App />);
 
-    await screen.findByRole("navigation", { name: "本棚の絞り込み" });
+    await screen.findByRole("navigation", { name: "本棚とコレクション" });
     fireEvent.click(screen.getByRole("button", { name: "サイドバーを隠す" }));
-    expect(screen.queryByRole("navigation", { name: "本棚の絞り込み" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "本棚とコレクション" })).toBeNull();
 
     fireEvent.click(await screen.findByRole("button", { name: "Guideを開く" }));
     fireEvent.click(await screen.findByRole("button", { name: "back-to-library" }));
     expect(await screen.findByRole("button", { name: "サイドバーを表示" })).toBeTruthy();
-    expect(screen.queryByRole("navigation", { name: "本棚の絞り込み" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "本棚とコレクション" })).toBeNull();
 
     fireEvent.keyDown(window, { key: "b", metaKey: true });
-    expect(screen.getByRole("navigation", { name: "本棚の絞り込み" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "本棚とコレクション" })).toBeTruthy();
     fireEvent.keyDown(window, { key: "b" });
     fireEvent.keyDown(window, { key: "s", metaKey: true });
-    expect(screen.getByRole("navigation", { name: "本棚の絞り込み" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "本棚とコレクション" })).toBeTruthy();
     fireEvent.keyDown(window, { key: "B", ctrlKey: true });
-    expect(screen.queryByRole("navigation", { name: "本棚の絞り込み" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "本棚とコレクション" })).toBeNull();
   });
 
   it("shows the sidebar to search, and leaves the search when it is hidden", async () => {
