@@ -93,7 +93,7 @@ export function IconGalleryWindow() {
                       disabled={gallery.busy}
                       onClick={() => void gallery.use(item)}
                     >
-                      <IconArt icon={item} size={96} />
+                      <IconArt icon={item} size={76} />
                       <span>{iconName(item, t)}</span>
                     </button>
                   ))}
