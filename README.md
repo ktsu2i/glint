@@ -11,7 +11,7 @@
   <br>
   <a href="#features">Features</a>
   ·
-  <a href="#installation">Installation</a>
+  <a href="#install">Install</a>
   ·
   <a href="https://github.com/ktsu2i/glint/releases/latest">Download</a>
 </p>
@@ -41,7 +41,7 @@ No account, no telemetry, no Electron.
 - **Read aloud** — Listen to the page as it turns by itself.
 - **MCP server** — Let AI agents read your library, read-only.
 
-## Installation
+## Install
 
 On macOS 13 or later:
 
