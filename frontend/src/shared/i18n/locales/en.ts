@@ -287,7 +287,7 @@ export const en = {
   "icons.group.neon": "Neon",
   "icons.group.glass": "Glass",
   "icons.group.clay": "Clay",
-  "icons.group.foil": "Foil",
+  "icons.group.metal": "Metal",
   "icons.group.gems": "Gems",
   "icons.group.materials": "Materials",
   "icons.group.light": "Light",

@@ -24,7 +24,7 @@ const groupNameKeys: Record<IconGroupId, TranslationKey> = {
   neon: "icons.group.neon",
   glass: "icons.group.glass",
   clay: "icons.group.clay",
-  foil: "icons.group.foil",
+  metal: "icons.group.metal",
   gems: "icons.group.gems",
   materials: "icons.group.materials",
   light: "icons.group.light",

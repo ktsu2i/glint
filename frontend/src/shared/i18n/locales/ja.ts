@@ -292,7 +292,7 @@ export const ja: Record<TranslationKey, string> = {
   "icons.group.neon": "ネオン",
   "icons.group.glass": "ガラス",
   "icons.group.clay": "クレイ",
-  "icons.group.foil": "フォイル",
+  "icons.group.metal": "メタル",
   "icons.group.gems": "ジェム",
   "icons.group.materials": "マテリアル",
   "icons.group.light": "ライト",

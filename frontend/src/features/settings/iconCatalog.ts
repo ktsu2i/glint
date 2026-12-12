@@ -8,7 +8,7 @@ export type IconGroupId =
   | "neon"
   | "glass"
   | "clay"
-  | "foil"
+  | "metal"
   | "gems"
   | "materials"
   | "light"
@@ -53,7 +53,7 @@ export const iconGroups: IconGroup[] = [
   { id: "neon", items: finishInEveryColor("neon") },
   { id: "glass", items: finishInEveryColor("glass") },
   { id: "clay", items: finishInEveryColor("clay") },
-  { id: "foil", items: ["gold-foil", "silver-foil", "copper-foil"] },
+  { id: "metal", items: ["gold-foil", "silver-foil", "copper-foil"] },
   { id: "gems", items: ["diamond", "emerald", "ruby"] },
   { id: "materials", items: ["marble", "walnut", "obsidian"] },
   { id: "light", items: ["holo", "aurora", "sunset"] },

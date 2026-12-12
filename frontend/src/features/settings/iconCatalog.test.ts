@@ -38,7 +38,7 @@ describe("icon catalog", () => {
       "neon",
       "glass",
       "clay",
-      "foil",
+      "metal",
       "gems",
       "materials",
       "light",
