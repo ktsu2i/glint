@@ -7,7 +7,7 @@ Coloring selected text. PDF highlights are located by on-page rectangles (`rects
 - create: selecting text shows the "Highlight the selection" toolbar; "Highlight in yellow / green / pink / purple" creates the highlight
 - activate: clicking an existing highlight shows the "Highlight" toolbar
 - change-color: "Change to <color>"
-- note: "Add note" / "Edit note" in the toolbar opens the "Note" textbox; "Save" or Command-Enter saves, "Cancel" or Escape discards; saving an empty note removes it. A saved note shows under the toolbar ("Note") and under the text in the list
+- note: "Add note" / "Edit note" in the toolbar opens the "Note" textbox, with no buttons. Every way of closing it saves the draft: Command-Enter, Escape, the note button, a click on the page, a scroll, a page turn, or leaving the book. Only "Remove highlight" drops it. Saving an empty note removes it. A saved note shows in the same "Note" textbox under the toolbar, not focused, and under the text in the list; a click on it starts writing there (the note button turns pressed and the ⌘↩ hint appears)
 - remove: "Remove highlight" in the toolbar, or "Remove the highlight on page N" in the list
 - list: "Open highlights" opens the list; "Go to the highlight on page N" jumps to it
 - persistence: highlights survive reopening the book and restarting the app
