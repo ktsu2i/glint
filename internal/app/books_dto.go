@@ -250,10 +250,8 @@ type Collection struct {
 	BookIDs []string `json:"bookIds"`
 }
 
+// toCollection keeps BookIDs as the store gives them, which is never nil for
+// a listed or created collection.
 func toCollection(collection library.Collection) Collection {
-	bookIDs := collection.BookIDs
-	if bookIDs == nil {
-		bookIDs = []string{}
-	}
-	return Collection{ID: collection.ID, Name: collection.Name, BookIDs: bookIDs}
+	return Collection{ID: collection.ID, Name: collection.Name, BookIDs: collection.BookIDs}
 }
