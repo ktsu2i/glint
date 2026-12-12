@@ -58,4 +58,4 @@ No account, no telemetry. Everything stays on your Mac. The only network request
 
 ## License
 
-[MIT](LICENSE). Licenses of bundled third-party software are in `Glint.app/Contents/Resources/ThirdPartyLicenses.txt`.
+Glint is licensed under the [MIT License](LICENSE).

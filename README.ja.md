@@ -58,4 +58,4 @@ brew install --cask ktsu2i/tap/glint
 
 ## ライセンス
 
-[MIT](LICENSE)。同梱しているサードパーティ製ソフトウェアのライセンスは `Glint.app/Contents/Resources/ThirdPartyLicenses.txt` にあります。
+Glint は [MIT License](LICENSE) で公開しています。
