@@ -75,7 +75,7 @@ export const en = {
   "collections.create": "New Collection",
   "collections.nameInput": "Collection name",
   "collections.renameInput": "New name for {name}",
-  "collections.empty": "Use + to make a collection, then drag books onto it.",
+  "collections.empty": "Create with +, then drag books in.",
   "collections.menu": "Actions for {name}",
   "collections.rename": "Rename",
   "collections.delete": "Delete Collection",
