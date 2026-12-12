@@ -37,7 +37,7 @@
 - **検索** — `⌘F` で本の中や本棚全体を検索できます。
 - **ハイライト** — 4 色のハイライトとメモ、ページのブックマーク。
 - **読み上げ** — ページを読み上げ、自動でめくります。
-- **MCP サーバー** — AI エージェントが本棚を読み取り専用で読めます。
+- **MCP サーバー内蔵** — AI エージェントが本棚を読み取り専用で読めます。**Glint > Settings… > AI** に、Claude Code、Claude Desktop、Codex 向けの設定がコピーできる形で表示されます。
 
 ## インストール
 
@@ -51,12 +51,6 @@ brew install --cask ktsu2i/tap/glint
 
 > [!NOTE]
 > Glint はまだ公証（notarization）を受けていないため、初回起動が macOS にブロックされます。**システム設定 > プライバシーとセキュリティ** で **このまま開く** を押すか、`xattr -dr com.apple.quarantine /Applications/Glint.app` を実行してください。
-
-## MCP サーバー
-
-AI エージェントに、コマンド `/Applications/Glint.app/Contents/MacOS/Glint`、引数 `mcp` の stdio [MCP](https://modelcontextprotocol.io) サーバーとして登録します。**Glint > Settings… > AI** に、Claude Code、Claude Desktop、Codex 向けの設定がコピーできる形で表示されます。
-
-サーバーは読むだけです。本とコレクション、今読んでいるページ、検索、ページや章、ハイライト、メモ、ブックマークを読めます。Glint を起動しておく必要はありませんが、本を追加したときやアップデートしたあとは、本文を索引するために一度 Glint を開いてください。
 
 ## プライバシー
 

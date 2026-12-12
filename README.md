@@ -37,7 +37,7 @@
 - **Search** — Search a book or your whole library with `⌘F`.
 - **Highlights** — Highlight in four colors, add notes, and bookmark pages.
 - **Read aloud** — Listen to the page as it turns by itself.
-- **MCP server** — Let AI agents read your library, read-only.
+- **Built-in MCP server** — Let AI agents read your library, read-only. **Glint > Settings… > AI** shows ready-to-copy settings for Claude Code, Claude Desktop, and Codex.
 
 ## Install
 
@@ -51,12 +51,6 @@ Or download the zip from [Releases](https://github.com/ktsu2i/glint/releases). G
 
 > [!NOTE]
 > Glint is not notarized yet, so macOS blocks the first launch. Click **Open Anyway** in **System Settings > Privacy & Security**, or run `xattr -dr com.apple.quarantine /Applications/Glint.app`.
-
-## MCP server
-
-Add Glint to your AI agent as a stdio [MCP](https://modelcontextprotocol.io) server with the command `/Applications/Glint.app/Contents/MacOS/Glint` and the argument `mcp`. **Glint > Settings… > AI** shows ready-to-copy settings for Claude Code, Claude Desktop, and Codex.
-
-The server only reads: books and collections, the page you are on, search, pages and chapters, and your highlights, notes, and bookmarks. Glint does not need to be running, but open it once after adding books or updating so the text is indexed.
 
 ## Privacy
 
