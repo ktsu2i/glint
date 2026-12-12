@@ -30,8 +30,6 @@
   <img src="assets/demo.gif" alt="Opening and reading a book in Glint" width="100%">
 </p>
 
-No account, no telemetry, no Electron.
-
 ## Features
 
 - **Library** — Add PDFs and EPUBs, group them into collections, and pick up where you left off.
@@ -62,7 +60,7 @@ The server only reads: books and collections, the page you are on, search, pages
 
 ## Privacy
 
-Everything stays on your Mac. The only network request is the update check, which sends nothing about your books. Text an AI agent reads through MCP goes to that agent's AI service.
+No account, no telemetry. Everything stays on your Mac. The only network request is the update check, which sends nothing about your books. Text an AI agent reads through MCP goes to that agent's AI service.
 
 ## License
 
