@@ -1,6 +1,7 @@
 package settings_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -76,6 +77,17 @@ func TestSavingAThemeOverABrokenThemePinsNoIcon(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.NotContains(t, store.values, settings.AppearanceIconSettingKey)
+}
+
+func TestSavingAThemeReportsAFailedThemeWrite(t *testing.T) {
+	manager, store := newTestManager()
+	failure := errors.New("theme write failed")
+	store.writeErrs = map[string]error{settings.AppearanceAccentSettingKey: failure}
+
+	_, err := manager.SaveAccent(t.Context(), settings.SaveAccentSettingsRequest{Accent: settings.AccentCobalt})
+
+	assert.ErrorIs(t, err, failure)
+	assert.NotContains(t, store.values, settings.AppearanceAccentSettingKey)
 }
 
 func TestIconRejectsUnsupportedIcon(t *testing.T) {
