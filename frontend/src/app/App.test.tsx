@@ -54,6 +54,7 @@ vi.mock("../features/reader/api", () => ({
 }));
 vi.mock("../shared/api/settings", () => ({
   getAppearanceSettings: mocks.getAppearanceSettings,
+  getAccentSettings: async () => ({ accent: "evergreen" }),
   getLanguageSettings: mocks.getLanguageSettings,
   getReadAloudSettings: async () => ({ voice: "", rate: 1 }),
   saveAppearanceSettings: mocks.saveAppearanceSettings,
@@ -67,6 +68,7 @@ vi.mock("../shared/api/events", () => ({
   onLibrarySettingsChanged: () => () => {},
   onReaderSettingsChanged: () => () => {},
   onReadAloudChanged: () => () => {},
+  onAccentChanged: () => () => {},
   onAppearanceChanged: (callback: (theme: string) => void) => {
     settingsEvents.appearance.push(callback);
     return () => {

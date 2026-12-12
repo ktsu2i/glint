@@ -131,6 +131,8 @@ export const en = {
   "settings.themeSystem": "System",
   "settings.themeNote":
     "Changes the brightness of the library and reader. PDF pages keep their own colors.",
+  "settings.accent": "Theme",
+  "settings.accentNote": "Changes the colors of the library, reader, and settings.",
   "settings.appIcon": "Icon",
   "settings.appIconNote": "Changes the icon shown in the Dock and Finder.",
   "settings.accentEvergreen": "Evergreen",

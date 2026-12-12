@@ -147,16 +147,20 @@ func (f *fakeIconRestorer) Restore(accent string) {
 	f.accents = append(f.accents, accent)
 }
 
-func TestRestoreAccentAppIconUsesTheSavedAccent(t *testing.T) {
+func TestRestoreAccentAppIconUsesTheSavedIcon(t *testing.T) {
 	h := newHarness(t)
 	restorer := &fakeIconRestorer{}
 
 	app.RestoreAccentAppIcon(t.Context(), h.settings, restorer)
-	_, err := h.settings.SaveAccent(t.Context(), settings.SaveAccentSettingsRequest{Accent: settings.AccentViolet})
+	// An install from before the icon had its own setting keeps it in the theme.
+	require.NoError(t, h.store.SaveSetting(t.Context(), "appearance.accent", "violet"))
+	app.RestoreAccentAppIcon(t.Context(), h.settings, restorer)
+
+	_, err := h.settings.SaveIcon(t.Context(), settings.SaveIconSettingsRequest{Icon: settings.AccentCoral})
 	require.NoError(t, err)
 	app.RestoreAccentAppIcon(t.Context(), h.settings, restorer)
 
-	assert.Equal(t, []string{"evergreen", "violet"}, restorer.accents)
+	assert.Equal(t, []string{"evergreen", "violet", "coral"}, restorer.accents)
 }
 
 func TestRestoreAccentAppIconSkipsAnUnreadableAccent(t *testing.T) {
@@ -187,16 +191,25 @@ func (f *fakeIconApplier) Apply(accent string) {
 	f.accents = append(f.accents, accent)
 }
 
-func TestSettingsServiceRepaintsTheAppIconWhenTheAccentIsSaved(t *testing.T) {
+func TestSettingsServiceRepaintsTheAppIconOnlyWhenTheIconIsSaved(t *testing.T) {
 	h := newHarness(t)
 	icon := &fakeIconApplier{}
 	service := app.NewSettingsService(h.settings, nil, icon)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
-	_, err := service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "ember"})
+	saved, err := service.GetIconSettings()
 	require.NoError(t, err)
-	_, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "teal"})
-	require.Error(t, err)
+	assert.Equal(t, "evergreen", saved.Icon)
+	_, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "violet"})
+	require.NoError(t, err)
+	saved, err = service.GetIconSettings()
+	require.NoError(t, err)
+	assert.Equal(t, "evergreen", saved.Icon)
+	saved, err = service.SaveIconSettings(app.SaveIconSettingsRequest{Icon: "coral"})
+	require.NoError(t, err)
+	assert.Equal(t, "coral", saved.Icon)
+	_, err = service.SaveIconSettings(app.SaveIconSettingsRequest{Icon: "teal"})
+	assert.EqualError(t, err, "Icon must be evergreen, violet, ember, cobalt, coral, or graphite.")
 
-	assert.Equal(t, []string{"ember"}, icon.accents)
+	assert.Equal(t, []string{"coral"}, icon.accents)
 }

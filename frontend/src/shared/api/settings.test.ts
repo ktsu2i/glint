@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const bindings = vi.hoisted(() => ({
   getAccentSettings: vi.fn(),
   saveAccentSettings: vi.fn(),
+  getIconSettings: vi.fn(),
+  saveIconSettings: vi.fn(),
   getAppearanceSettings: vi.fn(),
   saveAppearanceSettings: vi.fn(),
   getLanguageSettings: vi.fn(),
@@ -18,6 +20,8 @@ const bindings = vi.hoisted(() => ({
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
   GetAccentSettings: bindings.getAccentSettings,
   SaveAccentSettings: bindings.saveAccentSettings,
+  GetIconSettings: bindings.getIconSettings,
+  SaveIconSettings: bindings.saveIconSettings,
   GetAppearanceSettings: bindings.getAppearanceSettings,
   SaveAppearanceSettings: bindings.saveAppearanceSettings,
   GetLanguageSettings: bindings.getLanguageSettings,
@@ -33,11 +37,13 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
 import {
   getAccentSettings,
   getAppearanceSettings,
+  getIconSettings,
   getLanguageSettings,
   getPageLayoutSettings,
   getReaderBarsSettings,
   saveAccentSettings,
   saveAppearanceSettings,
+  saveIconSettings,
   saveLanguageSettings,
   savePageLayoutSettings,
   saveReaderBarsSettings,
@@ -66,6 +72,15 @@ describe("settings api", () => {
     await expect(getAccentSettings()).resolves.toEqual({ accent: "evergreen" });
     await expect(saveAccentSettings("ember")).resolves.toEqual({ accent: "ember" });
     expect(bindings.saveAccentSettings).toHaveBeenCalledWith({ accent: "ember" });
+  });
+
+  it("delegates the app icon through a typed icon contract", async () => {
+    bindings.getIconSettings.mockResolvedValue({ icon: "evergreen" });
+    bindings.saveIconSettings.mockResolvedValue({ icon: "coral" });
+
+    await expect(getIconSettings()).resolves.toEqual({ icon: "evergreen" });
+    await expect(saveIconSettings("coral")).resolves.toEqual({ icon: "coral" });
+    expect(bindings.saveIconSettings).toHaveBeenCalledWith({ icon: "coral" });
   });
 
   it("delegates language settings through a typed language contract", async () => {

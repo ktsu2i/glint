@@ -24,6 +24,14 @@ type SaveAccentSettingsRequest struct {
 	Accent string `json:"accent"`
 }
 
+type IconSettings struct {
+	Icon string `json:"icon"`
+}
+
+type SaveIconSettingsRequest struct {
+	Icon string `json:"icon"`
+}
+
 type LanguageSettings struct {
 	Language string `json:"language"`
 }
@@ -58,6 +66,7 @@ type ReadAloudSettings struct {
 
 const (
 	appearanceChangedEvent = "settings:appearance-changed"
+	accentChangedEvent     = "settings:accent-changed"
 	languageChangedEvent   = "settings:language-changed"
 	readerChangedEvent     = "settings:reader-changed"
 	readAloudChangedEvent  = "settings:read-aloud-changed"
@@ -153,16 +162,48 @@ func (s *SettingsService) SaveAccentSettings(request SaveAccentSettingsRequest) 
 	})
 	if errors.Is(err, settings.ErrInvalidAccent) {
 		return AccentSettings{}, s.text.error(s.ctx,
-			"Icon must be evergreen, violet, ember, cobalt, coral, or graphite.",
-			"アイコンは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
+			"Theme must be evergreen, violet, ember, cobalt, coral, or graphite.",
+			"テーマは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
 		)
 	}
 	if err != nil {
 		return AccentSettings{}, err
 	}
 	result := AccentSettings{Accent: string(saved.Accent)}
+	s.emit(accentChangedEvent, result)
+	return result, nil
+}
+
+func (s *SettingsService) GetIconSettings() (IconSettings, error) {
+	if !s.ready() {
+		return IconSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetIcon(s.ctx)
+	if err != nil {
+		return IconSettings{}, err
+	}
+	return IconSettings{Icon: string(saved.Icon)}, nil
+}
+
+func (s *SettingsService) SaveIconSettings(request SaveIconSettingsRequest) (IconSettings, error) {
+	if !s.ready() {
+		return IconSettings{}, errNotReady
+	}
+	saved, err := s.settings.SaveIcon(s.ctx, settings.SaveIconSettingsRequest{
+		Icon: settings.Accent(request.Icon),
+	})
+	if errors.Is(err, settings.ErrInvalidIcon) {
+		return IconSettings{}, s.text.error(s.ctx,
+			"Icon must be evergreen, violet, ember, cobalt, coral, or graphite.",
+			"アイコンは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
+		)
+	}
+	if err != nil {
+		return IconSettings{}, err
+	}
+	result := IconSettings{Icon: string(saved.Icon)}
 	if s.icon != nil {
-		s.icon.Apply(result.Accent)
+		s.icon.Apply(result.Icon)
 	}
 	return result, nil
 }

@@ -41,9 +41,10 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "ember", accent.Accent)
 	_, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "teal"})
-	assert.EqualError(t, err, "Icon must be evergreen, violet, ember, cobalt, coral, or graphite.")
+	assert.EqualError(t, err, "Theme must be evergreen, violet, ember, cobalt, coral, or graphite.")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
+		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
 	}, emitter.events)
 
 	language, err := service.SaveLanguageSettings(app.SaveLanguageSettingsRequest{Language: "ja"})
@@ -56,6 +57,7 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	assert.EqualError(t, err, "言語は en または ja を指定してください。")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
+		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
 		{name: "settings:language-changed", data: app.LanguageSettings{Language: "ja"}},
 	}, emitter.events)
 }
@@ -194,6 +196,11 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 		{"get accent", func() error { _, err := service.GetAccentSettings(); return err }},
 		{"save accent", func() error {
 			_, err := service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "violet"})
+			return err
+		}},
+		{"get icon", func() error { _, err := service.GetIconSettings(); return err }},
+		{"save icon", func() error {
+			_, err := service.SaveIconSettings(app.SaveIconSettingsRequest{Icon: "coral"})
 			return err
 		}},
 		{"get language", func() error { _, err := service.GetLanguageSettings(); return err }},

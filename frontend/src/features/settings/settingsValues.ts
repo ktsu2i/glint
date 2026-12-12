@@ -3,10 +3,12 @@ import {
   getPageLayoutSettings,
   getReaderBarsSettings,
   getAccentSettings,
+  getIconSettings,
   saveAppearanceSettings,
   savePageLayoutSettings,
   saveReaderBarsSettings,
   saveAccentSettings,
+  saveIconSettings,
   type AccentPreference,
   type ThemePreference,
 } from "../../shared/api/settings";
@@ -22,12 +24,20 @@ export async function saveTheme(theme: ThemePreference): Promise<ThemePreference
   return (await saveAppearanceSettings(theme)).theme;
 }
 
-export async function loadAppIcon(): Promise<AccentPreference> {
+export async function loadAccent(): Promise<AccentPreference> {
   return (await getAccentSettings()).accent;
 }
 
-export async function saveAppIcon(icon: AccentPreference): Promise<AccentPreference> {
-  return (await saveAccentSettings(icon)).accent;
+export async function saveAccent(accent: AccentPreference): Promise<AccentPreference> {
+  return (await saveAccentSettings(accent)).accent;
+}
+
+export async function loadIcon(): Promise<AccentPreference> {
+  return (await getIconSettings()).icon;
+}
+
+export async function saveIcon(icon: AccentPreference): Promise<AccentPreference> {
+  return (await saveIconSettings(icon)).icon;
 }
 
 export async function loadPageLayout(): Promise<PageLayout> {

@@ -1,6 +1,6 @@
 # Settings
 
-The settings window: a sidebar with four tabs, General, Appearance, Reading, and Integrations, each a list of grouped rows. The app stays on neutral grays with one fixed accent (evergreen, `--accent`), which marks switches that are on, selections, and reading progress. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
+The settings window: a sidebar with four tabs, General, Appearance, Reading, and Integrations, each a list of grouped rows. The app stays on near-neutral grays colored by one theme (`--accent`, evergreen by default), which faintly tints the main window background and marks switches that are on, selections, and reading progress. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
 
 ## Sub-features
 
@@ -11,8 +11,9 @@ The settings window: a sidebar with four tabs, General, Appearance, Reading, and
 - updates: under "Updates" in General. With Sparkle (`darwin && sparkle` builds), a "Check for updates automatically" switch (Sparkle's `automaticallyChecksForUpdates`) and "Check Now" (Sparkle's own window). Other builds show only "Glint <version>" and "This build doesn't update itself."
 - theme: "Light", "Dark", or "System" under "Mode" in Appearance; stored as `appearance.theme`. The library and reader chrome follow it, and EPUB text is recolored; PDF pages keep their own colors
 - system-theme: "System" follows the OS appearance (`prefers-color-scheme`) and switches live when it changes
-- app-icon: six icon buttons ("Evergreen", "Violet", "Ember", "Cobalt", "Coral", "Graphite") under "Icon" in Appearance; stored as `appearance.accent` (evergreen when unset). It changes only the app icon, never the colors of the app; `<html>` has no `data-accent`
-- app-icon-surface: in a macOS build, saving an app icon repaints the Dock tile and gives the .app bundle a custom Finder icon (`Icon\r` plus a FinderInfo xattr); Evergreen removes it, and launch puts it back when an update replaced the bundle. The server-mode build has no AppKit, so check it with a `task build DEV=true` bundle launched with a temporary `HOME`
+- color-theme: six unlabeled swatch buttons, named "Evergreen", "Violet", "Ember", "Cobalt", "Coral", and "Graphite" for assistive tech, in the "Theme" group in Appearance; stored as `appearance.accent` (evergreen when unset). It sets `<html data-accent>` in every window, which changes `--accent` and the faint background tint (`--ambient-*`). Saving emits `settings:accent-changed`, and the main window follows without a reload. The main window opens on the theme's light background (`MainWindowBackground`)
+- app-icon: six icon buttons with the same names in the "Icon" group in Appearance; stored as `appearance.icon`. Until an icon is saved it is the theme's (installs from before kept the icon in `appearance.accent`), and the first theme change saves that icon, so changing the theme never changes the icon. The icon never changes the colors of the app
+- app-icon-surface: in a macOS build, saving an icon repaints the Dock tile and gives the .app bundle a custom Finder icon (`Icon\r` plus a FinderInfo xattr); Evergreen removes it, and launch puts it back when an update replaced the bundle. The server-mode build has no AppKit, so check it with a `task build DEV=true` bundle launched with a temporary `HOME`
 - page-layout: the "Page layout" segmented control ("Single page" / "Spread") under "Opening a book" in Reading, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book; picking the value already selected saves nothing
 - reader-bars: the "Show toolbars" switch under "Opening a book"; stored as `reader.showBarsOnOpen` (shown when unset). Off opens PDFs and EPUBs with the top and bottom bars hidden; clicking the page or `Escape` still toggles them
 - epub-text: under "EPUB text" in Reading, the "Font" select, "Text size" stepper ("Smaller text" / "Larger text", 80–200% in steps of 10), and "Line spacing" and "Margins" segmented controls; stored as `reader.epubFont`, `reader.epubFontScale`, `reader.epubLineHeight`, `reader.epubMargin`, the same settings as the EPUB reader's view menu. Saving emits `settings:reader-changed`, and an open EPUB reloads them
@@ -45,9 +46,12 @@ go tool verify snapshot                  # "Glint dev" and "This build doesn't u
 go tool verify click tab "Appearance"
 go tool verify click button "Dark"
 go tool verify sql "select value from app_settings where key = 'appearance.theme'"    # dark
-go tool verify click button "Ember"
+go tool verify click-css "[aria-label='Theme'] [aria-label='Ember']"                  # every name is also an icon button
 go tool verify sql "select value from app_settings where key = 'appearance.accent'"   # ember
-go tool verify eval "({ accent: document.documentElement.dataset.accent ?? null, color: getComputedStyle(document.documentElement).getPropertyValue('--accent') })"   # null, #047857
+go tool verify eval "({ accent: document.documentElement.dataset.accent ?? null, color: getComputedStyle(document.documentElement).getPropertyValue('--accent') })"   # ember, #fdba74 (dark)
+go tool verify sql "select value from app_settings where key = 'appearance.icon'"     # evergreen, the icon before the theme changed
+go tool verify click-css "[aria-label='Icon'] [aria-label='Coral']"
+go tool verify sql "select value from app_settings where key = 'appearance.icon'"     # coral; appearance.accent stays ember
 
 # System follows the OS appearance, which the driver can emulate
 go tool verify click button "System"
@@ -74,8 +78,8 @@ go tool verify click button "Copy the Codex setting"
 # the main window follows after a reload (it is a separate window in the app)
 go tool verify open "/"
 go tool verify reload
-go tool verify eval "({ lang: document.documentElement.lang, theme: document.documentElement.dataset.theme, base: getComputedStyle(document.documentElement).getPropertyValue('--ambient-base') })"
-# base: #e9e9e7 in light, #111213 in dark
+go tool verify eval "({ lang: document.documentElement.lang, theme: document.documentElement.dataset.theme, accent: document.documentElement.dataset.accent, base: getComputedStyle(document.documentElement).getPropertyValue('--ambient-base') })"
+# base: #edeae6 in light, #121110 in dark for ember (evergreen: #e7ebe9, #0e1311)
 
 # persistence
 go tool verify restart-app

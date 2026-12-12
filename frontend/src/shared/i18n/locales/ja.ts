@@ -134,6 +134,8 @@ export const ja: Record<TranslationKey, string> = {
   "settings.themeSystem": "システム",
   "settings.themeNote":
     "本棚とリーダーの明るさを切り替えます。PDFのページは元の色のまま表示されます。",
+  "settings.accent": "テーマ",
+  "settings.accentNote": "本棚、リーダー、設定の色が変わります。",
   "settings.appIcon": "アイコン",
   "settings.appIconNote": "DockとFinderに表示されるアイコンが変わります。",
   "settings.accentEvergreen": "エバーグリーン",

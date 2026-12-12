@@ -7,32 +7,46 @@ import evergreen from "./appicons/evergreen.png";
 import graphite from "./appicons/graphite.png";
 import violet from "./appicons/violet.png";
 import { SettingsError, SettingsSection } from "./controls";
-import { loadAppIcon, saveAppIcon } from "./settingsValues";
+import { loadIcon, saveIcon } from "./settingsValues";
 import { useSavedSetting } from "./useSavedSetting";
 
 const themeOptions: ThemePreference[] = ["light", "dark", "system"];
-const appIcons: Array<{ id: AccentPreference; image: string }> = [
-  { id: "evergreen", image: evergreen },
-  { id: "violet", image: violet },
-  { id: "ember", image: ember },
-  { id: "cobalt", image: cobalt },
-  { id: "coral", image: coral },
-  { id: "graphite", image: graphite },
+const accentOptions: AccentPreference[] = [
+  "evergreen",
+  "violet",
+  "ember",
+  "cobalt",
+  "coral",
+  "graphite",
 ];
-
-type ThemeSetting = {
-  value: ThemePreference;
-  busy: boolean;
-  error: string;
-  change: (theme: ThemePreference) => Promise<void>;
+const iconImages: Record<AccentPreference, string> = {
+  evergreen,
+  violet,
+  ember,
+  cobalt,
+  coral,
+  graphite,
 };
 
-export function AppearancePanel({ theme }: { theme: ThemeSetting }) {
+type SavedChoice<T> = {
+  value: T;
+  busy: boolean;
+  error: string;
+  change: (value: T) => Promise<void>;
+};
+
+export function AppearancePanel({
+  theme,
+  accent,
+}: {
+  theme: SavedChoice<ThemePreference>;
+  accent: SavedChoice<AccentPreference>;
+}) {
   const { t } = useTranslation();
-  const appIcon = useSavedSetting<AccentPreference>({
+  const icon = useSavedSetting<AccentPreference>({
     initial: "evergreen",
-    load: loadAppIcon,
-    save: saveAppIcon,
+    load: loadIcon,
+    save: saveIcon,
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
@@ -42,7 +56,7 @@ export function AppearancePanel({ theme }: { theme: ThemeSetting }) {
     dark: t("settings.themeDark"),
     system: t("settings.themeSystem"),
   };
-  const iconLabels: Record<AccentPreference, string> = {
+  const accentLabels: Record<AccentPreference, string> = {
     evergreen: t("settings.accentEvergreen"),
     violet: t("settings.accentViolet"),
     ember: t("settings.accentEmber"),
@@ -75,24 +89,43 @@ export function AppearancePanel({ theme }: { theme: ThemeSetting }) {
       </SettingsSection>
       <SettingsError message={theme.error} />
 
-      <SettingsSection title={t("settings.appIcon")} note={t("settings.appIconNote")}>
-        <div className="settings-app-icons" role="group" aria-label={t("settings.appIcon")}>
-          {appIcons.map(({ id, image }) => (
+      <SettingsSection title={t("settings.accent")} note={t("settings.accentNote")}>
+        <div className="settings-accents" role="group" aria-label={t("settings.accent")}>
+          {accentOptions.map((option) => (
             <button
-              key={id}
+              key={option}
               type="button"
-              className="settings-app-icon"
-              aria-label={iconLabels[id]}
-              aria-pressed={appIcon.value === id}
-              disabled={appIcon.busy}
-              onClick={() => void appIcon.change(id)}
+              className={`settings-accent is-${option}`}
+              aria-label={accentLabels[option]}
+              aria-pressed={accent.value === option}
+              disabled={accent.busy}
+              onClick={() => void accent.change(option)}
             >
-              <img src={image} alt="" width={56} height={56} />
+              <span className="settings-accent-swatch" aria-hidden="true" />
             </button>
           ))}
         </div>
       </SettingsSection>
-      <SettingsError message={appIcon.error} />
+      <SettingsError message={accent.error} />
+
+      <SettingsSection title={t("settings.appIcon")} note={t("settings.appIconNote")}>
+        <div className="settings-app-icons" role="group" aria-label={t("settings.appIcon")}>
+          {accentOptions.map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="settings-app-icon"
+              aria-label={accentLabels[option]}
+              aria-pressed={icon.value === option}
+              disabled={icon.busy}
+              onClick={() => void icon.change(option)}
+            >
+              <img src={iconImages[option]} alt="" width={56} height={56} />
+            </button>
+          ))}
+        </div>
+      </SettingsSection>
+      <SettingsError message={icon.error} />
     </>
   );
 }

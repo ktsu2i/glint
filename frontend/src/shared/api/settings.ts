@@ -1,12 +1,14 @@
 import {
   GetAccentSettings,
   GetAppearanceSettings,
+  GetIconSettings,
   GetLanguageSettings,
   GetPageLayoutSettings,
   GetReadAloudSettings,
   GetReaderBarsSettings,
   SaveAccentSettings,
   SaveAppearanceSettings,
+  SaveIconSettings,
   SaveLanguageSettings,
   SavePageLayoutSettings,
   SaveReadAloudSettings,
@@ -20,11 +22,16 @@ type AppearanceSettings = {
   theme: ThemePreference;
 };
 
-/** The app icon, named after the color of its artwork. */
+/** The color theme, named after its accent. */
 export type AccentPreference = "evergreen" | "violet" | "ember" | "cobalt" | "coral" | "graphite";
 
 type AccentSettings = {
   accent: AccentPreference;
+};
+
+type IconSettings = {
+  /** The app icon, named after the accent of its artwork. */
+  icon: AccentPreference;
 };
 
 export type LanguagePreference = "en" | "ja";
@@ -47,6 +54,14 @@ export async function getAccentSettings(): Promise<AccentSettings> {
 
 export async function saveAccentSettings(accent: AccentPreference): Promise<AccentSettings> {
   return (await SaveAccentSettings({ accent })) as AccentSettings;
+}
+
+export async function getIconSettings(): Promise<IconSettings> {
+  return (await GetIconSettings()) as IconSettings;
+}
+
+export async function saveIconSettings(icon: AccentPreference): Promise<IconSettings> {
+  return (await SaveIconSettings({ icon })) as IconSettings;
 }
 
 export async function getLanguageSettings(): Promise<LanguageSettings> {
