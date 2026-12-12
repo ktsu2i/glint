@@ -46,8 +46,8 @@ export const iconGroups: IconGroup[] = [
   {
     id: "specials",
     items: [
-      "silver-foil",
       "gold-foil",
+      "silver-foil",
       "copper-foil",
       "diamond",
       "emerald",
@@ -82,8 +82,8 @@ const finishKeys: Record<string, TranslationKey> = {
 };
 
 const nameKeys: Partial<Record<string, TranslationKey>> = {
-  "silver-foil": "icons.name.silverFoil",
   "gold-foil": "icons.name.goldFoil",
+  "silver-foil": "icons.name.silverFoil",
   "copper-foil": "icons.name.copperFoil",
   diamond: "icons.name.diamond",
   emerald: "icons.name.emerald",
@@ -100,8 +100,8 @@ const nameKeys: Partial<Record<string, TranslationKey>> = {
 };
 
 const aboutKeys: Partial<Record<string, TranslationKey>> = {
-  "silver-foil": "icons.about.silverFoil",
   "gold-foil": "icons.about.goldFoil",
+  "silver-foil": "icons.about.silverFoil",
   "copper-foil": "icons.about.copperFoil",
   diamond: "icons.about.diamond",
   emerald: "icons.about.emerald",
