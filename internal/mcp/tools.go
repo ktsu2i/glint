@@ -38,14 +38,25 @@ type bookSummary struct {
 	IndexedPages int    `json:"indexed_pages" jsonschema:"pages whose text can be searched and read"`
 	LastOpenedAt string `json:"last_opened_at,omitempty"`
 	LastReadPage int    `json:"last_read_page,omitempty" jsonschema:"the page the user was last reading"`
+	Status       string `json:"status" jsonschema:"unread (never opened), reading, or finished (read to the last page)"`
+}
+
+type listBooksInput struct {
+	CollectionID int64  `json:"collection_id,omitempty" jsonschema:"list only the books in this collection, an ID from list_collections"`
+	Status       string `json:"status,omitempty" jsonschema:"list only books with this status: unread, reading, or finished"`
+	Format       string `json:"format,omitempty" jsonschema:"list only books of this format: pdf or epub"`
 }
 
 type listBooksOutput struct {
 	Books []bookSummary `json:"books"`
 }
 
-func listBooks(ctx context.Context, reader *books.Reader, _ struct{}) (listBooksOutput, error) {
-	shelf, err := reader.List(ctx)
+func listBooks(ctx context.Context, reader *books.Reader, input listBooksInput) (listBooksOutput, error) {
+	shelf, err := reader.List(ctx, books.ShelfFilter{
+		CollectionID: input.CollectionID,
+		Status:       books.ReadingStatus(input.Status),
+		Format:       input.Format,
+	})
 	if err != nil {
 		return listBooksOutput{}, err
 	}
@@ -58,11 +69,34 @@ func listBooks(ctx context.Context, reader *books.Reader, _ struct{}) (listBooks
 			PageCount:    book.PageCount,
 			IndexedPages: book.IndexedSegments,
 			LastOpenedAt: book.LastOpenedAt,
+			Status:       string(book.Status),
 		}
 		if book.LastOpenedAt != "" {
 			summary.LastReadPage = book.LastPage
 		}
 		output.Books[i] = summary
+	}
+	return output, nil
+}
+
+type collection struct {
+	ID      int64    `json:"id"`
+	Name    string   `json:"name"`
+	BookIDs []string `json:"book_ids" jsonschema:"the books in the collection, in the order the user added them"`
+}
+
+type collectionsOutput struct {
+	Collections []collection `json:"collections"`
+}
+
+func listCollections(ctx context.Context, reader *books.Reader, _ struct{}) (collectionsOutput, error) {
+	saved, err := reader.Collections(ctx)
+	if err != nil {
+		return collectionsOutput{}, err
+	}
+	output := collectionsOutput{Collections: make([]collection, len(saved))}
+	for i, entry := range saved {
+		output.Collections[i] = collection{ID: entry.ID, Name: entry.Name, BookIDs: entry.BookIDs}
 	}
 	return output, nil
 }

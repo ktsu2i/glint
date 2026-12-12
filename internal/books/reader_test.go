@@ -33,7 +33,7 @@ func TestReaderListsBooksWithIndexedSegments(t *testing.T) {
 	h.saveSegments(indexed.Book.ID, 3, pdfSegment(1, "one"), pdfSegment(2, "two"))
 	h.importBook(h.writePDF("Empty.pdf", "%PDF-1.7\nempty"))
 
-	shelf, err := h.reader().List(t.Context())
+	shelf, err := h.reader().List(t.Context(), books.ShelfFilter{})
 	require.NoError(t, err)
 	require.Len(t, shelf, 2)
 	counts := map[string]int{}
@@ -41,6 +41,69 @@ func TestReaderListsBooksWithIndexedSegments(t *testing.T) {
 		counts[book.Title] = book.IndexedSegments
 	}
 	assert.Equal(t, map[string]int{"Indexed": 2, "Empty": 0}, counts)
+}
+
+func TestReaderFiltersTheShelf(t *testing.T) {
+	h := newHarness(t)
+	ctx := t.Context()
+	// Service.Import opens the book, so add the unread one to the store directly.
+	unread, err := h.store.Import(ctx, "unread", "/books/Unread.pdf", "hash-unread", library.BookFormatPDF, 10, time.Now())
+	require.NoError(t, err)
+	reading := h.importBook(h.writePDF("Reading.pdf", "%PDF-1.7\nreading"))
+	finished := h.importBook(h.writePDF("Finished.pdf", "%PDF-1.7\nfinished"))
+	_, err = h.service.Open(ctx, reading.Book.ID)
+	require.NoError(t, err)
+	require.NoError(t, h.service.SaveReadingPosition(ctx, reading.Book.ID, 2, 5, ""))
+	_, err = h.service.Open(ctx, finished.Book.ID)
+	require.NoError(t, err)
+	require.NoError(t, h.service.SaveReadingPosition(ctx, finished.Book.ID, 5, 5, ""))
+	work, err := h.service.CreateCollection(ctx, "Work")
+	require.NoError(t, err)
+	require.NoError(t, h.service.AddBookToCollection(ctx, work.ID, unread.ID))
+	require.NoError(t, h.service.AddBookToCollection(ctx, work.ID, finished.Book.ID))
+	reader := h.reader()
+
+	titles := func(filter books.ShelfFilter) map[string]books.ReadingStatus {
+		t.Helper()
+		shelf, err := reader.List(ctx, filter)
+		require.NoError(t, err)
+		statuses := map[string]books.ReadingStatus{}
+		for _, book := range shelf {
+			statuses[book.Title] = book.Status
+		}
+		return statuses
+	}
+	assert.Equal(t, map[string]books.ReadingStatus{
+		"Unread": books.StatusUnread, "Reading": books.StatusReading, "Finished": books.StatusFinished,
+	}, titles(books.ShelfFilter{}))
+	assert.Equal(t, map[string]books.ReadingStatus{"Reading": books.StatusReading},
+		titles(books.ShelfFilter{Status: books.StatusReading}))
+	assert.Equal(t, map[string]books.ReadingStatus{"Unread": books.StatusUnread, "Finished": books.StatusFinished},
+		titles(books.ShelfFilter{CollectionID: work.ID}))
+	assert.Equal(t, map[string]books.ReadingStatus{"Finished": books.StatusFinished},
+		titles(books.ShelfFilter{CollectionID: work.ID, Status: books.StatusFinished, Format: library.BookFormatPDF}))
+	assert.Empty(t, titles(books.ShelfFilter{Format: library.BookFormatEPUB}))
+
+	collections, err := reader.Collections(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []library.Collection{
+		{ID: work.ID, Name: "Work", BookIDs: []string{unread.ID, finished.Book.ID}},
+	}, collections)
+
+	_, err = reader.List(ctx, books.ShelfFilter{CollectionID: work.ID + 1})
+	require.ErrorIs(t, err, library.ErrCollectionNotFound)
+	for _, filter := range []books.ShelfFilter{{Status: "done"}, {Format: "mobi"}, {CollectionID: -1}} {
+		_, err = reader.List(ctx, filter)
+		assert.ErrorIs(t, err, books.ErrInvalidShelfFilter, filter)
+	}
+}
+
+func TestStatusOf(t *testing.T) {
+	assert.Equal(t, books.StatusUnread, books.StatusOf(library.Book{LastPage: 3, PageCount: 3}))
+	assert.Equal(t, books.StatusReading, books.StatusOf(library.Book{LastOpenedAt: "now", LastPage: 1}),
+		"a book whose page count is not known yet")
+	assert.Equal(t, books.StatusReading, books.StatusOf(library.Book{LastOpenedAt: "now", LastPage: 2, PageCount: 3}))
+	assert.Equal(t, books.StatusFinished, books.StatusOf(library.Book{LastOpenedAt: "now", LastPage: 3, PageCount: 3}))
 }
 
 func TestReaderSearchesBookAndLibrary(t *testing.T) {

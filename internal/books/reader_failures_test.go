@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
 )
 
@@ -37,7 +38,7 @@ func TestReaderReportsDatabaseFailures(t *testing.T) {
 	assert.ErrorContains(t, err, "list book segments")
 
 	h.execSQL("DROP VIEW book_segments")
-	_, err = reader.List(ctx)
+	_, err = reader.List(ctx, books.ShelfFilter{})
 	assert.ErrorContains(t, err, "book_segments")
 	h.execSQL("ALTER TABLE book_segments_data RENAME TO book_segments")
 
@@ -56,8 +57,21 @@ func TestReaderReportsDatabaseFailures(t *testing.T) {
 	assert.ErrorContains(t, err, "get books")
 	_, err = reader.Notes(ctx, "", 10)
 	assert.ErrorContains(t, err, "get books")
-	_, err = reader.List(ctx)
+	_, err = reader.List(ctx, books.ShelfFilter{})
 	assert.ErrorContains(t, err, "list books")
 	_, err = reader.LastOpened(ctx)
 	assert.ErrorContains(t, err, "list books")
+}
+
+func TestReaderReportsCollectionFailures(t *testing.T) {
+	h := newHarness(t)
+	work, err := h.service.CreateCollection(t.Context(), "Work")
+	require.NoError(t, err)
+	reader := h.reader()
+
+	h.execSQL("DROP TABLE collection_books")
+	_, err = reader.Collections(t.Context())
+	assert.ErrorContains(t, err, "list collection books")
+	_, err = reader.List(t.Context(), books.ShelfFilter{CollectionID: work.ID})
+	assert.ErrorContains(t, err, "list collection books")
 }

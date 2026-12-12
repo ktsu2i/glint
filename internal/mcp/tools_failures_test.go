@@ -30,6 +30,10 @@ func TestToolsReportUnreadableSegments(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Contains(t, f.call("list_books", nil, nil), "book_segments")
+
+	_, err = db.ExecContext(t.Context(), "DROP TABLE collection_books")
+	require.NoError(t, err)
+	assert.Contains(t, f.call("list_collections", nil, nil), "collection_books")
 	assert.Contains(t, f.call("get_current_page", map[string]any{"book_id": "book"}, nil), "book_segments")
 	assert.Contains(t, f.call("read_pages", map[string]any{"book_id": "book", "first_page": 1}, nil), "book_segments")
 }

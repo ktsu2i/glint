@@ -20,6 +20,7 @@ var errDisabled = errors.New("the user turned off AI agent access in Glint's set
 const instructions = `Glint is the user's local PDF and EPUB library. These tools read it; none of them change anything.
 
 - Start with list_books to find a book_id, or get_current_page for what the user is reading now.
+- The user groups books into collections. list_collections lists them; list_books takes a collection_id, a reading status, and a format to narrow the list.
 - A "page" is a PDF page. In an EPUB it is a section (one file of the book in reading order), so page numbers in an EPUB count sections.
 - Text is available once Glint has indexed the book. If pages are missing, ask the user to open the book in Glint.
 - To read a chapter, call get_table_of_contents and pass a heading path from it to read_chapter. Not every PDF has an outline; when the contents are empty, use search_text and read_pages instead.
@@ -37,8 +38,11 @@ func New(open Opener, version string) *mcpsdk.Server {
 		&mcpsdk.ServerOptions{Instructions: instructions},
 	)
 	addTool(server, open, "list_books", "List books",
-		"List the books in the user's Glint library with their IDs, formats, page counts, and how many pages are indexed.",
+		"List the books in the user's Glint library with their IDs, formats, page counts, reading status, and how many pages are indexed. Pass collection_id, status, or format to list only the matching books.",
 		listBooks)
+	addTool(server, open, "list_collections", "List collections",
+		"List the collections the user grouped their books into, with the IDs of the books in each. Pass a collection's ID to list_books for its books.",
+		listCollections)
 	addTool(server, open, "get_current_page", "Get current page",
 		"Get the page the user is reading and its text. Without book_id it uses the book the user opened most recently in Glint. Glint saves the page as the user turns pages.",
 		currentPage)
@@ -113,6 +117,10 @@ func toolError(err error) error {
 		return errors.New("the user has not opened a book in Glint yet: call list_books, or ask the user which book they mean")
 	case errors.Is(err, books.ErrChapterNotFound):
 		return errors.New("no heading has this path: call get_table_of_contents and pass one of its paths exactly")
+	case errors.Is(err, library.ErrCollectionNotFound):
+		return errors.New("no collection has this collection_id: call list_collections for the IDs")
+	case errors.Is(err, books.ErrInvalidShelfFilter):
+		return errors.New("status must be unread, reading, or finished, and format must be pdf or epub")
 	case errors.Is(err, library.ErrInvalidBookSearchQuery):
 		return errors.New("the query must have 1 to 200 characters and at most 12 words")
 	default:
