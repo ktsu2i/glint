@@ -71,7 +71,7 @@ describe("IconGalleryWindow", () => {
     expect(screen.getAllByRole("region")).toHaveLength(6);
     await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
     expect(icon("Violet").getAttribute("aria-pressed")).toBe("true");
-    expect(icon("Neon · Ember").getAttribute("title")).toBe("Neon · Ember");
+    expect(icon("Neon · Ember").hasAttribute("title")).toBe(false);
     expect(panel().getByRole("heading", { name: "Violet" })).toBeTruthy();
     expect(panel().getByText("Basic")).toBeTruthy();
     expect(panel().getByText("The ribbon in color on the theme's dark tile.")).toBeTruthy();

@@ -98,7 +98,6 @@ export function IconGalleryWindow() {
                       key={item}
                       type="button"
                       aria-label={iconName(item, t)}
-                      title={iconName(item, t)}
                       aria-pressed={gallery.selected === item}
                       aria-current={gallery.inUse === item ? "true" : undefined}
                       onClick={() => gallery.select(item)}
