@@ -47,7 +47,7 @@ macOS 13 以降で動きます。
 brew install --cask ktsu2i/tap/glint
 ```
 
-[Releases](https://github.com/ktsu2i/glint/releases) から zip をダウンロードすることもできます。アップデートは Glint が自動で行います。
+[Releases](https://github.com/ktsu2i/glint/releases) から zip をダウンロードすることもできます。
 
 > [!NOTE]
 > Glint はまだ公証（notarization）を受けていないため、初回起動が macOS にブロックされます。**システム設定 > プライバシーとセキュリティ** で **このまま開く** を押すか、`xattr -dr com.apple.quarantine /Applications/Glint.app` を実行してください。

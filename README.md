@@ -47,7 +47,7 @@ On macOS 13 or later:
 brew install --cask ktsu2i/tap/glint
 ```
 
-Or download the zip from [Releases](https://github.com/ktsu2i/glint/releases). Glint updates itself.
+Or download the zip from [Releases](https://github.com/ktsu2i/glint/releases).
 
 > [!NOTE]
 > Glint is not notarized yet, so macOS blocks the first launch. Click **Open Anyway** in **System Settings > Privacy & Security**, or run `xattr -dr com.apple.quarantine /Applications/Glint.app`.
