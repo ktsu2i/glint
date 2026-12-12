@@ -1,4 +1,4 @@
-import type { ThemePreference } from "../../shared/api/settings";
+import type { AccentPreference, ThemePreference } from "../../shared/api/settings";
 
 export const SYSTEM_DARK_THEME_QUERY = "(prefers-color-scheme: dark)";
 
@@ -24,4 +24,11 @@ export function syncDocumentTheme(
       mediaQuery.removeEventListener("change", apply);
     }
   };
+}
+
+export function syncDocumentAccent(
+  accent: AccentPreference,
+  root: HTMLElement = document.documentElement,
+): void {
+  root.dataset.accent = accent;
 }

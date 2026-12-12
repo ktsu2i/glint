@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({
+  getAccentSettings: vi.fn(),
+  saveAccentSettings: vi.fn(),
   getAppearanceSettings: vi.fn(),
   saveAppearanceSettings: vi.fn(),
   getLanguageSettings: vi.fn(),
@@ -26,6 +28,7 @@ vi.mock("./api", () => ({
   copyText: async () => {},
 }));
 vi.mock("../../shared/api/events", () => ({
+  onAccentChanged: () => () => {},
   onAppearanceChanged: (callback: (theme: string) => void) => {
     settingsEvents.appearance.push(callback);
     return () => {};
@@ -40,6 +43,8 @@ beforeEach(() => {
   settingsEvents.appearance = [];
   delete document.documentElement.dataset.theme;
   backend.getAppearanceSettings.mockResolvedValue({ theme: "dark" });
+  backend.getAccentSettings.mockResolvedValue({ accent: "evergreen" });
+  backend.saveAccentSettings.mockImplementation(async (accent: string) => ({ accent }));
   backend.saveAppearanceSettings.mockImplementation(async (theme: string) => ({ theme }));
   backend.getLanguageSettings.mockResolvedValue({ language: "ja" });
   backend.saveLanguageSettings.mockImplementation(async (language: string) => ({ language }));
@@ -94,6 +99,40 @@ describe("SettingsWindow", () => {
     expect(screen.getByRole("button", { name: /システム/ }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+  });
+
+  it("shows the six accent colors and saves the chosen one", async () => {
+    render(<SettingsWindowApp />);
+
+    const evergreen = await screen.findByRole("button", { name: "エバーグリーン" });
+    await waitFor(() => expect(evergreen.getAttribute("aria-pressed")).toBe("true"));
+    expect(
+      screen
+        .getByRole("group", { name: "アクセントカラー" })
+        .querySelectorAll(".settings-accent-option"),
+    ).toHaveLength(6);
+
+    const ember = screen.getByRole("button", { name: "エンバー" });
+    await waitFor(() => expect(ember).toHaveProperty("disabled", false));
+    fireEvent.click(ember);
+
+    await waitFor(() => expect(backend.saveAccentSettings).toHaveBeenCalledWith("ember"));
+    await waitFor(() => expect(ember.getAttribute("aria-pressed")).toBe("true"));
+    expect(document.documentElement.dataset.accent).toBe("ember");
+  });
+
+  it("explains a failed accent save", async () => {
+    backend.saveAccentSettings.mockRejectedValue(new Error("accent unavailable"));
+    render(<SettingsWindowApp />);
+
+    const coral = await screen.findByRole("button", { name: "コーラル" });
+    await waitFor(() => expect(coral).toHaveProperty("disabled", false));
+    fireEvent.click(coral);
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "accent unavailable");
+    expect(
+      screen.getByRole("button", { name: "エバーグリーン" }).getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("switches to the language tab and saves the interface language", async () => {

@@ -1,8 +1,10 @@
 import {
+  GetAccentSettings,
   GetAppearanceSettings,
   GetLanguageSettings,
   GetPageLayoutSettings,
   GetReaderBarsSettings,
+  SaveAccentSettings,
   SaveAppearanceSettings,
   SaveLanguageSettings,
   SavePageLayoutSettings,
@@ -14,6 +16,12 @@ export type ThemePreference = "light" | "dark" | "system";
 
 type AppearanceSettings = {
   theme: ThemePreference;
+};
+
+export type AccentPreference = "evergreen" | "violet" | "ember" | "cobalt" | "coral" | "graphite";
+
+type AccentSettings = {
+  accent: AccentPreference;
 };
 
 export type LanguagePreference = "en" | "ja";
@@ -28,6 +36,14 @@ export async function getAppearanceSettings(): Promise<AppearanceSettings> {
 
 export async function saveAppearanceSettings(theme: ThemePreference): Promise<AppearanceSettings> {
   return (await SaveAppearanceSettings({ theme })) as AppearanceSettings;
+}
+
+export async function getAccentSettings(): Promise<AccentSettings> {
+  return (await GetAccentSettings()) as AccentSettings;
+}
+
+export async function saveAccentSettings(accent: AccentPreference): Promise<AccentSettings> {
+  return (await SaveAccentSettings({ accent })) as AccentSettings;
 }
 
 export async function getLanguageSettings(): Promise<LanguageSettings> {

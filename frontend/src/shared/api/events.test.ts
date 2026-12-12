@@ -14,7 +14,7 @@ vi.mock("@wailsio/runtime", () => ({
   },
 }));
 
-import { onAppearanceChanged, onLanguageChanged } from "./events";
+import { onAccentChanged, onAppearanceChanged, onLanguageChanged } from "./events";
 
 beforeEach(() => {
   runtime.handlers.clear();
@@ -34,6 +34,18 @@ describe("settings events", () => {
     expect(callback).toHaveBeenCalledWith("dark");
     off();
     expect(runtime.off).toHaveBeenCalledOnce();
+  });
+
+  it("passes valid accent changes and ignores malformed ones", () => {
+    const callback = vi.fn();
+    onAccentChanged(callback);
+    const handler = runtime.handlers.get("settings:accent-changed")!;
+
+    handler({ data: { accent: "ember" } });
+    handler({ data: { accent: "teal" } });
+    handler({ data: undefined });
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith("ember");
   });
 
   it("passes valid language changes and ignores malformed ones", () => {

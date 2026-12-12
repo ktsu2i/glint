@@ -1,10 +1,11 @@
 # Settings
 
-The settings window: the display theme (Light, Dark, System), the interface language (English, Japanese), the default page layout of books (Single page, Spread), and whether the reader's toolbars show when a book opens (Show, Hide). All are app-wide and stored in `app_settings`.
+The settings window: the display theme (Light, Dark, System), the accent color (Evergreen, Violet, Ember, Cobalt, Coral, Graphite), the interface language (English, Japanese), the default page layout of books (Single page, Spread), and whether the reader's toolbars show when a book opens (Show, Hide). All are app-wide and stored in `app_settings`.
 
 ## Sub-features
 
 - theme: "Light", "Dark", or "System" under "Display theme"; stored as `appearance.theme`. The library and reader chrome follow it, and EPUB text is recolored; PDF pages keep their own colors
+- accent: "Evergreen", "Violet", "Ember", "Cobalt", "Coral", or "Graphite" under "Accent color" in the "Appearance" tab; stored as `appearance.accent` (evergreen when unset). It sets `data-accent` on `<html>`, which swaps `--accent`, `--signal-deep`, and the ambient background colors for light and dark. Buttons keep `--solid-background`; only selections, reading progress, sliders, and saved bookmarks take the accent
 - system-theme: "System" follows the OS appearance (`prefers-color-scheme`) and switches live when it changes
 - language: "English" or "Japanese" under "Interface language"; stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
 - page-layout: "Single page" or "Spread" under "Default page layout" in the "Reading" tab, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book, so they all follow it; picking the value already selected saves nothing
@@ -31,6 +32,11 @@ go tool verify snapshot                  # heading "Appearance", tabs, "Display 
 go tool verify click button "Dark"
 go tool verify sql "select value from app_settings where key = 'appearance.theme'"    # dark
 go tool verify eval "({ theme: document.documentElement.dataset.theme, scheme: getComputedStyle(document.documentElement).colorScheme })"
+
+# accent color
+go tool verify click button "Ember"
+go tool verify sql "select value from app_settings where key = 'appearance.accent'"   # ember
+go tool verify eval "({ accent: document.documentElement.dataset.accent, color: getComputedStyle(document.documentElement).getPropertyValue('--accent') })"   # ember, #c2410c
 
 # System follows the OS appearance, which the driver can emulate
 go tool verify click button "/^System/"
