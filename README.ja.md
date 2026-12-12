@@ -6,7 +6,7 @@
 <p align="center">
   <strong>AI エージェントと一緒に読める、macOS 向けのミニマルな電子書籍リーダー</strong>
   <br>
-  PDF と EPUB を手元の本棚に。ビルトイン MCP サーバーで、AI エージェントと話しながら読み進められます。
+  PDF と EPUB を手元の本棚に。ビルトイン MCP サーバー付き。
   <br>
   <br>
   <a href="#主な機能">主な機能</a>
