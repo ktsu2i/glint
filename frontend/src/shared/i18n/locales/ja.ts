@@ -77,7 +77,7 @@ export const ja: Record<TranslationKey, string> = {
   "collections.create": "新しいコレクション",
   "collections.nameInput": "コレクション名",
   "collections.renameInput": "{name}の新しい名前",
-  "collections.empty": "＋でコレクションを作り、本をドラッグして追加できます。",
+  "collections.empty": "＋で作成し、本をドラッグして追加",
   "collections.menu": "{name}の操作",
   "collections.rename": "名前を変更",
   "collections.delete": "コレクションを削除",

@@ -103,7 +103,7 @@ describe("LibraryCollections", () => {
 
   it("explains how to start when there are no collections", () => {
     render(<LibraryCollections {...props({ collections: [] })} />);
-    expect(screen.getByText("＋でコレクションを作り、本をドラッグして追加できます。")).toBeTruthy();
+    expect(screen.getByText("＋で作成し、本をドラッグして追加")).toBeTruthy();
   });
 
   it("creates a collection with a trimmed name, and cancels a blank or escaped one", () => {
