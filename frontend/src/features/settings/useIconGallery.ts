@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccentPreference, IconPreference, ThemePreference } from "../../shared/api/settings";
-import { onAccentChanged, onAppearanceChanged, onIconChanged } from "../../shared/api/events";
+import { accentStore, iconStore, themeStore } from "../../shared/api/settingStores";
 import { iconGroups, iconName, type IconGroupId } from "./iconCatalog";
-import { loadAccent, loadIcon, loadTheme, saveAccent, saveIcon, saveTheme } from "./settingsValues";
+import { saveAccent, saveIcon, saveTheme } from "./settingsValues";
 import { syncDocumentAccent, syncDocumentTheme } from "./theme";
 import { useSavedSetting } from "./useSavedSetting";
 
@@ -16,34 +16,25 @@ export type IconFilter = IconGroupId | "all";
 export function useIconGallery() {
   const { t } = useTranslation();
   const theme = useSavedSetting<ThemePreference>({
-    initial: "system",
-    load: loadTheme,
+    store: themeStore,
     save: saveTheme,
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
   const accent = useSavedSetting<AccentPreference>({
-    initial: "evergreen",
-    load: loadAccent,
+    store: accentStore,
     save: saveAccent,
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
   const icon = useSavedSetting<IconPreference>({
-    initial: "evergreen",
-    load: loadIcon,
+    store: iconStore,
     save: saveIcon,
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
-  const { setValue: setTheme } = theme;
-  const { setValue: setAccent } = accent;
-  const { setValue: setIcon } = icon;
   useLayoutEffect(() => syncDocumentTheme(theme.value), [theme.value]);
   useLayoutEffect(() => syncDocumentAccent(accent.value), [accent.value]);
-  useEffect(() => onAppearanceChanged(setTheme), [setTheme]);
-  useEffect(() => onAccentChanged(setAccent), [setAccent]);
-  useEffect(() => onIconChanged(setIcon), [setIcon]);
 
   const [filter, setFilter] = useState<IconFilter>("all");
   const [query, setQuery] = useState("");

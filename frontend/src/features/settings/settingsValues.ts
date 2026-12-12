@@ -1,9 +1,6 @@
 import {
-  getAppearanceSettings,
   getPageLayoutSettings,
   getReaderBarsSettings,
-  getAccentSettings,
-  getIconSettings,
   saveAppearanceSettings,
   savePageLayoutSettings,
   saveReaderBarsSettings,
@@ -14,45 +11,58 @@ import {
   type ThemePreference,
 } from "../../shared/api/settings";
 import type { PageLayout } from "../../shared/api/books";
+import { createSettingStore } from "../../shared/lib/settingStore";
+import {
+  getEpubTextSettings,
+  getLibrarySortOrder,
+  type EpubTextSettings,
+  type LibrarySortOrder,
+} from "./api";
 
-// Each setting as a single value, for useSavedSetting.
-
-export async function loadTheme(): Promise<ThemePreference> {
-  return (await getAppearanceSettings()).theme;
-}
+// Each setting as a single value, for useSavedSetting. The settings shared with other windows
+// have their stores in shared/api/settingStores.ts.
 
 export async function saveTheme(theme: ThemePreference): Promise<ThemePreference> {
   return (await saveAppearanceSettings(theme)).theme;
-}
-
-export async function loadAccent(): Promise<AccentPreference> {
-  return (await getAccentSettings()).accent;
 }
 
 export async function saveAccent(accent: AccentPreference): Promise<AccentPreference> {
   return (await saveAccentSettings(accent)).accent;
 }
 
-export async function loadIcon(): Promise<IconPreference> {
-  return (await getIconSettings()).icon;
-}
-
 export async function saveIcon(icon: IconPreference): Promise<IconPreference> {
   return (await saveIconSettings(icon)).icon;
 }
 
-export async function loadPageLayout(): Promise<PageLayout> {
-  return (await getPageLayoutSettings()).defaultLayout;
-}
+export const pageLayoutStore = createSettingStore<PageLayout>({
+  initial: "single",
+  load: async () => (await getPageLayoutSettings()).defaultLayout,
+});
 
 export async function savePageLayout(layout: PageLayout): Promise<PageLayout> {
   return (await savePageLayoutSettings(layout)).defaultLayout;
 }
 
-export async function loadShowBars(): Promise<boolean> {
-  return (await getReaderBarsSettings()).showOnOpen;
-}
+export const showBarsStore = createSettingStore({
+  initial: true,
+  load: async () => (await getReaderBarsSettings()).showOnOpen,
+});
 
 export async function saveShowBars(show: boolean): Promise<boolean> {
   return (await saveReaderBarsSettings(show)).showOnOpen;
 }
+
+export const epubTextStore = createSettingStore<EpubTextSettings>({
+  initial: {
+    epubFontScale: 100,
+    epubFont: "original",
+    epubLineHeight: "normal",
+    epubMargin: "normal",
+  },
+  load: getEpubTextSettings,
+});
+
+export const librarySortStore = createSettingStore<LibrarySortOrder>({
+  initial: "recent",
+  load: getLibrarySortOrder,
+});

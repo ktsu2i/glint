@@ -1,11 +1,10 @@
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccentPreference, IconPreference, ThemePreference } from "../../shared/api/settings";
-import { onIconChanged } from "../../shared/api/events";
+import { iconStore } from "../../shared/api/settingStores";
 import { openIconGallery } from "./api";
 import { SettingsError, SettingsSection } from "./controls";
 import { accentOptions, basicIcons, iconArt, iconName } from "./iconCatalog";
-import { loadIcon, saveIcon } from "./settingsValues";
+import { saveIcon } from "./settingsValues";
 import { useSavedSetting } from "./useSavedSetting";
 
 const themeOptions: ThemePreference[] = ["light", "dark", "system"];
@@ -25,14 +24,11 @@ export function AppearancePanel({
 }) {
   const { t } = useTranslation();
   const icon = useSavedSetting<IconPreference>({
-    initial: "evergreen",
-    load: loadIcon,
+    store: iconStore,
     save: saveIcon,
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
-  const { setValue: setIcon } = icon;
-  useEffect(() => onIconChanged(setIcon), [setIcon]);
   const fromGallery = !basicIcons.includes(icon.value);
 
   const themeLabels: Record<ThemePreference, string> = {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type { FloatingAnchor } from "../common/HighlightToolbars";
 import type { EpubTheme } from "./epubContent";
 
@@ -6,17 +6,17 @@ function currentTheme(): EpubTheme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
+function followTheme(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+}
+
 export function useDocumentTheme(): EpubTheme {
-  const [theme, setTheme] = useState<EpubTheme>(currentTheme);
-  useEffect(() => {
-    const observer = new MutationObserver(() => setTheme(currentTheme()));
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    return () => observer.disconnect();
-  }, []);
-  return theme;
+  return useSyncExternalStore(followTheme, currentTheme);
 }
 
 export function rangeAnchor(range: Range, reader: HTMLElement | null): FloatingAnchor | null {

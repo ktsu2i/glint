@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { isSpeechSupported, useSpeechVoices } from "../../../shared/lib/speech";
-import { onReadAloudChanged } from "../../../shared/api/events";
-import { getReadAloudSettings, type ReadAloudSettings } from "../../../shared/api/settings";
+import type { ReadAloudSettings } from "../../../shared/api/settings";
+import { readAloudStore } from "../../../shared/api/settingStores";
+import { useSettingStore } from "../../../shared/lib/settingStore";
 
 const defaultPreferences: ReadAloudSettings = { voice: "", rate: 1 };
 
@@ -61,25 +62,7 @@ export function createUtterance(
 
 /** The saved voice and speed, kept current when the settings change them. */
 export function useReadAloudPreferences(): ReadAloudSettings {
-  const [preferences, setPreferences] = useState(defaultPreferences);
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const loaded = await getReadAloudSettings();
-        if (active) setPreferences(loaded);
-      } catch (reason) {
-        console.warn("Loading the read aloud settings failed", reason);
-      }
-    };
-    void load();
-    const off = onReadAloudChanged(setPreferences);
-    return () => {
-      active = false;
-      off();
-    };
-  }, []);
-  return preferences;
+  return useSettingStore(readAloudStore).value;
 }
 
 export function useReadAloud() {

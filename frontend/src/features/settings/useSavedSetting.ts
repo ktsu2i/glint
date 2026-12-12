@@ -1,68 +1,44 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import { errorMessage } from "../../shared/i18n/error";
+import { useSettingStore, type SettingStore } from "../../shared/lib/settingStore";
 
 type SavedSettingOptions<T> = {
-  initial: T;
-  /** Loads the saved value; pass a stable function. */
-  load: () => Promise<T>;
-  /** Saves a value and returns what was saved; pass a stable function. */
+  store: SettingStore<T>;
+  /** Saves a value and returns what was saved. */
   save: (value: T) => Promise<T>;
   loadError: TranslationKey;
   saveError: TranslationKey;
 };
 
 /**
- * Loads one saved setting and saves changes optimistically, putting the old value back
+ * Shows one saved setting and saves changes optimistically, putting the old value back
  * when saving fails.
  */
-export function useSavedSetting<T>({
-  initial,
-  load,
-  save,
-  loadError,
-  saveError,
-}: SavedSettingOptions<T>) {
+export function useSavedSetting<T>({ store, save, loadError, saveError }: SavedSettingOptions<T>) {
   const { t } = useTranslation();
-  const [value, setValue] = useState<T>(initial);
-  const [loading, setLoading] = useState(true);
+  const { value, loading, loadFailure } = useSettingStore(store);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    const run = async () => {
-      try {
-        const loaded = await load();
-        if (active) setValue(loaded);
-      } catch (reason) {
-        if (active) setError(errorMessage(reason, t(loadError)));
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    void run();
-    return () => {
-      active = false;
-    };
-  }, [load, loadError, t]);
+  const [saveFailure, setSaveFailure] = useState("");
 
   async function change(next: T) {
     if (Object.is(next, value)) return;
     const previous = value;
-    setValue(next);
-    setError("");
+    store.set(next);
+    setSaveFailure("");
     setSaving(true);
     try {
-      setValue(await save(next));
+      store.set(await save(next));
     } catch (reason) {
-      setValue(previous);
-      setError(errorMessage(reason, t(saveError)));
+      store.set(previous);
+      setSaveFailure(errorMessage(reason, t(saveError)));
     } finally {
       setSaving(false);
     }
   }
 
-  return { value, setValue, loading, saving, busy: loading || saving, error, change };
+  const error =
+    saveFailure || (loadFailure === undefined ? "" : errorMessage(loadFailure, t(loadError)));
+  return { value, loading, saving, busy: loading || saving, error, change };
 }
