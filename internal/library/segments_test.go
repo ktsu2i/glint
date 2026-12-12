@@ -387,3 +387,75 @@ func TestSearchExcerptUsesRuneOffsets(t *testing.T) {
 func pageLocation(pageNumber int) string {
 	return "page:" + strconv.Itoa(pageNumber)
 }
+
+func TestSearchLibraryKeepsTheBestRankedSegmentsPastTheRowCeiling(t *testing.T) {
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	filler := strings.Repeat("padding words around it ", 20)
+
+	// More long, weakly matching pages than the ceiling, imported before the one strong match.
+	pages := library.LibraryMatchRowCeiling + 10
+	_, err = store.Import(ctx, "weak", "/tmp/Weak.pdf", "hash-weak", "pdf", 1, now)
+	require.NoError(t, err)
+	for first := 1; first <= pages; first += 50 {
+		batch := make([]library.BookSegment, 0, 50)
+		for page := first; page < first+50 && page <= pages; page++ {
+			batch = append(batch, pageSegment(page, filler+"zettelkasten"+filler))
+		}
+		_, err = store.SaveBookSegments(ctx, "weak", batch, pages, now)
+		require.NoError(t, err)
+	}
+	_, err = store.Import(ctx, "strong", "/tmp/Strong.pdf", "hash-strong", "pdf", 1, now)
+	require.NoError(t, err)
+	_, err = store.SaveBookSegments(ctx, "strong", []library.BookSegment{
+		pageSegment(1, "zettelkasten zettelkasten zettelkasten"),
+	}, 1, now)
+	require.NoError(t, err)
+
+	hits, err := store.SearchLibrarySegments(ctx, "zettelkasten", 3, 10)
+	require.NoError(t, err)
+	require.Len(t, hits, 2)
+	assert.Equal(t, "weak", hits[0].BookID)
+	assert.Equal(t, library.LibraryMatchRowCeiling-1, hits[0].TotalMatches)
+	assert.Equal(t, "strong", hits[1].BookID)
+	assert.Equal(t, 3, hits[1].TotalMatches)
+	assert.Equal(t, "zettelkasten zettelkasten zettelkasten", hits[1].Segments[0].Excerpt)
+}
+
+func TestSearchBookSkipsOtherBooksInsideItsSegmentRange(t *testing.T) {
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	for _, id := range []string{"reading", "other", "unindexed"} {
+		_, err = store.Import(ctx, id, "/tmp/"+id+".pdf", "hash-"+id, "pdf", 1, now)
+		require.NoError(t, err)
+	}
+
+	// Indexing that pauses and resumes interleaves the segment IDs of two books.
+	save := func(bookID string, page int, text string) {
+		t.Helper()
+		_, err := store.SaveBookSegments(ctx, bookID, []library.BookSegment{pageSegment(page, text)}, 3, now)
+		require.NoError(t, err)
+	}
+	save("reading", 1, "goroutines start here")
+	save("other", 1, "goroutines elsewhere")
+	save("other", 2, "more goroutines elsewhere")
+	save("reading", 3, "goroutines end here")
+
+	pages, err := store.SearchBookSegments(ctx, "reading", "goroutines", 20)
+	require.NoError(t, err)
+	ordinals := make([]int, len(pages))
+	for i, page := range pages {
+		ordinals[i] = page.Ordinal
+	}
+	assert.ElementsMatch(t, []int{1, 3}, ordinals)
+
+	pages, err = store.SearchBookSegments(ctx, "unindexed", "goroutines", 20)
+	require.NoError(t, err)
+	assert.Empty(t, pages)
+}
