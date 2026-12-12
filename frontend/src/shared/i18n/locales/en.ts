@@ -371,11 +371,6 @@ export const en = {
   "icons.groups": "Icon groups",
   "icons.all": "All",
   "icons.empty": "No icons match.",
-  "icons.selected": "Selected icon",
-  "icons.dock": "In the Dock",
-  "icons.sizes": "64, 32, and 16 px",
-  "icons.use": "Use This Icon",
-  "icons.inUse": "In Use",
 } as const;
 
 export type TranslationKey = keyof typeof en;

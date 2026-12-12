@@ -1,7 +1,7 @@
 import { createInstance } from "i18next";
 import { describe, expect, it } from "vite-plus/test";
 import { resources } from "../../shared/i18n/i18n";
-import { iconArt, iconGroupOf, iconGroups, iconName } from "./iconCatalog";
+import { iconArt, iconGroups, iconName } from "./iconCatalog";
 
 function translator(language: "en" | "ja") {
   const instance = createInstance();
@@ -48,7 +48,5 @@ describe("icon catalog", () => {
   it("falls back for a name it does not know", () => {
     expect(iconArt("teal")).toEqual({ src: "", padded: true });
     expect(iconName("teal", t)).toBe("Evergreen");
-    expect(iconGroupOf("teal")).toBe("basic");
-    expect(iconGroupOf("sumi")).toBe("atmosphere");
   });
 });

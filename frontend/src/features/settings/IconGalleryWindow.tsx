@@ -4,7 +4,7 @@ import type { IconPreference } from "../../shared/api/settings";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { SettingsError } from "./controls";
-import { iconArt, iconGroupOf, iconGroups, iconName, type IconGroupId } from "./iconCatalog";
+import { iconArt, iconGroups, iconName, type IconGroupId } from "./iconCatalog";
 import { useIconGallery, type IconFilter } from "./useIconGallery";
 import "./settings.css";
 
@@ -45,7 +45,6 @@ export function IconGalleryWindow() {
       count: group.items.length,
     })),
   ];
-  const inUse = gallery.selected === gallery.inUse;
 
   return (
     <main className="settings-window icon-gallery">
@@ -78,6 +77,7 @@ export function IconGalleryWindow() {
           ))}
         </nav>
         <div className="icon-gallery-grid">
+          <SettingsError message={gallery.error} />
           {gallery.groups.length === 0 ? (
             <p className="icon-gallery-empty">{t("icons.empty")}</p>
           ) : (
@@ -89,10 +89,11 @@ export function IconGalleryWindow() {
                     <button
                       key={item}
                       type="button"
-                      aria-pressed={gallery.selected === item}
-                      onClick={() => gallery.select(item)}
+                      aria-pressed={gallery.inUse === item}
+                      disabled={gallery.busy}
+                      onClick={() => void gallery.use(item)}
                     >
-                      <IconArt icon={item} size={64} />
+                      <IconArt icon={item} size={96} />
                       <span>{iconName(item, t)}</span>
                     </button>
                   ))}
@@ -101,40 +102,6 @@ export function IconGalleryWindow() {
             ))
           )}
         </div>
-        <aside className="icon-gallery-detail" aria-label={t("icons.selected")}>
-          <IconArt icon={gallery.selected} size={128} />
-          <div className="icon-gallery-title">
-            <h2>{iconName(gallery.selected, t)}</h2>
-            <span>{t(groupNameKeys[iconGroupOf(gallery.selected)])}</span>
-          </div>
-          <figure className="icon-gallery-dock">
-            <div aria-hidden="true">
-              <span />
-              <span />
-              <IconArt icon={gallery.selected} size={40} />
-              <span />
-              <span />
-            </div>
-            <figcaption>{t("icons.dock")}</figcaption>
-          </figure>
-          <figure className="icon-gallery-sizes">
-            <div>
-              <IconArt icon={gallery.selected} size={64} />
-              <IconArt icon={gallery.selected} size={32} />
-              <IconArt icon={gallery.selected} size={16} />
-            </div>
-            <figcaption>{t("icons.sizes")}</figcaption>
-          </figure>
-          <SettingsError message={gallery.error} />
-          <button
-            type="button"
-            className="icon-gallery-use"
-            disabled={inUse || gallery.busy}
-            onClick={() => void gallery.use(gallery.selected)}
-          >
-            {inUse ? t("icons.inUse") : t("icons.use")}
-          </button>
-        </aside>
       </div>
     </main>
   );

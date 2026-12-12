@@ -226,11 +226,6 @@ export function iconArt(icon: string): IconArt {
   return { src: galleryImages[`./appicons/gallery/${icon}.svg`] ?? "", padded: true };
 }
 
-/** The group an icon belongs to; an unknown name counts as basic. */
-export function iconGroupOf(icon: string): IconGroupId {
-  return iconGroups.find((group) => group.items.some((item) => item === icon))?.id ?? "basic";
-}
-
 function accentOf(value: string): AccentPreference {
   return accentOptions.find((accent) => accent === value) ?? "evergreen";
 }

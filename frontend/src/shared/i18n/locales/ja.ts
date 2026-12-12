@@ -376,9 +376,4 @@ export const ja: Record<TranslationKey, string> = {
   "icons.groups": "アイコンの種類",
   "icons.all": "すべて",
   "icons.empty": "一致するアイコンはありません。",
-  "icons.selected": "選択中のアイコン",
-  "icons.dock": "Dock での見え方",
-  "icons.sizes": "64・32・16 px",
-  "icons.use": "このアイコンを使う",
-  "icons.inUse": "使用中",
 };

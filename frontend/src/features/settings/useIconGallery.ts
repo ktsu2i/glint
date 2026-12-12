@@ -10,8 +10,8 @@ import { useSavedSetting } from "./useSavedSetting";
 export type IconFilter = IconGroupId | "all";
 
 /**
- * The state of the icon gallery: the icon in use, the one being looked at, and which
- * icons show. The window follows the mode and color theme saved in other windows.
+ * The state of the icon gallery: the icon in use, which changes as soon as one is
+ * clicked, and which icons show. The window follows the mode and color theme saved in other windows.
  */
 export function useIconGallery() {
   const { t } = useTranslation();
@@ -47,7 +47,6 @@ export function useIconGallery() {
 
   const [filter, setFilter] = useState<IconFilter>("all");
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<IconPreference | null>(null);
 
   const groups = useMemo(() => {
     const words = query.trim().toLocaleLowerCase();
@@ -69,9 +68,6 @@ export function useIconGallery() {
     setFilter,
     query,
     setQuery,
-    /** The icon on show: the one picked in the grid, or the one in use. */
-    selected: picked ?? icon.value,
-    select: setPicked,
     inUse: icon.value,
     busy: icon.busy,
     error: icon.error,

@@ -46,70 +46,57 @@ beforeEach(() => {
   backend.getAppearanceSettings.mockResolvedValue({ theme: "dark" });
   backend.getAccentSettings.mockResolvedValue({ accent: "violet" });
   backend.getIconSettings.mockResolvedValue({ icon: "violet" });
-  backend.saveIconSettings.mockImplementation(async (icon: string) => ({ icon }));
+  backend.saveIconSettings.mockImplementation(async (saved: string) => ({ icon: saved }));
   backend.getLanguageSettings.mockResolvedValue({ language: "en" });
 });
-
-function detail() {
-  return within(screen.getByRole("complementary", { name: "Selected icon" }));
-}
 
 function groups() {
   return within(screen.getByRole("navigation", { name: "Icon groups" }));
 }
 
+function icon(name: string) {
+  return screen.getByRole("button", { name });
+}
+
 describe("IconGalleryWindow", () => {
-  it("shows every icon by group, starting on the one in use", async () => {
+  it("shows every icon by group, marking the one in use", async () => {
     render(<IconGalleryWindowApp />);
 
     expect(await screen.findByRole("heading", { name: "App Icons", level: 1 })).toBeTruthy();
     expect(screen.getByText("101 icons")).toBeTruthy();
     expect(screen.getAllByRole("region")).toHaveLength(10);
-    await waitFor(() => expect(detail().getByRole("heading", { name: "Violet" })).toBeTruthy());
-    expect(detail().getByText("Basic")).toBeTruthy();
-    expect(detail().getByRole("button", { name: "In Use" })).toHaveProperty("disabled", true);
-    expect(
-      within(screen.getByRole("region", { name: "Basic" }))
-        .getByRole("button", { name: "Violet" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
+    expect(icon("Gold foil").getAttribute("aria-pressed")).toBe("false");
     await waitFor(() => expect(document.documentElement.dataset.accent).toBe("violet"));
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("previews a picked icon and uses it", async () => {
+  it("uses an icon as soon as it is clicked", async () => {
     render(<IconGalleryWindowApp />);
-    await waitFor(() => expect(detail().getByRole("heading", { name: "Violet" })).toBeTruthy());
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
 
-    fireEvent.click(screen.getByRole("button", { name: "Gold foil" }));
-    expect(detail().getByRole("heading", { name: "Gold foil" })).toBeTruthy();
-    expect(detail().getByText("Specials")).toBeTruthy();
-    fireEvent.click(detail().getByRole("button", { name: "Use This Icon" }));
+    fireEvent.click(icon("Gold foil"));
 
     await waitFor(() => expect(backend.saveIconSettings).toHaveBeenCalledWith("gold-foil"));
-    await waitFor(() =>
-      expect(detail().getByRole("button", { name: "In Use" })).toHaveProperty("disabled", true),
-    );
+    await waitFor(() => expect(icon("Gold foil").getAttribute("aria-pressed")).toBe("true"));
+    expect(icon("Violet").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("explains a failed save and keeps the icon in use", async () => {
     backend.saveIconSettings.mockRejectedValue(new Error("icon unavailable"));
     render(<IconGalleryWindowApp />);
-    await waitFor(() => expect(detail().getByRole("heading", { name: "Violet" })).toBeTruthy());
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
 
-    fireEvent.click(screen.getByRole("button", { name: "Neon · Ember" }));
-    fireEvent.click(detail().getByRole("button", { name: "Use This Icon" }));
+    fireEvent.click(icon("Neon · Ember"));
 
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "icon unavailable");
-    expect(detail().getByRole("button", { name: "Use This Icon" })).toHaveProperty(
-      "disabled",
-      false,
-    );
+    expect(icon("Violet").getAttribute("aria-pressed")).toBe("true");
+    expect(icon("Neon · Ember").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("filters by group and by name", async () => {
     render(<IconGalleryWindowApp />);
-    await waitFor(() => expect(detail().getByRole("heading", { name: "Violet" })).toBeTruthy());
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
 
     fireEvent.click(groups().getByRole("button", { name: /Through the year/ }));
     expect(
@@ -118,7 +105,7 @@ describe("IconGalleryWindow", () => {
         .getAttribute("aria-pressed"),
     ).toBe("true");
     expect(screen.getAllByRole("region")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Hanabi" })).toBeTruthy();
+    expect(icon("Hanabi")).toBeTruthy();
 
     fireEvent.click(groups().getByRole("button", { name: /All/ }));
     fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
@@ -137,7 +124,7 @@ describe("IconGalleryWindow", () => {
 
   it("follows the icon, mode, and theme saved in other windows", async () => {
     render(<IconGalleryWindowApp />);
-    await waitFor(() => expect(detail().getByRole("heading", { name: "Violet" })).toBeTruthy());
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
 
     act(() => {
       events.icon.forEach((callback) => callback("sumi"));
@@ -145,8 +132,8 @@ describe("IconGalleryWindow", () => {
       events.accent.forEach((callback) => callback("ember"));
     });
 
-    expect(detail().getByRole("heading", { name: "Sumi" })).toBeTruthy();
-    expect(detail().getByRole("button", { name: "In Use" })).toBeTruthy();
+    expect(icon("Sumi").getAttribute("aria-pressed")).toBe("true");
+    expect(icon("Violet").getAttribute("aria-pressed")).toBe("false");
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.documentElement.dataset.accent).toBe("ember");
   });
