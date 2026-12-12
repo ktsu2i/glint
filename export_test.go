@@ -8,5 +8,6 @@ var (
 	RunMCP               = runMCP
 	RunMain              = runMain
 	SaveAndClose         = saveAndClose
+	RestoreAppIcon       = restoreAppIcon
 	StartUpdater         = startUpdater
 )

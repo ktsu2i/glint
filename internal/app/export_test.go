@@ -13,6 +13,12 @@ var (
 	ToHighlightLocation = toHighlightLocation
 )
 
+// NewAccentAppIconOn builds the app icon on a fake surface, as if Glint ran
+// from executable.
+func NewAccentAppIconOn(surface iconSurface, executable string) *AccentAppIcon {
+	return newAccentAppIcon(surface, executable)
+}
+
 // SetExecutable replaces how the service finds the running binary.
 func (s *SettingsService) SetExecutable(executable func() (string, error)) {
 	s.executable = executable
