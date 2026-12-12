@@ -531,3 +531,9 @@ func TestSearchBookSkipsOtherBooksInsideItsSegmentRange(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, pages)
 }
+
+func TestCompactSpacesTrimsASingleTrailingSpace(t *testing.T) {
+	assert.Equal(t, "go api", library.CompactSpaces("go api "))
+	assert.Equal(t, "go api", library.CompactSpaces("go api"))
+	assert.Empty(t, library.CompactSpaces(""))
+}
