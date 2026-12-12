@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { use, useRef, useState } from "react";
 import { BookOpenIcon, CornersInIcon, FileIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { saveBindingDirection, type BookHighlight, type HighlightColor } from "../api";
@@ -20,6 +20,7 @@ import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
 import { historyKey, useJumpHistory } from "../common/useJumpHistory";
 import { usePageLayout } from "../common/usePageLayout";
+import type { ReaderPreferences } from "../common/readerPreferences";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { useSearchShortcut } from "../common/useSearchShortcut";
 import { openBookLink } from "../common/links";
@@ -62,9 +63,18 @@ type PdfReaderProps = {
   initialPage?: number;
   onPageChange: (pageNumber: number, pageCount: number) => void;
   onBack?: () => void;
+  /** The reader settings, loaded when the book was opened. */
+  preferences: Promise<ReaderPreferences>;
 };
 
-export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfReaderProps) {
+export function PdfReader({
+  book,
+  initialPage = 1,
+  onPageChange,
+  onBack,
+  preferences,
+}: PdfReaderProps) {
+  const { showBarsOnOpen, defaultLayout } = use(preferences);
   const { t } = useTranslation();
   const canvasLeftRef = useRef<HTMLCanvasElement>(null);
   const canvasRightRef = useRef<HTMLCanvasElement>(null);
@@ -73,13 +83,16 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   const readerRef = useRef<HTMLElement>(null);
 
   const [pageNumber, setPageNumber] = useState(() => Math.max(1, initialPage));
-  const { layout: viewMode, changeLayout: changeViewMode } = usePageLayout(book);
+  const { layout: viewMode, changeLayout: changeViewMode } = usePageLayout(book, defaultLayout);
   const [bindingDirection, setBindingDirection] = useState<BindingDirection>(() =>
     bindingDirectionOf(book),
   );
   const { openPanel, setOpenPanel, togglePanel } = useReaderPanel();
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
-  const chrome = useReaderChrome({ panelOpen: openPanel !== null || isViewMenuOpen });
+  const chrome = useReaderChrome({
+    panelOpen: openPanel !== null || isViewMenuOpen,
+    showOnOpen: showBarsOnOpen,
+  });
   const search = useBookSearch(book.id);
   const readAloud = useReadAloud();
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);

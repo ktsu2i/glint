@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { SettingsError, SettingsRow, SettingsSection } from "./controls";
-import { mcpClients, mcpSnippet, type McpClient } from "./mcpSnippets";
+import { mcpClients, mcpSnippet, type McpClient, type McpCommand } from "./mcpSnippets";
+import type { Settled } from "../../shared/lib/settle";
 import { useCopy, useMcpCommand } from "./useMcpSettings";
 
-export function McpSettingsPanel() {
+export function McpSettingsPanel({ mcpCommand }: { mcpCommand: Promise<Settled<McpCommand>> }) {
   const { t } = useTranslation();
-  const { command, error } = useMcpCommand();
+  const { command, error } = useMcpCommand(mcpCommand);
   const { copied, failed, copy } = useCopy<McpClient>();
 
   const clientLabels: Record<McpClient, [string, string]> = {

@@ -31,7 +31,7 @@ type FoliateViewOptions = {
   initialSection: number;
   handlersRef: RefObject<FoliateHandlers | null>;
   highlightsRef: RefObject<EpubHighlight[]>;
-  initialLayout: Promise<PageLayout>;
+  initialLayout: PageLayout;
   onSettingsLoaded: (settings: ReaderSettings) => void;
   onRelocate: (location: ReaderLocation, pageRange: Range | null) => void;
   /**
@@ -73,10 +73,9 @@ export function useFoliateView({
     let fraction = 0;
 
     const open = async () => {
-      const [{ view: foliate, drawHighlight }, settings, layout] = await Promise.all([
+      const [{ view: foliate, drawHighlight }, settings] = await Promise.all([
         createFoliateView(),
         loadReaderSettings(),
-        initialLayout,
       ]);
       if (!active) {
         return;
@@ -159,7 +158,7 @@ export function useFoliateView({
         renderer.setAttribute("margin", "56px");
         renderer.setAttribute("gap", epubGap(settings.epubMargin));
         renderer.setAttribute("max-inline-size", "720px");
-        renderer.setAttribute("max-column-count", layout === "spread" ? "2" : "1");
+        renderer.setAttribute("max-column-count", initialLayout === "spread" ? "2" : "1");
       }
       setToc(flattenToc(foliate.book?.toc));
       setView(foliate);

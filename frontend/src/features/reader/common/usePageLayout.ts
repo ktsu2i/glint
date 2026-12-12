@@ -1,46 +1,19 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { savePageLayout } from "../api";
 import type { BookFile, PageLayout } from "../../../shared/api/books";
-import { getPageLayoutSettings } from "../../../shared/api/settings";
-
-const fallbackLayout: PageLayout = "single";
 
 function ownLayoutOf(book: BookFile): PageLayout | null {
   const layout = book.pageLayout;
   return layout === "single" || layout === "spread" ? layout : null;
 }
 
-async function loadDefaultLayout(): Promise<PageLayout> {
-  try {
-    return (await getPageLayoutSettings()).defaultLayout;
-  } catch (reason) {
-    console.warn("Loading the default page layout failed", reason);
-    return fallbackLayout;
-  }
-}
-
 // A book opens in the layout it was last switched to, otherwise the default.
-// `initial` is for readers that need it before they first lay out pages.
-export function usePageLayout(book: BookFile) {
+// `initial` is the layout it opened in, for readers that lay out pages once.
+export function usePageLayout(book: BookFile, defaultLayout: PageLayout) {
   const bookId = book.id;
   const [ownLayout, setOwnLayout] = useState(() => ownLayoutOf(book));
-  const [defaultLayout, setDefaultLayout] = useState(fallbackLayout);
-  const [initial] = useState(() => {
-    const own = ownLayoutOf(book);
-    return own === null ? loadDefaultLayout() : Promise.resolve(own);
-  });
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      const layout = await initial;
-      if (active) setDefaultLayout(layout);
-    };
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [initial]);
+  const layout = ownLayout ?? defaultLayout;
+  const [initial] = useState(layout);
 
   function changeLayout(next: PageLayout) {
     setOwnLayout(next);
@@ -49,5 +22,5 @@ export function usePageLayout(book: BookFile) {
     });
   }
 
-  return { layout: ownLayout ?? defaultLayout, initial, changeLayout };
+  return { layout, initial, changeLayout };
 }
