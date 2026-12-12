@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef } from "react";
 import type { BookFile } from "../../shared/api/books";
 import { markBookCoverFailed, pendingIndexBooks, saveBookCover } from "./api";
 import { generateCoverThumbnail } from "./generateCover";
@@ -65,31 +65,30 @@ export function useBookIndexing(onIndexed: (bookId: string, result: IndexedResul
     [onIndexed],
   );
 
-  const resumed = useRef(false);
-  useEffect(() => {
-    if (resumed.current) {
+  // Picks up books left unindexed when the app last closed.
+  const resume = useEffectEvent(async (stopped: () => boolean) => {
+    let targets;
+    try {
+      targets = await pendingIndexBooks();
+    } catch (reason: unknown) {
+      console.warn("Listing books to index failed", reason);
       return;
     }
-    resumed.current = true;
-    const resume = async () => {
-      let targets;
-      try {
-        targets = await pendingIndexBooks();
-      } catch (reason: unknown) {
-        console.warn("Listing books to index failed", reason);
+    for (const target of targets) {
+      if (stopped()) {
         return;
       }
-      for (const target of targets) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- index one book at a time.
-        await ensureIndexed(target);
-      }
-    };
-    void resume();
-  }, [ensureIndexed]);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- index one book at a time.
+      await ensureIndexed(target);
+    }
+  });
 
   useEffect(() => {
+    let stopped = false;
+    void resume(() => stopped);
     const running = aborters.current;
     return () => {
+      stopped = true;
       running.forEach((controller) => controller.abort());
       running.clear();
     };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Library } from "./Library";
 import { LibraryCollections } from "./LibraryCollections";
@@ -18,6 +18,7 @@ import type { LibraryActions } from "./useLibraryActions";
 import type { LibraryBooks } from "./useLibraryBooks";
 import type { LibraryCollections as Collections } from "./useLibraryCollections";
 import type { LibrarySearch } from "./useLibrarySearch";
+import { useEventListener } from "../../shared/lib/useEventListener";
 import "./library.css";
 
 type LibraryScreenProps = {
@@ -81,71 +82,42 @@ export function LibraryScreen({
     setSidebarOpen(!sidebarOpen);
   }, [sidebarOpen, searching, onCloseSearch, setSidebarOpen]);
 
-  useEffect(() => {
-    function openLibrarySearch(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        openSearch();
-      }
-    }
-    window.addEventListener("keydown", openLibrarySearch);
-    return () => window.removeEventListener("keydown", openLibrarySearch);
-  }, [openSearch]);
-
-  useEffect(() => {
-    function toggleSidebarFromShortcut(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {
-        event.preventDefault();
-        toggleSidebar();
-      }
-    }
-    window.addEventListener("keydown", toggleSidebarFromShortcut);
-    return () => window.removeEventListener("keydown", toggleSidebarFromShortcut);
-  }, [toggleSidebar]);
-
-  // The collections live in the sidebar, so naming a new one shows it.
-  useEffect(() => {
-    function createCollectionFromShortcut(event: KeyboardEvent) {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "n") {
-        return;
-      }
-      event.preventDefault();
-      setSidebarOpen(true);
-      setCreatingCollection(true);
-    }
-    window.addEventListener("keydown", createCollectionFromShortcut);
-    return () => window.removeEventListener("keydown", createCollectionFromShortcut);
-  }, [setSidebarOpen]);
-
   const { importBook, opening } = actions;
-  useEffect(() => {
-    function importFromShortcut(event: KeyboardEvent) {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "o") {
-        return;
+  useEventListener(window, "keydown", (event) => {
+    if (event.key === "Escape") {
+      if (searching && !event.defaultPrevented && !event.isComposing) {
+        event.preventDefault();
+        onCloseSearch();
       }
-      event.preventDefault();
-      if (!opening) {
-        void importBook();
-      }
-    }
-    window.addEventListener("keydown", importFromShortcut);
-    return () => window.removeEventListener("keydown", importFromShortcut);
-  }, [importBook, opening]);
-
-  useEffect(() => {
-    if (mode !== "search") {
       return;
     }
-    function closeLibrarySearch(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) {
-        return;
-      }
-      event.preventDefault();
-      onCloseSearch();
+    if (!(event.metaKey || event.ctrlKey)) {
+      return;
     }
-    window.addEventListener("keydown", closeLibrarySearch);
-    return () => window.removeEventListener("keydown", closeLibrarySearch);
-  }, [mode, onCloseSearch]);
+    switch (event.key.toLowerCase()) {
+      case "f":
+        event.preventDefault();
+        openSearch();
+        break;
+      case "b":
+        event.preventDefault();
+        toggleSidebar();
+        break;
+      // The collections live in the sidebar, so naming a new one shows it.
+      case "n":
+        event.preventDefault();
+        setSidebarOpen(true);
+        setCreatingCollection(true);
+        break;
+      case "o":
+        event.preventDefault();
+        if (!opening) {
+          void importBook();
+        }
+        break;
+      default:
+    }
+  });
 
   const changeShelf = (next: LibraryShelf) => {
     setShelf(next);

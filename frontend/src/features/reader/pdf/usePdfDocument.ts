@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import type { BookFile } from "../../../shared/api/books";
@@ -25,10 +25,7 @@ export function usePdfDocument(
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
   const bookUrl = book.url;
-  const callbacksRef = useRef(callbacks);
-  useEffect(() => {
-    callbacksRef.current = callbacks;
-  });
+  const onLoaded = useEffectEvent(callbacks.onLoaded);
 
   useEffect(() => {
     let active = true;
@@ -57,10 +54,7 @@ export function usePdfDocument(
         ]);
         if (active) {
           setDocument(loadedDocument);
-          callbacksRef.current.onLoaded(
-            loadedDocument,
-            Math.min(loadedDocument.numPages, Math.max(1, initialPage)),
-          );
+          onLoaded(loadedDocument, Math.min(loadedDocument.numPages, Math.max(1, initialPage)));
         }
       } catch (reason: unknown) {
         if (active) {

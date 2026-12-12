@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, type RefObject } from "react";
+import { useCallback, useEffect, type RefObject } from "react";
 import type { View } from "foliate-js/view.js";
 import {
   addBookmark,
@@ -49,10 +49,6 @@ export function useEpubHighlights(
     },
   });
   const { entries: highlights, setEntries, loaded, busy, change } = list;
-
-  useLayoutEffect(() => {
-    highlightsRef.current = highlights;
-  }, [highlights, highlightsRef]);
 
   useEffect(() => {
     if (!view || !loaded) {

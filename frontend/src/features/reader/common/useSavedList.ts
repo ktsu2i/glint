@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TranslationKey } from "../../../shared/i18n/locales/en";
 import { errorMessage } from "../../../shared/i18n/error";
@@ -15,10 +15,11 @@ export function useSavedList<T>(bookId: string | undefined, options: SavedListOp
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const latest = useRef({ options, t });
-  useEffect(() => {
-    latest.current = { options, t };
-  });
+  const loadSaved = useEffectEvent((id: string) => options.load(id));
+  const savedLoaded = useEffectEvent((saved: T[]) => options.onLoaded?.(saved));
+  const loadFailed = useEffectEvent((reason: unknown) =>
+    errorMessage(reason, t(options.loadErrorKey)),
+  );
 
   const [listedBookId, setListedBookId] = useState(bookId);
   if (listedBookId !== bookId) {
@@ -36,19 +37,18 @@ export function useSavedList<T>(bookId: string | undefined, options: SavedListOp
         active = false;
       };
     }
-    const { options: current, t: translate } = latest.current;
     const load = async () => {
       try {
-        const saved = await current.load(bookId);
+        const saved = await loadSaved(bookId);
         if (active) {
-          current.onLoaded?.(saved);
+          savedLoaded(saved);
           setEntries(saved);
           setLoaded(true);
         }
       } catch (reason: unknown) {
         if (active) {
           setLoaded(true);
-          setError(errorMessage(reason, translate(current.loadErrorKey)));
+          setError(loadFailed(reason));
         }
       }
     };

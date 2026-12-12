@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
+import { useTimeout } from "../../../shared/lib/useTimeout";
 
 export const openDelayMilliseconds = 350;
 export const closeDelayMilliseconds = 200;
@@ -9,32 +10,19 @@ export const closeDelayMilliseconds = 200;
  */
 export function useLinkHover<T>() {
   const [shown, setShown] = useState<T | null>(null);
-  const timerRef = useRef<number | undefined>(undefined);
-
-  const cancel = useCallback(() => {
-    window.clearTimeout(timerRef.current);
-    timerRef.current = undefined;
-  }, []);
+  const { start, clear } = useTimeout();
 
   const enter = useCallback(
-    (target: T) => {
-      cancel();
-      timerRef.current = window.setTimeout(() => setShown(target), openDelayMilliseconds);
-    },
-    [cancel],
+    (target: T) => start(() => setShown(target), openDelayMilliseconds),
+    [start],
   );
 
-  const leave = useCallback(() => {
-    cancel();
-    timerRef.current = window.setTimeout(() => setShown(null), closeDelayMilliseconds);
-  }, [cancel]);
+  const leave = useCallback(() => start(() => setShown(null), closeDelayMilliseconds), [start]);
 
   const close = useCallback(() => {
-    cancel();
+    clear();
     setShown(null);
-  }, [cancel]);
+  }, [clear]);
 
-  useEffect(() => cancel, [cancel]);
-
-  return { shown, enter, keep: cancel, leave, close };
+  return { shown, enter, keep: clear, leave, close };
 }

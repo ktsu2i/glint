@@ -1,11 +1,15 @@
-import type { Ref } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { BookSearchResult } from "../../../shared/api/books";
 import { HighlightedExcerpt } from "../../../shared/components/HighlightedExcerpt";
 
+// The panel opens with its sheet, so the input takes focus once the sheet has laid out.
+function focusWhenShown(input: HTMLInputElement) {
+  const frame = window.requestAnimationFrame(() => input.focus());
+  return () => window.cancelAnimationFrame(frame);
+}
+
 type BookSearchPanelProps = {
-  inputRef: Ref<HTMLInputElement>;
   query: string;
   onQueryChange: (query: string) => void;
   onSubmit: () => void;
@@ -18,7 +22,6 @@ type BookSearchPanelProps = {
 };
 
 export function BookSearchPanel({
-  inputRef,
   query,
   onQueryChange,
   onSubmit,
@@ -43,7 +46,7 @@ export function BookSearchPanel({
         <label className="reader-search-field">
           <MagnifyingGlassIcon size={14} aria-hidden="true" />
           <input
-            ref={inputRef}
+            ref={focusWhenShown}
             type="search"
             aria-label={t("reader.openSearch")}
             placeholder={t("reader.searchPlaceholder")}

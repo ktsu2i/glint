@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { useTranslation } from "react-i18next";
 import type { FloatingAnchor } from "../common/HighlightToolbars";
@@ -81,19 +81,21 @@ export function PdfLinkPreview({
 }: PdfLinkPreviewProps) {
   const { t } = useTranslation();
   const image = usePdfPageImage(document, destination.page, scale);
-  const frameRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const { left, top } = destination;
 
-  useEffect(() => {
-    const frame = frameRef.current;
-    if (!image || !frame) {
-      return;
-    }
-    pageRef.current?.replaceChildren(image.canvas);
-    frame.scrollTop = top === null ? 0 : Math.max(0, top * image.height - spotMargin);
-    frame.scrollLeft = left === null ? 0 : Math.max(0, left * image.width - spotMargin);
-  }, [image, left, top]);
+  // React attaches the page's ref before the frame's, so the page is there to fill.
+  const showSpot = useCallback(
+    (frame: HTMLDivElement | null) => {
+      if (!image || !frame) {
+        return;
+      }
+      pageRef.current?.replaceChildren(image.canvas);
+      frame.scrollTop = top === null ? 0 : Math.max(0, top * image.height - spotMargin);
+      frame.scrollLeft = left === null ? 0 : Math.max(0, left * image.width - spotMargin);
+    },
+    [image, left, top],
+  );
 
   const pageLabel = t("reader.bookmarkPage", { page: destination.page });
   return (
@@ -105,7 +107,7 @@ export function PdfLinkPreview({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
-      <div ref={frameRef} className="pdf-link-preview-frame">
+      <div ref={showSpot} className="pdf-link-preview-frame">
         {image ? (
           <div
             ref={pageRef}

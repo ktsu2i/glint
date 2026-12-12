@@ -110,4 +110,19 @@ describe("useBookIndexing", () => {
 
     expect(signal.aborted).toBe(true);
   });
+
+  it("stops resuming the books left to index when unmounted", async () => {
+    let listed!: (targets: (typeof book)[]) => void;
+    backend.pendingIndexBooks.mockReturnValue(
+      new Promise((resolve) => {
+        listed = resolve;
+      }),
+    );
+    const { unmount } = renderHook(() => useBookIndexing(vi.fn()));
+    unmount();
+
+    await act(async () => listed([book]));
+
+    expect(backend.indexBookPages).not.toHaveBeenCalled();
+  });
 });
