@@ -22,15 +22,15 @@ type Icon string
 
 // galleryIcons lists the icons of the gallery beyond the basic ones.
 var galleryIcons = map[Icon]struct{}{
-	"aurora": {}, "clay-cobalt": {}, "clay-coral": {}, "clay-ember": {}, "clay-evergreen": {},
+	"aurora": {}, "chrome": {}, "clay-cobalt": {}, "clay-coral": {}, "clay-ember": {}, "clay-evergreen": {},
 	"clay-graphite": {}, "clay-violet": {}, "copper-foil": {}, "diamond": {}, "emerald": {},
 	"glass-cobalt": {}, "glass-coral": {}, "glass-ember": {}, "glass-evergreen": {},
 	"glass-graphite": {}, "glass-violet": {}, "gold-foil": {}, "gradient-cobalt": {},
 	"gradient-coral": {}, "gradient-ember": {}, "gradient-evergreen": {}, "gradient-graphite": {},
 	"gradient-violet": {}, "holo": {}, "jelly": {}, "marble": {}, "neon-cobalt": {},
 	"neon-coral": {}, "neon-ember": {}, "neon-evergreen": {}, "neon-graphite": {},
-	"neon-violet": {}, "obsidian": {}, "pixel": {}, "riso": {}, "ruby": {}, "silver-foil": {},
-	"sunset": {}, "walnut": {},
+	"neon-violet": {}, "obsidian": {}, "pixel": {}, "riso": {}, "rose-gold-foil": {}, "ruby": {}, "silver-foil": {},
+	"sunset": {}, "titanium": {}, "walnut": {},
 }
 
 func (icon Icon) Valid() bool {

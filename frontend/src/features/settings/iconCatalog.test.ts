@@ -29,7 +29,7 @@ describe("icon catalog", () => {
   const icons = iconGroups.flatMap((group) => group.items);
 
   it("lists every icon once, the basic tiles first", () => {
-    expect(icons).toHaveLength(51);
+    expect(icons).toHaveLength(54);
     expect(new Set(icons).size).toBe(icons.length);
     expect(iconGroups[0]?.items.slice(0, 2)).toEqual(["evergreen", "violet"]);
     expect(iconGroups.map((group) => group.id)).toEqual([

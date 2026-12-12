@@ -32,6 +32,7 @@ type AccentSettings = {
 /** An app icon from the gallery beyond the basic ones. */
 type GalleryIcon =
   | "aurora"
+  | "chrome"
   | "clay-cobalt"
   | "clay-coral"
   | "clay-ember"
@@ -66,9 +67,11 @@ type GalleryIcon =
   | "obsidian"
   | "pixel"
   | "riso"
+  | "rose-gold-foil"
   | "ruby"
   | "silver-foil"
   | "sunset"
+  | "titanium"
   | "walnut";
 
 /**
