@@ -96,3 +96,39 @@ func TestStoreValidatesCollections(t *testing.T) {
 	require.ErrorIs(t, store.AddBookToCollection(t.Context(), work.ID, "missing", now), library.ErrBookNotFound)
 	require.ErrorIs(t, store.RemoveBookFromCollection(t.Context(), work.ID, "missing"), library.ErrBookNotFound)
 }
+
+func TestStoreReportsCollectionFailures(t *testing.T) {
+	store, err := openStore(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", library.BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	work, err := store.CreateCollection(ctx, "Work", now)
+	require.NoError(t, err)
+	require.NoError(t, store.AddBookToCollection(ctx, work.ID, book.ID, now))
+
+	execSQL(t, store.DB(), `CREATE TEMP TRIGGER reject_collection BEFORE INSERT ON collections
+		BEGIN SELECT RAISE(ABORT, 'collection unavailable'); END`)
+	_, err = store.CreateCollection(ctx, "Later", now)
+	assert.ErrorContains(t, err, "create collection")
+
+	execSQL(t, store.DB(), `CREATE TEMP TRIGGER reject_member BEFORE INSERT ON collection_books
+		BEGIN SELECT RAISE(ABORT, 'member unavailable'); END`)
+	assert.ErrorContains(t, store.AddBookToCollection(ctx, work.ID, book.ID, now), "add book to collection")
+	execSQL(t, store.DB(), `CREATE TEMP TRIGGER reject_member_delete BEFORE DELETE ON collection_books
+		BEGIN SELECT RAISE(ABORT, 'member unavailable'); END`)
+	assert.ErrorContains(t, store.RemoveBookFromCollection(ctx, work.ID, book.ID), "remove book from collection")
+
+	// A temporary table shadows the real one, so queries on it fail.
+	execSQL(t, store.DB(), `CREATE TEMP TABLE collection_books (unrelated INTEGER)`)
+	_, err = store.ListCollections(ctx)
+	assert.ErrorContains(t, err, "list collection books")
+	execSQL(t, store.DB(), `DROP TABLE temp.collection_books`)
+
+	execSQL(t, store.DB(), `CREATE TEMP TABLE collections (unrelated INTEGER)`)
+	_, err = store.CreateCollection(ctx, "Later", now)
+	assert.ErrorContains(t, err, "find collection by name")
+	assert.ErrorContains(t, store.AddBookToCollection(ctx, work.ID, book.ID, now), "get collection")
+}
