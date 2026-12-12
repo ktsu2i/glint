@@ -424,3 +424,38 @@ func TestSearchLibraryKeepsTheBestRankedSegmentsPastTheRowCeiling(t *testing.T) 
 	assert.Equal(t, 3, hits[1].TotalMatches)
 	assert.Equal(t, "zettelkasten zettelkasten zettelkasten", hits[1].Segments[0].Excerpt)
 }
+
+func TestSearchBookSkipsOtherBooksInsideItsSegmentRange(t *testing.T) {
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	for _, id := range []string{"reading", "other", "unindexed"} {
+		_, err = store.Import(ctx, id, "/tmp/"+id+".pdf", "hash-"+id, "pdf", 1, now)
+		require.NoError(t, err)
+	}
+
+	// Indexing that pauses and resumes interleaves the segment IDs of two books.
+	save := func(bookID string, page int, text string) {
+		t.Helper()
+		_, err := store.SaveBookSegments(ctx, bookID, []library.BookSegment{pageSegment(page, text)}, 3, now)
+		require.NoError(t, err)
+	}
+	save("reading", 1, "goroutines start here")
+	save("other", 1, "goroutines elsewhere")
+	save("other", 2, "more goroutines elsewhere")
+	save("reading", 3, "goroutines end here")
+
+	pages, err := store.SearchBookSegments(ctx, "reading", "goroutines", 20)
+	require.NoError(t, err)
+	ordinals := make([]int, len(pages))
+	for i, page := range pages {
+		ordinals[i] = page.Ordinal
+	}
+	assert.ElementsMatch(t, []int{1, 3}, ordinals)
+
+	pages, err = store.SearchBookSegments(ctx, "unindexed", "goroutines", 20)
+	require.NoError(t, err)
+	assert.Empty(t, pages)
+}

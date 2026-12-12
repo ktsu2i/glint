@@ -335,6 +335,15 @@ func matchingSegmentsQuery(bookID string, terms []string, limit int) (string, []
           JOIN book_segments s ON s.id = book_segments_fts.rowid
          WHERE book_segments_fts MATCH ?`)
 		args = append(args, match)
+		if bookID != "" {
+			// FTS5 skips postings outside a rowid range, so bounding the match by the
+			// book's segment IDs avoids matching across the whole library first.
+			query.WriteString(`
+           AND book_segments_fts.rowid
+               BETWEEN (SELECT min(b.id) FROM book_segments b WHERE b.book_id = ?)
+                   AND (SELECT max(b.id) FROM book_segments b WHERE b.book_id = ?)`)
+			args = append(args, bookID, bookID)
+		}
 	} else {
 		query.WriteString(`SELECT ` + segmentSearchColumns + `
           FROM book_segments s
@@ -360,7 +369,9 @@ func matchingSegmentsQuery(bookID string, terms []string, limit int) (string, []
 		}
 		query.WriteString(")")
 	}
-	if match != "" {
+	// Without a limit every match is returned and the caller ranks them, so
+	// skip bm25: it scans every posting of the terms in the whole library again.
+	if match != "" && limit > 0 {
 		query.WriteString(" ORDER BY bm25(book_segments_fts), s.book_id, s.ordinal")
 	} else {
 		query.WriteString(" ORDER BY s.book_id, s.ordinal")
