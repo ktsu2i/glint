@@ -1,10 +1,16 @@
 import { useTranslation } from "react-i18next";
-import type { AccentPreference, ThemePreference } from "../../shared/api/settings";
+import type { AccentPreference, IconPreference, ThemePreference } from "../../shared/api/settings";
+import cobaltLight from "./appicons/cobalt-light.png";
 import cobalt from "./appicons/cobalt.png";
+import coralLight from "./appicons/coral-light.png";
 import coral from "./appicons/coral.png";
+import emberLight from "./appicons/ember-light.png";
 import ember from "./appicons/ember.png";
+import evergreenLight from "./appicons/evergreen-light.png";
 import evergreen from "./appicons/evergreen.png";
+import graphiteLight from "./appicons/graphite-light.png";
 import graphite from "./appicons/graphite.png";
+import violetLight from "./appicons/violet-light.png";
 import violet from "./appicons/violet.png";
 import { SettingsError, SettingsSection } from "./controls";
 import { loadIcon, saveIcon } from "./settingsValues";
@@ -19,13 +25,24 @@ const accentOptions: AccentPreference[] = [
   "coral",
   "graphite",
 ];
-const iconImages: Record<AccentPreference, string> = {
+// The dark tiles fill the first row and the white tiles the second.
+const iconOptions: { icon: IconPreference; accent: AccentPreference; white: boolean }[] = [
+  ...accentOptions.map((accent) => ({ icon: accent, accent, white: false })),
+  ...accentOptions.map((accent) => ({ icon: `${accent}-light` as const, accent, white: true })),
+];
+const iconImages: Record<IconPreference, string> = {
   evergreen,
   violet,
   ember,
   cobalt,
   coral,
   graphite,
+  "evergreen-light": evergreenLight,
+  "violet-light": violetLight,
+  "ember-light": emberLight,
+  "cobalt-light": cobaltLight,
+  "coral-light": coralLight,
+  "graphite-light": graphiteLight,
 };
 
 type SavedChoice<T> = {
@@ -43,7 +60,7 @@ export function AppearancePanel({
   accent: SavedChoice<AccentPreference>;
 }) {
   const { t } = useTranslation();
-  const icon = useSavedSetting<AccentPreference>({
+  const icon = useSavedSetting<IconPreference>({
     initial: "evergreen",
     load: loadIcon,
     save: saveIcon,
@@ -110,17 +127,21 @@ export function AppearancePanel({
 
       <SettingsSection title={t("settings.appIcon")} note={t("settings.appIconNote")}>
         <div className="settings-app-icons" role="group" aria-label={t("settings.appIcon")}>
-          {accentOptions.map((option) => (
+          {iconOptions.map((option) => (
             <button
-              key={option}
+              key={option.icon}
               type="button"
               className="settings-app-icon"
-              aria-label={accentLabels[option]}
-              aria-pressed={icon.value === option}
+              aria-label={
+                option.white
+                  ? t("settings.appIconLight", { color: accentLabels[option.accent] })
+                  : accentLabels[option.accent]
+              }
+              aria-pressed={icon.value === option.icon}
               disabled={icon.busy}
-              onClick={() => void icon.change(option)}
+              onClick={() => void icon.change(option.icon)}
             >
-              <img src={iconImages[option]} alt="" width={56} height={56} />
+              <img src={iconImages[option.icon]} alt="" width={56} height={56} />
             </button>
           ))}
         </div>

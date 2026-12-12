@@ -10,8 +10,9 @@ import (
 	"github.com/ktsu2i/glint/internal/settings"
 )
 
-// accentIconFiles holds the app icon for every accent except evergreen,
-// which is the icon built into the app bundle.
+// accentIconFiles holds every app icon except evergreen, which is the icon
+// built into the app bundle: the dark tile of each accent and the white tile
+// (-light) of all six.
 //
 //go:embed appicons/*.png
 var accentIconFiles embed.FS
@@ -50,13 +51,13 @@ func appBundlePath(executable string) string {
 	return bundle
 }
 
-// accentIcon returns the icon image for an accent, or nil for evergreen and
-// anything unknown, which use the icon built into the bundle.
+// accentIcon returns the image for an icon, or nil for evergreen and anything
+// unknown, which use the icon built into the bundle.
 func accentIcon(accent string) []byte {
-	if accent == string(settings.AccentEvergreen) || !settings.Accent(accent).Valid() {
+	if accent == string(settings.AccentEvergreen) || !settings.Icon(accent).Valid() {
 		return nil
 	}
-	// Every valid accent but evergreen has an embedded icon.
+	// Every valid icon but evergreen has an embedded image.
 	data, _ := accentIconFiles.ReadFile("appicons/" + accent + ".png")
 	return data
 }
