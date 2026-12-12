@@ -6,8 +6,6 @@
 <p align="center">
   <strong>A minimal ebook reader for macOS, with your AI agent reading along.</strong>
   <br>
-  Keep PDFs and EPUBs on a local shelf, and talk through them with your AI agent as you read, over a built-in MCP server.
-  <br>
   <br>
   <a href="#features">Features</a>
   ·
