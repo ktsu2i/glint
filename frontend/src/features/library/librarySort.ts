@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import { getLibrarySettings, saveLibrarySettings } from "./api";
 import { onLibrarySettingsChanged } from "../../shared/api/events";
 import type { BookSummary } from "../../shared/api/books";
+import { createSettingStore, useSettingStore } from "../../shared/lib/settingStore";
 
 export const librarySortOrders = ["recent", "added", "title", "progress"] as const;
 
@@ -71,45 +72,22 @@ async function loadSortOrder(): Promise<LibrarySortOrder> {
   return isSortOrder(saved.sortOrder) ? saved.sortOrder : "recent";
 }
 
-export function useLibrarySortOrder(): [LibrarySortOrder, (order: LibrarySortOrder) => void] {
-  const [order, setOrder] = useState<LibrarySortOrder>("recent");
-  const chosenRef = useRef(false);
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const saved = await loadSortOrder();
-        if (active && !chosenRef.current) {
-          setOrder(saved);
-        }
-      } catch (reason) {
-        console.warn("Loading the library sort order failed", reason);
-      }
-    };
-    void load();
-    return () => {
-      active = false;
-    };
-  }, []);
-
+const sortOrderStore = createSettingStore<LibrarySortOrder>({
+  initial: "recent",
+  load: loadSortOrder,
   // The settings window can change the order too.
-  useEffect(
-    () =>
-      onLibrarySettingsChanged(() => {
-        loadSortOrder().then(setOrder, (reason: unknown) => {
-          console.warn("Loading the library sort order failed", reason);
-        });
-      }),
-    [],
-  );
+  follow: ({ reload }) => onLibrarySettingsChanged(reload),
+  onLoadError: (reason) => console.warn("Loading the library sort order failed", reason),
+});
+
+export function useLibrarySortOrder(): [LibrarySortOrder, (order: LibrarySortOrder) => void] {
+  const order = useSettingStore(sortOrderStore).value;
 
   const changeOrder = useCallback((next: LibrarySortOrder) => {
     if (!isSortOrder(next)) {
       return;
     }
-    chosenRef.current = true;
-    setOrder(next);
+    sortOrderStore.set(next);
     saveLibrarySettings({ sortOrder: next }).catch((reason: unknown) => {
       console.warn("Saving the library sort order failed", reason);
     });

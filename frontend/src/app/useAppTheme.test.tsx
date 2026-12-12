@@ -64,7 +64,23 @@ describe("useAppTheme", () => {
 
     renderHook(() => useAppTheme(), { wrapper });
 
-    await waitFor(() => expect(warn).toHaveBeenCalledWith("no settings"));
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        "Loading the appearance settings failed",
+        expect.any(Error),
+      ),
+    );
+  });
+
+  it("warns when the accent cannot be loaded", async () => {
+    backend.getAccentSettings.mockRejectedValue(new Error("no settings"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    renderHook(() => useAppTheme(), { wrapper });
+
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith("Loading the accent settings failed", expect.any(Error)),
+    );
   });
 
   it("keeps its theme when the appearance arrives after unmount", async () => {

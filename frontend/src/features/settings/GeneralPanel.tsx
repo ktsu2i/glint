@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LanguagePreference } from "../../shared/api/settings";
 import { useLanguageSettings } from "../../shared/i18n/i18n";
-import { getLibrarySortOrder, saveLibrarySortOrder, type LibrarySortOrder } from "./api";
+import { saveLibrarySortOrder, type LibrarySortOrder } from "./api";
 import { Select, SettingsError, SettingsRow, SettingsSection, Toggle } from "./controls";
+import { librarySortStore } from "./settingsValues";
 import { useSavedSetting } from "./useSavedSetting";
 import { useSystemInfo } from "./useSystemInfo";
 
@@ -19,8 +20,7 @@ export function GeneralPanel() {
   } = useLanguageSettings();
   const [savingLanguage, setSavingLanguage] = useState(false);
   const sort = useSavedSetting<LibrarySortOrder>({
-    initial: "recent",
-    load: getLibrarySortOrder,
+    store: librarySortStore,
     save: saveLibrarySortOrder,
     loadError: "error.loadLibrarySettings",
     saveError: "error.saveLibrarySettings",

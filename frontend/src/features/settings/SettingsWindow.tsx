@@ -1,14 +1,14 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpenIcon, GearSixIcon, PaletteIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
 import type { AccentPreference, ThemePreference } from "../../shared/api/settings";
-import { onAppearanceChanged } from "../../shared/api/events";
+import { accentStore, themeStore } from "../../shared/api/settingStores";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { AppearancePanel } from "./AppearancePanel";
 import { GeneralPanel } from "./GeneralPanel";
 import { McpSettingsPanel } from "./McpSettingsPanel";
 import { ReadingPanel } from "./ReadingPanel";
-import { loadAccent, loadTheme, saveAccent, saveTheme } from "./settingsValues";
+import { saveAccent, saveTheme } from "./settingsValues";
 import { syncDocumentAccent, syncDocumentTheme } from "./theme";
 import { useSavedSetting } from "./useSavedSetting";
 import "./settings.css";
@@ -27,24 +27,20 @@ export function SettingsWindow() {
   const [tab, setTab] = useState<SettingsTab>("general");
   // The mode and the color theme style this window too, so they live above the panels.
   const theme = useSavedSetting<ThemePreference>({
-    initial: "system",
-    load: loadTheme,
+    store: themeStore,
     save: saveTheme,
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
   const accent = useSavedSetting<AccentPreference>({
-    initial: "evergreen",
-    load: loadAccent,
+    store: accentStore,
     save: saveAccent,
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
-  const { setValue: setTheme } = theme;
 
   useLayoutEffect(() => syncDocumentTheme(theme.value), [theme.value]);
   useLayoutEffect(() => syncDocumentAccent(accent.value), [accent.value]);
-  useEffect(() => onAppearanceChanged(setTheme), [setTheme]);
 
   const tabLabels: Record<SettingsTab, string> = {
     general: t("settings.general"),

@@ -51,6 +51,8 @@ vi.mock("../../shared/api/events", () => ({
     settingsEvents.icon.push(callback);
     return () => {};
   },
+  onAccentChanged: () => () => {},
+  onReadAloudChanged: () => () => {},
   onLanguageChanged: () => () => {},
 }));
 

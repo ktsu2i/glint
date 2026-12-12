@@ -1,60 +1,54 @@
 import { useTranslation } from "react-i18next";
 import type { PageLayout } from "../../shared/api/books";
 import {
-  getReadAloudSettings,
   readAloudRates,
   saveReadAloudSettings,
   type ReadAloudSettings,
 } from "../../shared/api/settings";
+import { readAloudStore } from "../../shared/api/settingStores";
 import { isSpeechSupported, useSpeechVoices } from "../../shared/lib/speech";
 import {
-  getEpubTextSettings,
   saveEpubTextSettings,
   type EpubFont,
   type EpubSpacing,
   type EpubTextSettings,
 } from "./api";
 import { Segmented, Select, SettingsError, SettingsRow, SettingsSection, Toggle } from "./controls";
-import { loadPageLayout, loadShowBars, savePageLayout, saveShowBars } from "./settingsValues";
+import {
+  epubTextStore,
+  pageLayoutStore,
+  savePageLayout,
+  saveShowBars,
+  showBarsStore,
+} from "./settingsValues";
 import { useSavedSetting } from "./useSavedSetting";
 
 const minFontScale = 80;
 const maxFontScale = 200;
 const fontScaleStep = 10;
 
-const defaultEpubText: EpubTextSettings = {
-  epubFontScale: 100,
-  epubFont: "original",
-  epubLineHeight: "normal",
-  epubMargin: "normal",
-};
-
 export function ReadingPanel() {
   const { t } = useTranslation();
   const layout = useSavedSetting<PageLayout>({
-    initial: "single",
-    load: loadPageLayout,
+    store: pageLayoutStore,
     save: savePageLayout,
     loadError: "error.loadReading",
     saveError: "error.saveReading",
   });
   const bars = useSavedSetting({
-    initial: true,
-    load: loadShowBars,
+    store: showBarsStore,
     save: saveShowBars,
     loadError: "error.loadReading",
     saveError: "error.saveReading",
   });
   const text = useSavedSetting<EpubTextSettings>({
-    initial: defaultEpubText,
-    load: getEpubTextSettings,
+    store: epubTextStore,
     save: saveEpubTextSettings,
     loadError: "error.loadReading",
     saveError: "error.saveReading",
   });
   const readAloud = useSavedSetting<ReadAloudSettings>({
-    initial: { voice: "", rate: 1 },
-    load: getReadAloudSettings,
+    store: readAloudStore,
     save: saveReadAloudSettings,
     loadError: "error.loadReading",
     saveError: "error.saveReading",
