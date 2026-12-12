@@ -4,7 +4,6 @@ import type { AccentPreference, IconPreference } from "../../shared/api/settings
 
 export type IconGroupId =
   | "basic"
-  | "gradient"
   | "neon"
   | "glass"
   | "clay"
@@ -46,10 +45,12 @@ function finishInEveryColor(name: "gradient" | "neon" | "glass" | "clay"): IconP
   return accentOptions.map((accent) => `${name}-${accent}` as const);
 }
 
-/** The gallery in the order it shows: the basic tiles first, then the rest by kind. */
+/**
+ * The gallery in the order it shows: the basic tiles and the gradients first, then the rest
+ * by kind.
+ */
 export const iconGroups: IconGroup[] = [
-  { id: "basic", items: basicIcons },
-  { id: "gradient", items: finishInEveryColor("gradient") },
+  { id: "basic", items: [...basicIcons, ...finishInEveryColor("gradient")] },
   { id: "neon", items: finishInEveryColor("neon") },
   { id: "glass", items: finishInEveryColor("glass") },
   { id: "clay", items: finishInEveryColor("clay") },
@@ -190,12 +191,13 @@ function kindOf(icon: string): Kind | null {
 }
 
 /**
- * The heading of an icon shown under its group: a finish in six colors goes by its color
- * alone, since the group names the finish.
+ * The heading of an icon shown under its group: a dark tile or a finish with its own group
+ * goes by its color alone, since the group names it. The gradients share the basic group,
+ * so they keep their full name.
  */
 export function iconTitle(icon: string, t: TFunction): string {
   const kind = kindOf(icon);
-  if (kind === null || kind === "white") return iconName(icon, t);
+  if (kind === null || kind === "white" || kind === "gradient") return iconName(icon, t);
   const dash = icon.indexOf("-");
   return t(accentNameKeys[accentOf(dash < 0 ? icon : icon.slice(dash + 1))]);
 }

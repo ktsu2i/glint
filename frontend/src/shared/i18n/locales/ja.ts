@@ -288,7 +288,6 @@ export const ja: Record<TranslationKey, string> = {
     "取得したデータがPDFではありません。アプリを再起動して、もう一度開いてください。",
   "error.brokenPdf": "このPDFは壊れているため開けません。",
   "icons.group.basic": "ベーシック",
-  "icons.group.gradient": "グラデーション",
   "icons.group.neon": "ネオン",
   "icons.group.glass": "ガラス",
   "icons.group.clay": "クレイ",

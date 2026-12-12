@@ -20,7 +20,6 @@ import "./settings.css";
 
 const groupNameKeys: Record<IconGroupId, TranslationKey> = {
   basic: "icons.group.basic",
-  gradient: "icons.group.gradient",
   neon: "icons.group.neon",
   glass: "icons.group.glass",
   clay: "icons.group.clay",
