@@ -1,6 +1,6 @@
 # MCP server
 
-`Glint mcp` serves the library to AI clients over stdio. It runs without the app window, opens the database read-only on every tool call, and never changes anything. Access is controlled by "AI agent access" in [settings](settings.md).
+`Glint mcp` serves the library to AI clients over stdio. It runs without the app window, opens the database read-only on every tool call, and never changes anything.
 
 ## Sub-features
 
@@ -16,12 +16,11 @@
 - bookmarks: `get_bookmarks` returns `page`, plus `progress` for an EPUB
 - live-data: every call opens the database again, so it sees what the app saved last (page turns, new highlights and bookmarks) without a restart
 - read-only: calls change no rows, not even `last_opened_at` or the reading state
-- access-off: with the "Let AI agents read your library" switch off in the Integrations settings tab, every tool answers with an error asking the user to turn access on. Turning it back on works again on the next call
 - errors: an unknown `book_id`, an unknown `collection_id`, a `status` or `format` outside the listed values, an unknown heading path, a query outside 1–200 characters or over 12 words, and arguments that do not match the tool's schema each answer with an error that tells the model what to do next
 
 ## How to get to it (user POV)
 
-The user adds Glint to an AI client with the command or config shown in Settings → MCP → "Add to an AI agent". The client starts `Glint mcp` and calls the tools while the user chats; the user never sees the tools directly.
+The user adds Glint to an AI client with the command or config shown in Settings → AI → "MCP". The client starts `Glint mcp` and calls the tools while the user chats; the user never sees the tools directly.
 
 ## Driving it with go tool verify
 
@@ -78,15 +77,6 @@ go tool verify mcp list_books '{"collection_id":999}'          # "no collection 
 
 # read-only: the same rows before and after the calls
 go tool verify sql "select (select group_concat(updated_at) from book_reading_states), (select group_concat(last_opened_at) from books)"
-
-# access off and on again
-go tool verify open "/#settings"
-go tool verify reload
-go tool verify click tab "Integrations"
-go tool verify click switch "Let AI agents read your library"     # off
-go tool verify mcp list_books                     # error: "… turned off AI agent access …"
-go tool verify click switch "Let AI agents read your library"     # on again
-go tool verify mcp list_books                     # the books again
 ```
 
 ## Gotchas

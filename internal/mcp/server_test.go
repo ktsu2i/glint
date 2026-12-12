@@ -16,7 +16,6 @@ import (
 
 	"github.com/ktsu2i/glint/internal/library"
 	"github.com/ktsu2i/glint/internal/mcp"
-	"github.com/ktsu2i/glint/internal/settings"
 )
 
 type fixture struct {
@@ -613,22 +612,4 @@ func TestGetCurrentPage(t *testing.T) {
 	assert.Len(t, huge.Text, mcp.MaxReadRunes)
 
 	assert.Contains(t, f.call("get_current_page", map[string]any{"book_id": "missing"}, nil), "call list_books")
-}
-
-func TestToolsRespectTheAccessSetting(t *testing.T) {
-	f := newFixture(t)
-	f.addBook("book", "Book", library.BookFormatPDF, page(1, "", "text"))
-	manager := settings.NewManager(f.store)
-
-	_, err := manager.SaveMCP(t.Context(), settings.MCPSettings{Enabled: false})
-	require.NoError(t, err)
-	assert.Contains(t, f.call("list_books", nil, nil), "turned off AI agent access")
-	assert.Contains(t, f.call("read_pages", map[string]any{"book_id": "book", "first_page": 1}, nil), "turned off AI agent access")
-
-	_, err = manager.SaveMCP(t.Context(), settings.MCPSettings{Enabled: true})
-	require.NoError(t, err)
-	assert.Empty(t, f.call("list_books", nil, nil), "turning access back on takes effect on the next call")
-
-	require.NoError(t, f.store.SaveSetting(t.Context(), "mcp.enabled", "garbage"))
-	assert.Contains(t, f.call("list_books", nil, nil), "invalid saved MCP setting")
 }

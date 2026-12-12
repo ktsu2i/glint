@@ -1,13 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
-import { SettingsError, SettingsRow, SettingsSection, Toggle } from "./controls";
+import { SettingsError, SettingsRow, SettingsSection } from "./controls";
 import { mcpClients, mcpSnippet, type McpClient } from "./mcpSnippets";
-import { useCopy, useMcpSettings } from "./useMcpSettings";
+import { useCopy, useMcpCommand } from "./useMcpSettings";
 
 export function McpSettingsPanel() {
   const { t } = useTranslation();
-  const { enabled, loading, saving, error, command, commandError, changeEnabled } =
-    useMcpSettings();
+  const { command, error } = useMcpCommand();
   const { copied, failed, copy } = useCopy<McpClient>();
 
   const clientLabels: Record<McpClient, [string, string]> = {
@@ -18,20 +17,8 @@ export function McpSettingsPanel() {
 
   return (
     <>
-      <SettingsSection title={t("settings.mcpAccess")}>
-        <SettingsRow label={t("settings.mcpAllow")} description={t("settings.mcpAllowDescription")}>
-          <Toggle
-            label={t("settings.mcpAllow")}
-            checked={enabled}
-            disabled={loading || saving}
-            onChange={(next) => void changeEnabled(next)}
-          />
-        </SettingsRow>
-      </SettingsSection>
-      <SettingsError message={error} />
-
       {command ? (
-        <SettingsSection title={t("settings.mcpSetup")} note={t("settings.mcpSetupDescription")}>
+        <SettingsSection title={t("settings.mcp")} note={t("settings.mcpNote")}>
           {mcpClients.map((client) => {
             const [label, hint] = clientLabels[client];
             const snippet = mcpSnippet(client, command);
@@ -67,7 +54,7 @@ export function McpSettingsPanel() {
           })}
         </SettingsSection>
       ) : null}
-      <SettingsError message={commandError} />
+      <SettingsError message={error} />
     </>
   );
 }

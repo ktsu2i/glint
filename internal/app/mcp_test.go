@@ -8,27 +8,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/ktsu2i/glint/internal/app"
 )
-
-func TestSettingsServiceRoundTripsMCPSettings(t *testing.T) {
-	h := newHarness(t)
-	service := app.NewSettingsService(h.settings, nil, nil)
-	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
-
-	got, err := service.GetMCPSettings()
-	require.NoError(t, err)
-	assert.Equal(t, app.MCPSettings{Enabled: true}, got)
-
-	saved, err := service.SaveMCPSettings(app.MCPSettings{Enabled: false})
-	require.NoError(t, err)
-	assert.Equal(t, app.MCPSettings{Enabled: false}, saved)
-	got, err = service.GetMCPSettings()
-	require.NoError(t, err)
-	assert.Equal(t, app.MCPSettings{Enabled: false}, got)
-}
 
 func TestSettingsServiceReturnsTheMCPCommandOfTheRunningBinary(t *testing.T) {
 	h := newHarness(t)

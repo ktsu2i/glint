@@ -1,9 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({
-  getMcpSettings: vi.fn(),
-  saveMcpSettings: vi.fn(),
   getMcpCommand: vi.fn(),
   copyText: vi.fn(),
 }));
@@ -39,8 +37,6 @@ const command = { path: "/Applications/Glint.app/Contents/MacOS/Glint", args: ["
 
 beforeEach(() => {
   vi.clearAllMocks();
-  backend.getMcpSettings.mockResolvedValue({ enabled: true });
-  backend.saveMcpSettings.mockImplementation(async (enabled: boolean) => ({ enabled }));
   backend.getMcpCommand.mockResolvedValue(command);
   backend.copyText.mockResolvedValue(undefined);
 });
@@ -49,52 +45,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function accessSwitch() {
-  const access = await screen.findByRole("switch", { name: "Let AI agents read your library" });
-  await waitFor(() => expect(access).toHaveProperty("disabled", false));
-  return access;
-}
-
 describe("McpSettingsPanel", () => {
-  it("restores and saves the access setting", async () => {
-    render(<McpSettingsPanel />);
-    const access = await accessSwitch();
-    expect(access.getAttribute("aria-checked")).toBe("true");
-
-    fireEvent.click(access);
-    await waitFor(() => expect(backend.saveMcpSettings).toHaveBeenCalledWith(false));
-    await waitFor(() => expect(access.getAttribute("aria-checked")).toBe("false"));
-  });
-
-  it("starts from a saved denial", async () => {
-    backend.getMcpSettings.mockResolvedValue({ enabled: false });
-    render(<McpSettingsPanel />);
-    const access = await accessSwitch();
-    await waitFor(() => expect(access.getAttribute("aria-checked")).toBe("false"));
-  });
-
-  it("rolls back when saving fails", async () => {
-    backend.saveMcpSettings.mockRejectedValue(new Error("settings unavailable"));
-    render(<McpSettingsPanel />);
-    const access = await accessSwitch();
-
-    fireEvent.click(access);
-
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "settings unavailable");
-    expect(access.getAttribute("aria-checked")).toBe("true");
-  });
-
-  it("reports a setting that cannot be loaded", async () => {
-    backend.getMcpSettings.mockRejectedValue("nope");
-    render(<McpSettingsPanel />);
-    expect(await screen.findByRole("alert")).toHaveProperty(
-      "textContent",
-      "Could not load MCP settings.",
-    );
-  });
-
   it("shows the setup for each client with the app's path", async () => {
     render(<McpSettingsPanel />);
+    expect(await screen.findByRole("heading", { name: "MCP", level: 2 })).toBeTruthy();
 
     const claudeCode = await screen.findByLabelText("Claude Code", { selector: "pre" });
     expect(claudeCode.textContent).toBe(
@@ -162,31 +116,25 @@ describe("McpSettingsPanel", () => {
   });
 
   it("ignores results that arrive after it closes", async () => {
-    const settings = deferred<{ enabled: boolean }>();
-    const loadedCommand = deferred<typeof command>();
-    backend.getMcpSettings.mockReturnValue(settings.promise);
-    backend.getMcpCommand.mockReturnValue(loadedCommand.promise);
+    const loaded = deferred<typeof command>();
+    backend.getMcpCommand.mockReturnValue(loaded.promise);
     const { unmount } = render(<McpSettingsPanel />);
     unmount();
 
     await act(async () => {
-      settings.resolve({ enabled: false });
-      loadedCommand.reject(new Error("late"));
+      loaded.resolve(command);
     });
-    expect(backend.getMcpSettings).toHaveBeenCalled();
+    expect(backend.getMcpCommand).toHaveBeenCalled();
   });
 
   it("ignores a failed load after it closes", async () => {
-    const settings = deferred<{ enabled: boolean }>();
-    const loadedCommand = deferred<typeof command>();
-    backend.getMcpSettings.mockReturnValue(settings.promise);
-    backend.getMcpCommand.mockReturnValue(loadedCommand.promise);
+    const loaded = deferred<typeof command>();
+    backend.getMcpCommand.mockReturnValue(loaded.promise);
     const { unmount } = render(<McpSettingsPanel />);
     unmount();
 
     await act(async () => {
-      settings.reject(new Error("late"));
-      loadedCommand.resolve(command);
+      loaded.reject(new Error("late"));
     });
     expect(backend.getMcpCommand).toHaveBeenCalled();
   });

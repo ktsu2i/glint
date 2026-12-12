@@ -28,8 +28,6 @@ const feature = vi.hoisted(() => ({
   saveLibrarySortOrder: vi.fn(),
   getEpubTextSettings: vi.fn(),
   saveEpubTextSettings: vi.fn(),
-  getMcpSettings: async () => ({ enabled: true }),
-  saveMcpSettings: async (enabled: boolean) => ({ enabled }),
   getMcpCommand: async () => ({
     path: "/Applications/Glint.app/Contents/MacOS/Glint",
     args: ["mcp"],
@@ -120,11 +118,9 @@ describe("SettingsWindow", () => {
     await openTab("読書");
     expect(screen.getByRole("heading", { name: "読書", level: 1 })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "本を開いたとき", level: 2 })).toBeTruthy();
-    await openTab("連携");
-    expect(screen.getByRole("heading", { name: "連携", level: 1 })).toBeTruthy();
-    expect(
-      await screen.findByRole("heading", { name: "AIエージェント（MCP）", level: 2 }),
-    ).toBeTruthy();
+    await openTab("AI");
+    expect(screen.getByRole("heading", { name: "AI", level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "MCP", level: 2 })).toBeTruthy();
     expect((await screen.findByLabelText("Codex", { selector: "pre" })).textContent).toContain(
       "[mcp_servers.glint]",
     );

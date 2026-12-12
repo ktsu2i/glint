@@ -12,10 +12,7 @@ import (
 
 	"github.com/ktsu2i/glint/internal/books"
 	"github.com/ktsu2i/glint/internal/library"
-	"github.com/ktsu2i/glint/internal/settings"
 )
-
-var errDisabled = errors.New("the user turned off AI agent access in Glint's settings: ask them to turn it on in Glint > Settings > MCP if they want you to read their books")
 
 const instructions = `Glint is the user's local PDF and EPUB library. These tools read it; none of them change anything.
 
@@ -89,13 +86,6 @@ func addTool[In, Out any](
 			return nil, output, toolError(err)
 		}
 		defer func() { _ = store.Close() }()
-		access, err := settings.NewManager(store).GetMCP(ctx)
-		if err != nil {
-			return nil, output, err
-		}
-		if !access.Enabled {
-			return nil, output, errDisabled
-		}
 		output, err = handler(ctx, books.NewReader(store), input)
 		if err != nil {
 			return nil, output, toolError(err)
