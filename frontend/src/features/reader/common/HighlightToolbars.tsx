@@ -1,7 +1,7 @@
 import { NotePencilIcon, TrashIcon } from "@phosphor-icons/react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { HighlightColor } from "../api";
+import { useNoteDraft } from "./useNoteDraft";
 
 const highlightColors: HighlightColor[] = ["yellow", "green", "pink", "purple"];
 
@@ -75,7 +75,9 @@ export function HighlightActionsToolbar({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState(false);
+  const noteDraft = useNoteDraft(note, onSaveNote);
+  const { draft } = noteDraft;
+  const editing = draft !== null;
   const style = floatingStyle(anchor, editing || note ? noteRoom : undefined);
   // Above the highlight the note sits on top, so the toolbar stays next to the text.
   const above = "transform" in style;
@@ -112,7 +114,7 @@ export function HighlightActionsToolbar({
           title={note ? t("reader.editNote") : t("reader.addNote")}
           aria-pressed={editing}
           disabled={busy}
-          onClick={() => setEditing((open) => !open)}
+          onClick={() => (draft === null ? noteDraft.open() : void noteDraft.close(draft))}
         >
           <NotePencilIcon size={15} weight={note ? "fill" : "regular"} aria-hidden="true" />
         </button>
@@ -122,54 +124,43 @@ export function HighlightActionsToolbar({
           aria-label={t("reader.removeHighlight")}
           title={t("reader.removeHighlight")}
           disabled={busy}
-          onClick={onRemove}
+          onClick={() => {
+            noteDraft.discard();
+            onRemove();
+          }}
         >
           <TrashIcon size={15} aria-hidden="true" />
         </button>
       </div>
-      {editing ? (
-        <HighlightNoteEditor
-          note={note}
-          busy={busy}
-          onCancel={() => setEditing(false)}
-          onSave={async (draft) => {
-            if (await onSaveNote(draft)) {
-              setEditing(false);
-            }
-          }}
-        />
-      ) : (
+      {draft === null ? (
         note && (
           <p className="reader-highlight-note" aria-label={t("reader.note")}>
             {note}
           </p>
         )
+      ) : (
+        <HighlightNoteEditor
+          draft={draft}
+          onChange={noteDraft.change}
+          onClose={() => void noteDraft.close(draft)}
+        />
       )}
     </div>
   );
 }
 
 function HighlightNoteEditor({
-  note,
-  busy,
-  onCancel,
-  onSave,
+  draft,
+  onChange,
+  onClose,
 }: {
-  note: string;
-  busy: boolean;
-  onCancel: () => void;
-  onSave: (note: string) => Promise<void>;
+  draft: string;
+  onChange: (draft: string) => void;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(note);
   return (
-    <form
-      className="reader-highlight-note"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void onSave(draft);
-      }}
-    >
+    <div className="reader-highlight-note is-editing">
       <textarea
         aria-label={t("reader.note")}
         placeholder={t("reader.notePlaceholder")}
@@ -178,25 +169,25 @@ function HighlightNoteEditor({
         rows={4}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- the note was opened to be written.
         autoFocus
-        onChange={(event) => setDraft(event.target.value)}
+        // Continue an existing note from its end.
+        onFocus={(event) => {
+          const end = event.target.value.length;
+          event.target.setSelectionRange(end, end);
+        }}
+        onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Escape") {
+          if (
+            event.key === "Escape" ||
+            (event.key === "Enter" && (event.metaKey || event.ctrlKey))
+          ) {
             event.preventDefault();
-            onCancel();
-          } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            void onSave(draft);
+            onClose();
           }
         }}
       />
-      <div className="reader-highlight-note-actions">
-        <button type="button" className="glass-button" onClick={onCancel}>
-          {t("reader.cancelNote")}
-        </button>
-        <button type="submit" className="solid-button" disabled={busy}>
-          {t("reader.saveNote")}
-        </button>
-      </div>
-    </form>
+      <kbd className="reader-highlight-note-hint" aria-hidden="true">
+        ⌘↩
+      </kbd>
+    </div>
   );
 }

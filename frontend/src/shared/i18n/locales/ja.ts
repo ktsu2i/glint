@@ -230,8 +230,6 @@ export const ja: Record<TranslationKey, string> = {
   "reader.editNote": "メモを編集",
   "reader.note": "メモ",
   "reader.notePlaceholder": "メモを書く…",
-  "reader.saveNote": "保存",
-  "reader.cancelNote": "キャンセル",
   "reader.color.yellow": "黄色",
   "reader.color.green": "緑",
   "reader.color.pink": "ピンク",

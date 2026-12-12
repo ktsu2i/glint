@@ -268,6 +268,8 @@ const effectFiles = [
   "src/features/library/useBookPreparation.ts",
   // Highlights and bookmarks: loaded per book, then changed in place while the book is open.
   "src/features/reader/common/useSavedList.ts",
+  // A note draft, saved when its editor goes away however it is closed.
+  "src/features/reader/common/useNoteDraft.ts",
 ];
 
 function restrictImports(

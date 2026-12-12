@@ -227,8 +227,6 @@ export const en = {
   "reader.editNote": "Edit note",
   "reader.note": "Note",
   "reader.notePlaceholder": "Write a note…",
-  "reader.saveNote": "Save",
-  "reader.cancelNote": "Cancel",
   "reader.color.yellow": "yellow",
   "reader.color.green": "green",
   "reader.color.pink": "pink",

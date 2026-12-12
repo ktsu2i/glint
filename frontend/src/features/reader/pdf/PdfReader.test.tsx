@@ -1317,7 +1317,10 @@ describe("PdfReader", () => {
       fireEvent.change(screen.getByRole("textbox", { name: "メモ" }), {
         target: { value: " 後で読み返す " },
       });
-      fireEvent.click(screen.getByRole("button", { name: "保存" }));
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "メモ" }), {
+        key: "Enter",
+        metaKey: true,
+      });
       await waitFor(() =>
         expect(backend.changeHighlightNote).toHaveBeenCalledWith("book-1", 41, " 後で読み返す "),
       );

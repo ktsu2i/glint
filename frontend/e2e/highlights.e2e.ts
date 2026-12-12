@@ -64,10 +64,26 @@ test("writes a note on a PDF highlight and keeps it after a restart", async ({ g
   await mouseClick(page, page.locator(".highlight-mark.is-yellow").first());
   await page.getByRole("button", { name: "Edit note", exact: true }).click();
   await page.getByRole("textbox", { name: "Note", exact: true }).fill("");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("textbox", { name: "Note", exact: true }).press("Escape");
 
   await expect(page.getByRole("button", { name: "Add note", exact: true })).toBeVisible();
   expect(glint.sql("select note from book_highlights")).toEqual([{ note: "" }]);
+});
+
+test("keeps a half-written note when a click on the page closes it", async ({ glint, page }) => {
+  await importBook(glint, page, fixture("generated-reader.pdf"));
+  await selectText(page, pdfText(page, 1));
+  await page.getByRole("button", { name: "Highlight in yellow", exact: true }).click();
+  await mouseClick(page, page.locator(".highlight-mark.is-yellow").first());
+
+  await page.getByRole("button", { name: "Add note", exact: true }).click();
+  await page.getByRole("textbox", { name: "Note", exact: true }).fill("Half written");
+  await mouseClick(page, page.locator(".pdf-page[data-page='1']"));
+
+  await expect(page.getByRole("toolbar", { name: "Highlight", exact: true })).toHaveCount(0);
+  await expect
+    .poll(() => glint.sql("select note from book_highlights"))
+    .toEqual([{ note: "Half written" }]);
 });
 
 test("highlights EPUB text by CFI and keeps it after a restart", async ({ glint, page }) => {
