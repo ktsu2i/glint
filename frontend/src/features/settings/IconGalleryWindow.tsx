@@ -25,13 +25,6 @@ const groupNameKeys: Record<IconGroupId, TranslationKey> = {
   glass: "icons.group.glass",
   clay: "icons.group.clay",
   specials: "icons.group.specials",
-  year: "icons.group.year",
-  nature: "icons.group.nature",
-  materials: "icons.group.materials",
-  graphic: "icons.group.graphic",
-  atmosphere: "icons.group.atmosphere",
-  craft: "icons.group.craft",
-  retro: "icons.group.retro",
 };
 
 function IconArt({ icon, size }: { icon: IconPreference; size: number }) {

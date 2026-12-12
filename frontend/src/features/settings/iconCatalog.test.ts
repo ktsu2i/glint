@@ -29,7 +29,7 @@ describe("icon catalog", () => {
   const icons = iconGroups.flatMap((group) => group.items);
 
   it("lists every icon once, the basic tiles first", () => {
-    expect(icons).toHaveLength(101);
+    expect(icons).toHaveLength(51);
     expect(new Set(icons).size).toBe(icons.length);
     expect(iconGroups[0]?.items.slice(0, 2)).toEqual(["evergreen", "violet"]);
   });
@@ -54,7 +54,7 @@ describe("icon catalog", () => {
     expect(iconName("ember-light", t)).toBe("Ember on white");
     expect(iconName("neon-cobalt", t)).toBe("Neon · Cobalt");
     expect(iconName("gold-foil", t)).toBe("Gold foil");
-    expect(iconName("cross-stitch", translator("ja"))).toBe("クロスステッチ");
+    expect(iconName("walnut", translator("ja"))).toBe("ウォルナット");
   });
 
   it("falls back for a name it does not know", () => {
@@ -88,6 +88,6 @@ describe("icon catalog", () => {
     expect(iconColors("ember")[1]).toEqual({ accent: "violet", icon: "violet" });
     expect(iconColors("ember-light")[1]).toEqual({ accent: "violet", icon: "violet-light" });
     expect(iconColors("gold-foil")).toEqual([]);
-    expect(iconGroupOf("sumi")).toBe("atmosphere");
+    expect(iconGroupOf("walnut")).toBe("specials");
   });
 });

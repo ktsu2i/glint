@@ -67,8 +67,8 @@ describe("IconGalleryWindow", () => {
     render(<IconGalleryWindowApp />);
 
     expect(await screen.findByRole("heading", { name: "App Icons", level: 1 })).toBeTruthy();
-    expect(screen.getByText("101 icons")).toBeTruthy();
-    expect(screen.getAllByRole("region")).toHaveLength(13);
+    expect(screen.getByText("51 icons")).toBeTruthy();
+    expect(screen.getAllByRole("region")).toHaveLength(6);
     await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
     expect(icon("Violet").getAttribute("aria-pressed")).toBe("true");
     expect(icon("Neon · Ember").getAttribute("title")).toBe("Neon · Ember");
@@ -133,14 +133,14 @@ describe("IconGalleryWindow", () => {
     render(<IconGalleryWindowApp />);
     await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
 
-    fireEvent.click(groups().getByRole("button", { name: /Through the year/ }));
+    fireEvent.click(groups().getByRole("button", { name: /Specials/ }));
     expect(
       groups()
-        .getByRole("button", { name: /Through the year/ })
+        .getByRole("button", { name: /Specials/ })
         .getAttribute("aria-pressed"),
     ).toBe("true");
     expect(screen.getAllByRole("region")).toHaveLength(1);
-    expect(icon("Hanabi")).toBeTruthy();
+    expect(icon("Walnut")).toBeTruthy();
 
     fireEvent.click(groups().getByRole("button", { name: /All/ }));
     fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
@@ -148,7 +148,7 @@ describe("IconGalleryWindow", () => {
     });
     expect(
       screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")),
-    ).toEqual(["Glass", "Seasons and nature", "Atmosphere"]);
+    ).toEqual(["Glass"]);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
       target: { value: "nothing like this" },
@@ -162,13 +162,13 @@ describe("IconGalleryWindow", () => {
     await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
 
     act(() => {
-      events.icon.forEach((callback) => callback("sumi"));
+      events.icon.forEach((callback) => callback("pixel"));
       events.appearance.forEach((callback) => callback("light"));
       events.accent.forEach((callback) => callback("ember"));
     });
 
-    expect(icon("Sumi").getAttribute("aria-current")).toBe("true");
-    expect(panel().getByRole("heading", { name: "Sumi" })).toBeTruthy();
+    expect(icon("Pixel").getAttribute("aria-current")).toBe("true");
+    expect(panel().getByRole("heading", { name: "Pixel" })).toBeTruthy();
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.documentElement.dataset.accent).toBe("ember");
   });

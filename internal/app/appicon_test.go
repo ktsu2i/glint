@@ -268,5 +268,5 @@ func TestAccentAppIconHasAnImageForEveryEmbeddedIcon(t *testing.T) {
 			assert.Equal(t, heicBrand, surface.calls[0].png[4:12], name)
 		}
 	}
-	assert.Equal(t, 89, gallery)
+	assert.Equal(t, 39, gallery)
 }

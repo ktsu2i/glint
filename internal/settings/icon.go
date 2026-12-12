@@ -22,22 +22,15 @@ type Icon string
 
 // galleryIcons lists the icons of the gallery beyond the basic ones.
 var galleryIcons = map[Icon]struct{}{
-	"ajisai": {}, "aurora": {}, "autumn": {}, "candlelight": {}, "chocolate": {}, "clay-cobalt": {},
-	"clay-coral": {}, "clay-ember": {}, "clay-evergreen": {}, "clay-graphite": {}, "clay-violet": {},
-	"concrete": {}, "copper-foil": {}, "cork": {}, "cross-stitch": {}, "diamond": {}, "e-ink": {},
-	"emerald": {}, "forest": {}, "frost": {}, "gift": {}, "ginkgo": {}, "glass-cobalt": {},
-	"glass-coral": {}, "glass-ember": {}, "glass-evergreen": {}, "glass-graphite": {},
-	"glass-violet": {}, "glitch": {}, "gold-foil": {}, "gradient-cobalt": {}, "gradient-coral": {},
-	"gradient-ember": {}, "gradient-evergreen": {}, "gradient-graphite": {}, "gradient-violet": {},
-	"halftone": {}, "halloween": {}, "hanabi": {}, "holo": {}, "honey": {}, "isometric": {},
-	"jelly": {}, "knit": {}, "koinobori": {}, "lava": {}, "lcd": {}, "leather": {}, "letterpress": {},
-	"linocut": {}, "liquid-chrome": {}, "marble": {}, "matcha": {}, "mosaic": {}, "neon-cobalt": {},
-	"neon-coral": {}, "neon-ember": {}, "neon-evergreen": {}, "neon-graphite": {}, "neon-violet": {},
-	"new-leaves": {}, "new-year": {}, "obsidian": {}, "ocean": {}, "origami": {}, "outline": {},
-	"papercut": {}, "pixel": {}, "pop": {}, "porcelain": {}, "riso": {}, "ruby": {}, "sakura": {},
-	"sea-glass": {}, "silver-foil": {}, "snow": {}, "stained-glass": {}, "stitched": {}, "sumi": {},
-	"sunset": {}, "terminal": {}, "terrazzo": {}, "tsukimi": {}, "ume": {}, "vaporwave": {},
-	"velvet": {}, "walnut": {}, "watermelon": {}, "wireframe": {},
+	"aurora": {}, "clay-cobalt": {}, "clay-coral": {}, "clay-ember": {}, "clay-evergreen": {},
+	"clay-graphite": {}, "clay-violet": {}, "copper-foil": {}, "diamond": {}, "emerald": {},
+	"glass-cobalt": {}, "glass-coral": {}, "glass-ember": {}, "glass-evergreen": {},
+	"glass-graphite": {}, "glass-violet": {}, "gold-foil": {}, "gradient-cobalt": {},
+	"gradient-coral": {}, "gradient-ember": {}, "gradient-evergreen": {}, "gradient-graphite": {},
+	"gradient-violet": {}, "holo": {}, "jelly": {}, "marble": {}, "neon-cobalt": {},
+	"neon-coral": {}, "neon-ember": {}, "neon-evergreen": {}, "neon-graphite": {},
+	"neon-violet": {}, "obsidian": {}, "pixel": {}, "riso": {}, "ruby": {}, "silver-foil": {},
+	"sunset": {}, "walnut": {},
 }
 
 func (icon Icon) Valid() bool {

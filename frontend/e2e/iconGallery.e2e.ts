@@ -13,7 +13,7 @@ test("uses an icon from the gallery and keeps it after a restart", async ({ glin
   const panel = page.getByRole("complementary", { name: "Selected icon" });
 
   await open("#icons");
-  await expect(page.getByText("101 icons")).toBeVisible();
+  await expect(page.getByText("51 icons")).toBeVisible();
   await expect(icon("Evergreen")).toHaveAttribute("aria-current", "true");
   await icon("Gold foil").click();
   await expect(panel.getByRole("heading", { name: "Gold foil" })).toBeVisible();

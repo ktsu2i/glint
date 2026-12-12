@@ -2,20 +2,7 @@ import type { TFunction } from "i18next";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import type { AccentPreference, IconPreference } from "../../shared/api/settings";
 
-export type IconGroupId =
-  | "basic"
-  | "gradient"
-  | "neon"
-  | "glass"
-  | "clay"
-  | "specials"
-  | "year"
-  | "nature"
-  | "materials"
-  | "graphic"
-  | "atmosphere"
-  | "craft"
-  | "retro";
+export type IconGroupId = "basic" | "gradient" | "neon" | "glass" | "clay" | "specials";
 
 type IconGroup = { id: IconGroupId; items: IconPreference[] };
 
@@ -71,36 +58,11 @@ export const iconGroups: IconGroup[] = [
       "obsidian",
       "pixel",
       "marble",
-      "letterpress",
       "walnut",
       "sunset",
       "jelly",
-      "stitched",
     ],
   },
-  {
-    id: "year",
-    items: [
-      "new-year",
-      "chocolate",
-      "ume",
-      "new-leaves",
-      "koinobori",
-      "ajisai",
-      "watermelon",
-      "hanabi",
-      "tsukimi",
-      "halloween",
-      "ginkgo",
-      "gift",
-    ],
-  },
-  { id: "nature", items: ["sakura", "autumn", "snow", "matcha", "honey", "sea-glass"] },
-  { id: "materials", items: ["concrete", "terrazzo", "porcelain", "frost", "cork", "velvet"] },
-  { id: "graphic", items: ["outline", "halftone", "origami", "isometric", "glitch", "pop"] },
-  { id: "atmosphere", items: ["candlelight", "ocean", "forest", "sumi", "stained-glass", "lava"] },
-  { id: "craft", items: ["knit", "papercut", "mosaic", "cross-stitch", "linocut", "leather"] },
-  { id: "retro", items: ["terminal", "vaporwave", "lcd", "wireframe", "e-ink", "liquid-chrome"] },
 ];
 
 export const accentNameKeys: Record<AccentPreference, TranslationKey> = {
@@ -132,59 +94,9 @@ const nameKeys: Partial<Record<string, TranslationKey>> = {
   obsidian: "icons.name.obsidian",
   pixel: "icons.name.pixel",
   marble: "icons.name.marble",
-  letterpress: "icons.name.letterpress",
   walnut: "icons.name.walnut",
   sunset: "icons.name.sunset",
   jelly: "icons.name.jelly",
-  stitched: "icons.name.stitched",
-  "new-year": "icons.name.newYear",
-  chocolate: "icons.name.chocolate",
-  ume: "icons.name.ume",
-  "new-leaves": "icons.name.newLeaves",
-  koinobori: "icons.name.koinobori",
-  ajisai: "icons.name.ajisai",
-  watermelon: "icons.name.watermelon",
-  hanabi: "icons.name.hanabi",
-  tsukimi: "icons.name.tsukimi",
-  halloween: "icons.name.halloween",
-  ginkgo: "icons.name.ginkgo",
-  gift: "icons.name.gift",
-  sakura: "icons.name.sakura",
-  autumn: "icons.name.autumn",
-  snow: "icons.name.snow",
-  matcha: "icons.name.matcha",
-  honey: "icons.name.honey",
-  "sea-glass": "icons.name.seaGlass",
-  concrete: "icons.name.concrete",
-  terrazzo: "icons.name.terrazzo",
-  porcelain: "icons.name.porcelain",
-  frost: "icons.name.frost",
-  cork: "icons.name.cork",
-  velvet: "icons.name.velvet",
-  outline: "icons.name.outline",
-  halftone: "icons.name.halftone",
-  origami: "icons.name.origami",
-  isometric: "icons.name.isometric",
-  glitch: "icons.name.glitch",
-  pop: "icons.name.pop",
-  candlelight: "icons.name.candlelight",
-  ocean: "icons.name.ocean",
-  forest: "icons.name.forest",
-  sumi: "icons.name.sumi",
-  "stained-glass": "icons.name.stainedGlass",
-  lava: "icons.name.lava",
-  knit: "icons.name.knit",
-  papercut: "icons.name.papercut",
-  mosaic: "icons.name.mosaic",
-  "cross-stitch": "icons.name.crossStitch",
-  linocut: "icons.name.linocut",
-  leather: "icons.name.leather",
-  terminal: "icons.name.terminal",
-  vaporwave: "icons.name.vaporwave",
-  lcd: "icons.name.lcd",
-  wireframe: "icons.name.wireframe",
-  "e-ink": "icons.name.eInk",
-  "liquid-chrome": "icons.name.liquidChrome",
 };
 
 const aboutKeys: Partial<Record<string, TranslationKey>> = {
@@ -200,59 +112,9 @@ const aboutKeys: Partial<Record<string, TranslationKey>> = {
   obsidian: "icons.about.obsidian",
   pixel: "icons.about.pixel",
   marble: "icons.about.marble",
-  letterpress: "icons.about.letterpress",
   walnut: "icons.about.walnut",
   sunset: "icons.about.sunset",
   jelly: "icons.about.jelly",
-  stitched: "icons.about.stitched",
-  concrete: "icons.about.concrete",
-  terrazzo: "icons.about.terrazzo",
-  porcelain: "icons.about.porcelain",
-  frost: "icons.about.frost",
-  cork: "icons.about.cork",
-  velvet: "icons.about.velvet",
-  outline: "icons.about.outline",
-  halftone: "icons.about.halftone",
-  origami: "icons.about.origami",
-  isometric: "icons.about.isometric",
-  glitch: "icons.about.glitch",
-  pop: "icons.about.pop",
-  candlelight: "icons.about.candlelight",
-  ocean: "icons.about.ocean",
-  forest: "icons.about.forest",
-  sumi: "icons.about.sumi",
-  "stained-glass": "icons.about.stainedGlass",
-  lava: "icons.about.lava",
-  knit: "icons.about.knit",
-  papercut: "icons.about.papercut",
-  mosaic: "icons.about.mosaic",
-  "cross-stitch": "icons.about.crossStitch",
-  linocut: "icons.about.linocut",
-  leather: "icons.about.leather",
-  terminal: "icons.about.terminal",
-  vaporwave: "icons.about.vaporwave",
-  lcd: "icons.about.lcd",
-  wireframe: "icons.about.wireframe",
-  "e-ink": "icons.about.eInk",
-  "liquid-chrome": "icons.about.liquidChrome",
-  sakura: "icons.about.sakura",
-  autumn: "icons.about.autumn",
-  snow: "icons.about.snow",
-  matcha: "icons.about.matcha",
-  honey: "icons.about.honey",
-  "sea-glass": "icons.about.seaGlass",
-  "new-year": "icons.about.newYear",
-  chocolate: "icons.about.chocolate",
-  ume: "icons.about.ume",
-  "new-leaves": "icons.about.newLeaves",
-  koinobori: "icons.about.koinobori",
-  ajisai: "icons.about.ajisai",
-  watermelon: "icons.about.watermelon",
-  hanabi: "icons.about.hanabi",
-  tsukimi: "icons.about.tsukimi",
-  halloween: "icons.about.halloween",
-  ginkgo: "icons.about.ginkgo",
-  gift: "icons.about.gift",
 };
 
 // The basic tiles are PNGs drawn on the macOS icon grid; the gallery icons are their SVG
