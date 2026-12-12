@@ -66,7 +66,7 @@ body:has(.settings-window) {
   border-radius: 7px;
   background: transparent;
   color: var(--settings-ink);
-  cursor: default;
+  cursor: pointer;
   font-size: 13px;
   text-align: left;
   --wails-draggable: no-drag;
@@ -198,7 +198,7 @@ body:has(.settings-window) {
   align-items: center;
   gap: 6px;
   padding: 0 10px;
-  cursor: default;
+  cursor: pointer;
 }
 
 .settings-button:active {
@@ -207,6 +207,7 @@ body:has(.settings-window) {
 
 .settings-select {
   height: 26px;
+  cursor: pointer;
   max-width: 260px;
   padding: 0 6px;
 }
@@ -220,7 +221,7 @@ body:has(.settings-window) {
   border: 0;
   border-radius: 10px;
   background: var(--settings-off);
-  cursor: default;
+  cursor: pointer;
   transition: background 0.15s;
 }
 
@@ -260,7 +261,7 @@ body:has(.settings-window) {
   border-radius: 5px;
   background: transparent;
   color: var(--settings-ink);
-  cursor: default;
+  cursor: pointer;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -282,7 +283,7 @@ body:has(.settings-window) {
   border: 0;
   background: transparent;
   color: var(--settings-ink);
-  cursor: default;
+  cursor: pointer;
   font-size: 11px;
 }
 
@@ -300,6 +301,7 @@ body:has(.settings-window) {
 
 .settings-window button:disabled,
 .settings-window select:disabled {
+  cursor: default;
   opacity: 0.5;
 }
 
@@ -319,7 +321,7 @@ body:has(.settings-window) {
   border: 0;
   background: transparent;
   color: var(--settings-ink);
-  cursor: default;
+  cursor: pointer;
   font-size: 12px;
 }
 
@@ -378,7 +380,7 @@ body:has(.settings-window) {
   border: 0;
   border-radius: 10px;
   background: transparent;
-  cursor: default;
+  cursor: pointer;
 }
 
 .settings-app-icon img {
