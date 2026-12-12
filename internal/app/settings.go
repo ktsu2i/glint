@@ -51,10 +51,6 @@ type PageLayoutSettings struct {
 	DefaultLayout string `json:"defaultLayout"`
 }
 
-type TintSettings struct {
-	Enabled bool `json:"enabled"`
-}
-
 type ReadAloudSettings struct {
 	Voice string  `json:"voice"`
 	Rate  float64 `json:"rate"`
@@ -62,9 +58,7 @@ type ReadAloudSettings struct {
 
 const (
 	appearanceChangedEvent = "settings:appearance-changed"
-	accentChangedEvent     = "settings:accent-changed"
 	languageChangedEvent   = "settings:language-changed"
-	tintChangedEvent       = "settings:tint-changed"
 	readerChangedEvent     = "settings:reader-changed"
 	readAloudChangedEvent  = "settings:read-aloud-changed"
 	libraryChangedEvent    = "settings:library-changed"
@@ -159,8 +153,8 @@ func (s *SettingsService) SaveAccentSettings(request SaveAccentSettingsRequest) 
 	})
 	if errors.Is(err, settings.ErrInvalidAccent) {
 		return AccentSettings{}, s.text.error(s.ctx,
-			"Theme color must be evergreen, violet, ember, cobalt, coral, or graphite.",
-			"テーマカラーは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
+			"App icon must be evergreen, violet, ember, cobalt, coral, or graphite.",
+			"アプリアイコンは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
 		)
 	}
 	if err != nil {
@@ -170,7 +164,6 @@ func (s *SettingsService) SaveAccentSettings(request SaveAccentSettingsRequest) 
 	if s.icon != nil {
 		s.icon.Apply(result.Accent)
 	}
-	s.emit(accentChangedEvent, result)
 	return result, nil
 }
 
@@ -332,30 +325,6 @@ func (s *SettingsService) SaveLibrarySettings(request LibrarySettings) (LibraryS
 	}
 	result := LibrarySettings{SortOrder: string(saved.SortOrder)}
 	s.emit(libraryChangedEvent, result)
-	return result, nil
-}
-
-func (s *SettingsService) GetTintSettings() (TintSettings, error) {
-	if !s.ready() {
-		return TintSettings{}, errNotReady
-	}
-	saved, err := s.settings.GetTint(s.ctx)
-	if err != nil {
-		return TintSettings{}, err
-	}
-	return TintSettings{Enabled: saved.Enabled}, nil
-}
-
-func (s *SettingsService) SaveTintSettings(request TintSettings) (TintSettings, error) {
-	if !s.ready() {
-		return TintSettings{}, errNotReady
-	}
-	saved, err := s.settings.SaveTint(s.ctx, settings.TintSettings{Enabled: request.Enabled})
-	if err != nil {
-		return TintSettings{}, err
-	}
-	result := TintSettings{Enabled: saved.Enabled}
-	s.emit(tintChangedEvent, result)
 	return result, nil
 }
 

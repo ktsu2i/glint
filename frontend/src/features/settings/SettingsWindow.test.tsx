@@ -13,8 +13,6 @@ const backend = vi.hoisted(() => ({
   savePageLayoutSettings: vi.fn(),
   getReaderBarsSettings: vi.fn(),
   saveReaderBarsSettings: vi.fn(),
-  getTintSettings: vi.fn(),
-  saveTintSettings: vi.fn(),
   getReadAloudSettings: vi.fn(),
   saveReadAloudSettings: vi.fn(),
   readAloudRates: [0.8, 1, 1.25, 1.5],
@@ -43,7 +41,6 @@ const settingsEvents = vi.hoisted(() => ({
 vi.mock("../../shared/api/settings", () => backend);
 vi.mock("./api", () => feature);
 vi.mock("../../shared/api/events", () => ({
-  onAccentChanged: () => () => {},
   onAppearanceChanged: (callback: (theme: string) => void) => {
     settingsEvents.appearance.push(callback);
     return () => {};
@@ -79,8 +76,6 @@ beforeEach(() => {
   backend.saveReaderBarsSettings.mockImplementation(async (showOnOpen: boolean) => ({
     showOnOpen,
   }));
-  backend.getTintSettings.mockResolvedValue({ enabled: false });
-  backend.saveTintSettings.mockImplementation(async (enabled: boolean) => ({ enabled }));
   backend.getReadAloudSettings.mockResolvedValue({ voice: "", rate: 1 });
   backend.saveReadAloudSettings.mockImplementation(async (settings: unknown) => settings);
   feature.getAppInfo.mockResolvedValue({
@@ -289,49 +284,33 @@ describe("SettingsWindow", () => {
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", message);
   });
 
-  it("shows the six accent colors and saves the chosen one", async () => {
+  it("shows the six app icons and saves the chosen one", async () => {
     render(<SettingsWindowApp />);
     await openTab("表示");
 
-    const group = await screen.findByRole("group", { name: "テーマカラー" });
-    expect(group.querySelectorAll("button")).toHaveLength(6);
+    const group = await screen.findByRole("group", { name: "アプリアイコン" });
+    expect(group.querySelectorAll("button img")).toHaveLength(6);
+    const evergreen = screen.getByRole("button", { name: "エバーグリーン" });
+    await waitFor(() => expect(evergreen.getAttribute("aria-pressed")).toBe("true"));
     const ember = await whenEnabled(screen.getByRole("button", { name: "エンバー" }));
     fireEvent.click(ember);
 
     await waitFor(() => expect(backend.saveAccentSettings).toHaveBeenCalledWith("ember"));
     await waitFor(() => expect(ember.getAttribute("aria-pressed")).toBe("true"));
-    expect(document.documentElement.dataset.accent).toBe("ember");
+    expect(document.documentElement.dataset.accent).toBeUndefined();
   });
 
-  it("explains a failed accent save", async () => {
-    backend.saveAccentSettings.mockRejectedValue(new Error("accent unavailable"));
+  it("explains a failed app icon save", async () => {
+    backend.saveAccentSettings.mockRejectedValue(new Error("icon unavailable"));
     render(<SettingsWindowApp />);
     await openTab("表示");
 
     fireEvent.click(await whenEnabled(screen.findByRole("button", { name: "コーラル" })));
 
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "accent unavailable");
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "icon unavailable");
     expect(
       screen.getByRole("button", { name: "エバーグリーン" }).getAttribute("aria-pressed"),
     ).toBe("true");
-  });
-
-  it("saves the background tint and rolls it back when saving fails", async () => {
-    render(<SettingsWindowApp />);
-    await openTab("表示");
-
-    const tint = await whenEnabled(
-      screen.findByRole("switch", { name: "背景にもテーマカラーを付ける" }),
-    );
-    expect(tint.getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(tint);
-    await waitFor(() => expect(backend.saveTintSettings).toHaveBeenCalledWith(true));
-    await waitFor(() => expect(tint.getAttribute("aria-checked")).toBe("true"));
-
-    backend.saveTintSettings.mockRejectedValue(new Error("tint unavailable"));
-    fireEvent.click(await whenEnabled(tint));
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "tint unavailable");
-    expect(tint.getAttribute("aria-checked")).toBe("true");
   });
 
   it("saves the default page layout and the toolbars", async () => {

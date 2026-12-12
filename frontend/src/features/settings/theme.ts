@@ -1,4 +1,4 @@
-import type { AccentPreference, ThemePreference } from "../../shared/api/settings";
+import type { ThemePreference } from "../../shared/api/settings";
 
 export const SYSTEM_DARK_THEME_QUERY = "(prefers-color-scheme: dark)";
 
@@ -24,19 +24,4 @@ export function syncDocumentTheme(
       mediaQuery.removeEventListener("change", apply);
     }
   };
-}
-
-export function syncDocumentAccent(
-  accent: AccentPreference,
-  root: HTMLElement = document.documentElement,
-): void {
-  root.dataset.accent = accent;
-}
-
-/** Marks whether the accent tints the background; the CSS keeps it neutral unless it does. */
-export function syncDocumentTint(
-  enabled: boolean,
-  root: HTMLElement = document.documentElement,
-): void {
-  root.dataset.tint = enabled ? "on" : "off";
 }

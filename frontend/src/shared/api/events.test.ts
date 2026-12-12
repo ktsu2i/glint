@@ -15,13 +15,11 @@ vi.mock("@wailsio/runtime", () => ({
 }));
 
 import {
-  onAccentChanged,
   onAppearanceChanged,
   onLanguageChanged,
   onLibrarySettingsChanged,
   onReadAloudChanged,
   onReaderSettingsChanged,
-  onTintChanged,
 } from "./events";
 
 beforeEach(() => {
@@ -44,18 +42,6 @@ describe("settings events", () => {
     expect(runtime.off).toHaveBeenCalledOnce();
   });
 
-  it("passes valid accent changes and ignores malformed ones", () => {
-    const callback = vi.fn();
-    onAccentChanged(callback);
-    const handler = runtime.handlers.get("settings:accent-changed")!;
-
-    handler({ data: { accent: "ember" } });
-    handler({ data: { accent: "teal" } });
-    handler({ data: undefined });
-    expect(callback).toHaveBeenCalledTimes(1);
-    expect(callback).toHaveBeenCalledWith("ember");
-  });
-
   it("passes valid language changes and ignores malformed ones", () => {
     const callback = vi.fn();
     onLanguageChanged(callback);
@@ -66,17 +52,6 @@ describe("settings events", () => {
     handler({ data: "ja" });
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith("ja");
-  });
-
-  it("passes valid tint changes and ignores malformed ones", () => {
-    const callback = vi.fn();
-    onTintChanged(callback);
-    const handler = runtime.handlers.get("settings:tint-changed")!;
-
-    handler({ data: { enabled: true } });
-    handler({ data: { enabled: "yes" } });
-    expect(callback).toHaveBeenCalledTimes(1);
-    expect(callback).toHaveBeenCalledWith(true);
   });
 
   it("passes valid read aloud changes and ignores malformed ones", () => {

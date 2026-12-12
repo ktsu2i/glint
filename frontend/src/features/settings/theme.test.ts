@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { syncDocumentAccent, syncDocumentTint, syncDocumentTheme } from "./theme";
+import { syncDocumentTheme } from "./theme";
 
 function mediaQuery(matches: boolean) {
   return {
@@ -42,38 +42,5 @@ describe("syncDocumentTheme", () => {
 
     cleanup();
     expect(query.removeEventListener).toHaveBeenCalledWith("change", listener);
-  });
-});
-
-describe("syncDocumentAccent", () => {
-  it("marks the root with the accent", () => {
-    const root = document.createElement("html");
-
-    syncDocumentAccent("cobalt", root);
-
-    expect(root.dataset.accent).toBe("cobalt");
-  });
-
-  it("marks the document root by default", () => {
-    syncDocumentAccent("coral");
-
-    expect(document.documentElement.dataset.accent).toBe("coral");
-  });
-});
-
-describe("syncDocumentTint", () => {
-  it("marks whether the accent tints the background", () => {
-    const root = document.createElement("html");
-
-    syncDocumentTint(true, root);
-    expect(root.dataset.tint).toBe("on");
-    syncDocumentTint(false, root);
-    expect(root.dataset.tint).toBe("off");
-  });
-
-  it("marks the document root by default", () => {
-    syncDocumentTint(true);
-
-    expect(document.documentElement.dataset.tint).toBe("on");
   });
 });

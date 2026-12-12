@@ -10,7 +10,6 @@ import { McpSettingsPanel } from "./McpSettingsPanel";
 import { ReadingPanel } from "./ReadingPanel";
 import { loadTheme, saveTheme } from "./settingsValues";
 import { syncDocumentTheme } from "./theme";
-import { useAccentSettings } from "./useAccentSettings";
 import { useSavedSetting } from "./useSavedSetting";
 import "./settings.css";
 
@@ -26,7 +25,7 @@ const tabs: Array<{ id: SettingsTab; icon: typeof GearSixIcon }> = [
 export function SettingsWindow() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SettingsTab>("general");
-  // Theme and accent style this window too, so they live above the panels.
+  // The theme styles this window too, so it lives above the panels.
   const theme = useSavedSetting<ThemePreference>({
     initial: "system",
     load: loadTheme,
@@ -34,7 +33,6 @@ export function SettingsWindow() {
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
-  const accent = useAccentSettings();
   const { setValue: setTheme } = theme;
 
   useLayoutEffect(() => syncDocumentTheme(theme.value), [theme.value]);
@@ -80,7 +78,7 @@ export function SettingsWindow() {
           {tab === "general" ? (
             <GeneralPanel />
           ) : tab === "appearance" ? (
-            <AppearancePanel theme={theme} accent={accent} />
+            <AppearancePanel theme={theme} />
           ) : tab === "reading" ? (
             <ReadingPanel />
           ) : (

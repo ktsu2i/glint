@@ -1,27 +1,14 @@
 import { Events } from "@wailsio/runtime";
-import type {
-  AccentPreference,
-  LanguagePreference,
-  ReadAloudSettings,
-  ThemePreference,
-} from "./settings";
+import type { LanguagePreference, ReadAloudSettings, ThemePreference } from "./settings";
 
 const appearanceChangedEvent = "settings:appearance-changed";
-const accentChangedEvent = "settings:accent-changed";
 const languageChangedEvent = "settings:language-changed";
-const tintChangedEvent = "settings:tint-changed";
 const readAloudChangedEvent = "settings:read-aloud-changed";
 const readerChangedEvent = "settings:reader-changed";
 const libraryChangedEvent = "settings:library-changed";
 
 function isTheme(value: unknown): value is ThemePreference {
   return value === "light" || value === "dark" || value === "system";
-}
-
-const accents = new Set<unknown>(["evergreen", "violet", "ember", "cobalt", "coral", "graphite"]);
-
-function isAccent(value: unknown): value is AccentPreference {
-  return accents.has(value);
 }
 
 function isLanguage(value: unknown): value is LanguagePreference {
@@ -44,29 +31,11 @@ export function onAppearanceChanged(callback: (theme: ThemePreference) => void):
   });
 }
 
-export function onAccentChanged(callback: (accent: AccentPreference) => void): () => void {
-  return Events.On(accentChangedEvent, (event) => {
-    const accent = field(event.data, "accent");
-    if (isAccent(accent)) {
-      callback(accent);
-    }
-  });
-}
-
 export function onLanguageChanged(callback: (language: LanguagePreference) => void): () => void {
   return Events.On(languageChangedEvent, (event) => {
     const language = field(event.data, "language");
     if (isLanguage(language)) {
       callback(language);
-    }
-  });
-}
-
-export function onTintChanged(callback: (enabled: boolean) => void): () => void {
-  return Events.On(tintChangedEvent, (event) => {
-    const enabled = field(event.data, "enabled");
-    if (typeof enabled === "boolean") {
-      callback(enabled);
     }
   });
 }

@@ -11,8 +11,6 @@ const bindings = vi.hoisted(() => ({
   savePageLayoutSettings: vi.fn(),
   getReaderBarsSettings: vi.fn(),
   saveReaderBarsSettings: vi.fn(),
-  getTintSettings: vi.fn(),
-  saveTintSettings: vi.fn(),
   getReadAloudSettings: vi.fn(),
   saveReadAloudSettings: vi.fn(),
 }));
@@ -28,8 +26,6 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
   SavePageLayoutSettings: bindings.savePageLayoutSettings,
   GetReaderBarsSettings: bindings.getReaderBarsSettings,
   SaveReaderBarsSettings: bindings.saveReaderBarsSettings,
-  GetTintSettings: bindings.getTintSettings,
-  SaveTintSettings: bindings.saveTintSettings,
   GetReadAloudSettings: bindings.getReadAloudSettings,
   SaveReadAloudSettings: bindings.saveReadAloudSettings,
 }));
@@ -45,8 +41,6 @@ import {
   saveLanguageSettings,
   savePageLayoutSettings,
   saveReaderBarsSettings,
-  getTintSettings,
-  saveTintSettings,
   getReadAloudSettings,
   saveReadAloudSettings,
 } from "./settings";
@@ -99,15 +93,6 @@ describe("settings api", () => {
     await expect(getReaderBarsSettings()).resolves.toEqual({ showOnOpen: true });
     await expect(saveReaderBarsSettings(false)).resolves.toEqual({ showOnOpen: false });
     expect(bindings.saveReaderBarsSettings).toHaveBeenCalledWith({ showOnOpen: false });
-  });
-
-  it("loads and saves the background tint", async () => {
-    bindings.getTintSettings.mockResolvedValue({ enabled: false });
-    bindings.saveTintSettings.mockResolvedValue({ enabled: true });
-
-    await expect(getTintSettings()).resolves.toEqual({ enabled: false });
-    await expect(saveTintSettings(true)).resolves.toEqual({ enabled: true });
-    expect(bindings.saveTintSettings).toHaveBeenCalledWith({ enabled: true });
   });
 
   it("loads and saves the read aloud settings", async () => {

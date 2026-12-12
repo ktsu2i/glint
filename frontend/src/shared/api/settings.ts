@@ -5,14 +5,12 @@ import {
   GetPageLayoutSettings,
   GetReadAloudSettings,
   GetReaderBarsSettings,
-  GetTintSettings,
   SaveAccentSettings,
   SaveAppearanceSettings,
   SaveLanguageSettings,
   SavePageLayoutSettings,
   SaveReadAloudSettings,
   SaveReaderBarsSettings,
-  SaveTintSettings,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice";
 import type { PageLayout } from "./books";
 
@@ -22,6 +20,7 @@ type AppearanceSettings = {
   theme: ThemePreference;
 };
 
+/** The app icon, named after the color of its artwork. */
 export type AccentPreference = "evergreen" | "violet" | "ember" | "cobalt" | "coral" | "graphite";
 
 type AccentSettings = {
@@ -84,18 +83,6 @@ export async function getReaderBarsSettings(): Promise<ReaderBarsSettings> {
 
 export async function saveReaderBarsSettings(showOnOpen: boolean): Promise<ReaderBarsSettings> {
   return SaveReaderBarsSettings({ showOnOpen });
-}
-
-type TintSettings = {
-  enabled: boolean;
-};
-
-export async function getTintSettings(): Promise<TintSettings> {
-  return GetTintSettings();
-}
-
-export async function saveTintSettings(enabled: boolean): Promise<TintSettings> {
-  return SaveTintSettings({ enabled });
 }
 
 /** The speeds read aloud offers, as SpeechSynthesisUtterance rates. */

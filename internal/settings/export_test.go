@@ -3,7 +3,6 @@ package settings
 const (
 	AppearanceAccentSettingKey     = appearanceAccentSettingKey
 	AppearanceThemeSettingKey      = appearanceThemeSettingKey
-	AppearanceTintSettingKey       = appearanceTintSettingKey
 	DefaultPageLayoutSettingKey    = defaultPageLayoutSettingKey
 	LanguageSettingKey             = languageSettingKey
 	LibrarySortOrderSettingKey     = librarySortOrderSettingKey

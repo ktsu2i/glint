@@ -41,10 +41,9 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "ember", accent.Accent)
 	_, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "teal"})
-	assert.EqualError(t, err, "Theme color must be evergreen, violet, ember, cobalt, coral, or graphite.")
+	assert.EqualError(t, err, "App icon must be evergreen, violet, ember, cobalt, coral, or graphite.")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
-		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
 	}, emitter.events)
 
 	language, err := service.SaveLanguageSettings(app.SaveLanguageSettingsRequest{Language: "ja"})
@@ -57,7 +56,6 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	assert.EqualError(t, err, "言語は en または ja を指定してください。")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
-		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
 		{name: "settings:language-changed", data: app.LanguageSettings{Language: "ja"}},
 	}, emitter.events)
 }
@@ -227,8 +225,6 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 			_, err := service.SaveLibrarySettings(app.LibrarySettings{SortOrder: "recent"})
 			return err
 		}},
-		{"get tint", func() error { _, err := service.GetTintSettings(); return err }},
-		{"save tint", func() error { _, err := service.SaveTintSettings(app.TintSettings{Enabled: true}); return err }},
 		{"get read aloud", func() error { _, err := service.GetReadAloudSettings(); return err }},
 		{"save read aloud", func() error {
 			_, err := service.SaveReadAloudSettings(app.ReadAloudSettings{Rate: 1})
@@ -249,26 +245,6 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 
 func TestLocalizerWithoutSettingsUsesEnglish(t *testing.T) {
 	assert.Equal(t, "English", app.Text(t.Context(), "English", "日本語"))
-}
-
-func TestSettingsServiceRoundTripsTintAndAnnouncesIt(t *testing.T) {
-	h := newHarness(t)
-	emitter := &fakeEmitter{}
-	service := app.NewSettingsService(h.settings, emitter, nil)
-	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
-
-	tint, err := service.GetTintSettings()
-	require.NoError(t, err)
-	assert.Equal(t, app.TintSettings{Enabled: false}, tint)
-	tint, err = service.SaveTintSettings(app.TintSettings{Enabled: true})
-	require.NoError(t, err)
-	assert.Equal(t, app.TintSettings{Enabled: true}, tint)
-	tint, err = service.GetTintSettings()
-	require.NoError(t, err)
-	assert.True(t, tint.Enabled)
-	assert.Equal(t, []emittedEvent{
-		{name: "settings:tint-changed", data: app.TintSettings{Enabled: true}},
-	}, emitter.events)
 }
 
 func TestSettingsServiceRoundTripsReadAloudAndAnnouncesIt(t *testing.T) {

@@ -2,11 +2,12 @@ import {
   getAppearanceSettings,
   getPageLayoutSettings,
   getReaderBarsSettings,
-  getTintSettings,
+  getAccentSettings,
   saveAppearanceSettings,
   savePageLayoutSettings,
   saveReaderBarsSettings,
-  saveTintSettings,
+  saveAccentSettings,
+  type AccentPreference,
   type ThemePreference,
 } from "../../shared/api/settings";
 import type { PageLayout } from "../../shared/api/books";
@@ -21,12 +22,12 @@ export async function saveTheme(theme: ThemePreference): Promise<ThemePreference
   return (await saveAppearanceSettings(theme)).theme;
 }
 
-export async function loadTint(): Promise<boolean> {
-  return (await getTintSettings()).enabled;
+export async function loadAppIcon(): Promise<AccentPreference> {
+  return (await getAccentSettings()).accent;
 }
 
-export async function saveTint(enabled: boolean): Promise<boolean> {
-  return (await saveTintSettings(enabled)).enabled;
+export async function saveAppIcon(icon: AccentPreference): Promise<AccentPreference> {
+  return (await saveAccentSettings(icon)).accent;
 }
 
 export async function loadPageLayout(): Promise<PageLayout> {
