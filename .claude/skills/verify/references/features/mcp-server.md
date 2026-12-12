@@ -4,7 +4,8 @@
 
 ## Sub-features
 
-- list-books: `list_books` lists every book with `id`, `title`, `format`, `page_count`, `indexed_pages`, `last_read_page`, and `last_opened_at`
+- list-books: `list_books` lists every book with `id`, `title`, `format`, `page_count`, `indexed_pages`, `last_read_page`, `last_opened_at`, and `status` (`unread`, `reading`, or `finished`, as the library's status filter counts them). Optional `collection_id`, `status`, and `format` (`pdf` or `epub`) narrow the list and combine like the library's shelf and filter menu
+- collections: `list_collections` lists collections in the order they were made, with `id`, `name`, and `book_ids` in the order the books were added
 - current-page: `get_current_page` returns the page the user is on and its text. Without `book_id` it uses the most recently opened book. For an EPUB, `page` is the section number
 - toc: `get_table_of_contents` lists headings with `path`, `level`, `first_page`, and `last_page`. A PDF uses its outline; an EPUB uses its nav, one section per chapter in the generated book
 - read-pages: `read_pages` (`book_id`, `first_page`, `last_page`) returns each page's text and heading. Long reads stop at a size limit and return `next_page`; pages not indexed yet are listed in `missing_pages`
@@ -16,7 +17,7 @@
 - live-data: every call opens the database again, so it sees what the app saved last (page turns, new highlights and bookmarks) without a restart
 - read-only: calls change no rows, not even `last_opened_at` or the reading state
 - access-off: with "Don't allow" in the MCP settings tab, every tool answers with an error asking the user to turn access on. Picking "Allow" works again on the next call
-- errors: an unknown `book_id`, an unknown heading path, a query outside 1–200 characters or over 12 words, and arguments that do not match the tool's schema each answer with an error that tells the model what to do next
+- errors: an unknown `book_id`, an unknown `collection_id`, a `status` or `format` outside the listed values, an unknown heading path, a query outside 1–200 characters or over 12 words, and arguments that do not match the tool's schema each answer with an error that tells the model what to do next
 
 ## How to get to it (user POV)
 
@@ -53,6 +54,11 @@ go tool verify mcp read_pages '{"book_id":"<id>","first_page":1,"last_page":3}'
 go tool verify mcp read_chapter '{"book_id":"<id>","heading":"Section 2: Evidence"}'
 go tool verify mcp search_text '{"query":"predictable reading"}'  # page 2 of the PDF
 
+# collections and filters: make a collection in the library sidebar first
+go tool verify mcp list_collections               # the collection's id, name, and book_ids
+go tool verify mcp list_books '{"collection_id":<collection id>,"status":"reading"}'
+go tool verify mcp list_books '{"format":"epub"}'
+
 # an EPUB: page numbers count sections
 go tool verify click button "Library"
 go tool verify dialog open-file frontend/testdata/generated-reader.epub
@@ -68,6 +74,7 @@ go tool verify mcp get_bookmarks '{"book_id":"<epub id>"}'      # page 2 with pr
 go tool verify mcp get_highlights '{"book_id":"missing"}'       # "no book has this book_id: call list_books …"
 go tool verify mcp get_notes '{"book_id":"missing"}'            # the same error
 go tool verify mcp read_chapter '{"book_id":"<id>","heading":"Nope"}'   # "no heading has this path …"
+go tool verify mcp list_books '{"collection_id":999}'          # "no collection has this collection_id …"
 
 # read-only: the same rows before and after the calls
 go tool verify sql "select (select group_concat(updated_at) from book_reading_states), (select group_concat(last_opened_at) from books)"

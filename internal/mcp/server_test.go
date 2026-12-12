@@ -131,7 +131,7 @@ func TestServerOffersOnlyReadOnlyTools(t *testing.T) {
 		assert.True(t, tool.Annotations.ReadOnlyHint, tool.Name)
 	}
 	assert.ElementsMatch(t, []string{
-		"list_books", "get_current_page", "search_text", "get_table_of_contents", "read_pages",
+		"list_books", "list_collections", "get_current_page", "search_text", "get_table_of_contents", "read_pages",
 		"read_chapter", "get_highlights", "get_notes", "get_bookmarks",
 	}, names)
 	assert.Contains(t, f.session.InitializeResult().Instructions, "list_books")
@@ -155,6 +155,7 @@ func TestListBooks(t *testing.T) {
 			IndexedPages int    `json:"indexed_pages"`
 			LastOpenedAt string `json:"last_opened_at"`
 			LastReadPage int    `json:"last_read_page"`
+			Status       string `json:"status"`
 		} `json:"books"`
 	}
 	require.Empty(t, f.call("list_books", nil, &result))
@@ -169,6 +170,69 @@ func TestListBooks(t *testing.T) {
 	assert.Equal(t, "My Novel", novel.Title)
 	assert.Zero(t, novel.IndexedPages)
 	assert.Zero(t, novel.LastReadPage, "an unopened book has no reading position")
+	assert.Equal(t, "finished", guide.Status)
+	assert.Equal(t, "unread", novel.Status)
+}
+
+type bookIDs struct {
+	Books []struct {
+		ID string `json:"id"`
+	} `json:"books"`
+}
+
+func (b bookIDs) ids() []string {
+	ids := make([]string, len(b.Books))
+	for i, book := range b.Books {
+		ids[i] = book.ID
+	}
+	return ids
+}
+
+func TestListCollectionsAndFilterBooks(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	f.addBook("pdf-1", "Guide", library.BookFormatPDF, page(1, "", "one"), page(2, "", "two"))
+	f.addBook("pdf-2", "Manual", library.BookFormatPDF)
+	f.addBook("epub-1", "Novel", library.BookFormatEPUB)
+	require.NoError(t, f.store.MarkOpened(ctx, "pdf-1", time.Now()))
+	require.NoError(t, f.store.MarkOpened(ctx, "epub-1", time.Now()))
+	work, err := f.store.CreateCollection(ctx, "Work", time.Now())
+	require.NoError(t, err)
+	_, err = f.store.CreateCollection(ctx, "Empty", time.Now())
+	require.NoError(t, err)
+	require.NoError(t, f.store.AddBookToCollection(ctx, work.ID, "pdf-2", time.Now()))
+	require.NoError(t, f.store.AddBookToCollection(ctx, work.ID, "pdf-1", time.Now().Add(time.Second)))
+
+	var collections struct {
+		Collections []struct {
+			ID      int64    `json:"id"`
+			Name    string   `json:"name"`
+			BookIDs []string `json:"book_ids"`
+		} `json:"collections"`
+	}
+	require.Empty(t, f.call("list_collections", nil, &collections))
+	require.Len(t, collections.Collections, 2)
+	assert.Equal(t, work.ID, collections.Collections[0].ID)
+	assert.Equal(t, "Work", collections.Collections[0].Name)
+	assert.Equal(t, []string{"pdf-2", "pdf-1"}, collections.Collections[0].BookIDs)
+	assert.Equal(t, "Empty", collections.Collections[1].Name)
+	assert.Empty(t, collections.Collections[1].BookIDs)
+
+	list := func(args map[string]any) []string {
+		t.Helper()
+		var result bookIDs
+		require.Empty(t, f.call("list_books", args, &result))
+		return result.ids()
+	}
+	assert.ElementsMatch(t, []string{"pdf-1", "pdf-2"}, list(map[string]any{"collection_id": work.ID}))
+	assert.Equal(t, []string{"pdf-2"}, list(map[string]any{"collection_id": work.ID, "status": "unread"}))
+	assert.Equal(t, []string{"epub-1"}, list(map[string]any{"format": "epub"}))
+	assert.ElementsMatch(t, []string{"pdf-1", "epub-1"}, list(map[string]any{"status": "reading"}))
+	assert.Empty(t, list(map[string]any{"collection_id": collections.Collections[1].ID}))
+
+	assert.Contains(t, f.call("list_books", map[string]any{"collection_id": 999}, nil), "call list_collections")
+	assert.Contains(t, f.call("list_books", map[string]any{"status": "done"}, nil), "status must be")
+	assert.Contains(t, f.call("list_books", map[string]any{"format": "mobi"}, nil), "format must be")
 }
 
 func TestSearchTextInOneBookOrTheLibrary(t *testing.T) {

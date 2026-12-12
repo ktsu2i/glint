@@ -9,9 +9,69 @@ import (
 )
 
 var (
-	ErrChapterNotFound = errors.New("chapter not found")
-	ErrNoOpenedBook    = errors.New("no book has been opened yet")
+	ErrChapterNotFound    = errors.New("chapter not found")
+	ErrNoOpenedBook       = errors.New("no book has been opened yet")
+	ErrInvalidShelfFilter = errors.New("invalid shelf filter")
 )
+
+// ReadingStatus tells how far the user has read a book, as the library's
+// status filter shows it.
+type ReadingStatus string
+
+const (
+	StatusUnread   ReadingStatus = "unread"
+	StatusReading  ReadingStatus = "reading"
+	StatusFinished ReadingStatus = "finished"
+)
+
+// StatusOf returns StatusUnread for a book never opened, StatusFinished for
+// one read to its last page, and StatusReading otherwise.
+func StatusOf(book library.Book) ReadingStatus {
+	switch {
+	case book.LastOpenedAt == "":
+		return StatusUnread
+	case book.PageCount > 0 && book.LastPage >= book.PageCount:
+		return StatusFinished
+	default:
+		return StatusReading
+	}
+}
+
+// ShelfFilter narrows the books List returns. Zero values match every book.
+type ShelfFilter struct {
+	// CollectionID keeps only the books in this collection.
+	CollectionID int64
+	Status       ReadingStatus
+	// Format is library.BookFormatPDF or library.BookFormatEPUB.
+	Format string
+}
+
+func (f ShelfFilter) validate() error {
+	switch f.Status {
+	case "", StatusUnread, StatusReading, StatusFinished:
+	default:
+		return ErrInvalidShelfFilter
+	}
+	switch f.Format {
+	case "", library.BookFormatPDF, library.BookFormatEPUB:
+	default:
+		return ErrInvalidShelfFilter
+	}
+	if f.CollectionID < 0 {
+		return ErrInvalidShelfFilter
+	}
+	return nil
+}
+
+func (f ShelfFilter) matches(book library.Book, inCollection map[string]bool) bool {
+	if inCollection != nil && !inCollection[book.ID] {
+		return false
+	}
+	if f.Status != "" && StatusOf(book) != f.Status {
+		return false
+	}
+	return f.Format == "" || book.Format == f.Format
+}
 
 // headingSeparator joins the levels of a segment's heading path ("Part I > Chapter 1").
 const headingSeparator = " > "
@@ -30,6 +90,7 @@ func NewReader(lib *library.Store) *Reader {
 type ShelfBook struct {
 	library.Book
 	IndexedSegments int
+	Status          ReadingStatus
 }
 
 // Heading is one entry of a table of contents built from segment heading paths.
@@ -50,20 +111,57 @@ type BookHits struct {
 	Segments     []library.SegmentSearchResult
 }
 
-func (r *Reader) List(ctx context.Context) ([]ShelfBook, error) {
+// List returns the books that match filter, in the library's order.
+func (r *Reader) List(ctx context.Context, filter ShelfFilter) ([]ShelfBook, error) {
+	if err := filter.validate(); err != nil {
+		return nil, err
+	}
+	var inCollection map[string]bool
+	if filter.CollectionID != 0 {
+		collection, err := r.collection(ctx, filter.CollectionID)
+		if err != nil {
+			return nil, err
+		}
+		inCollection = make(map[string]bool, len(collection.BookIDs))
+		for _, id := range collection.BookIDs {
+			inCollection[id] = true
+		}
+	}
 	books, err := r.library.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	shelf := make([]ShelfBook, len(books))
-	for i, book := range books {
+	shelf := make([]ShelfBook, 0, len(books))
+	for _, book := range books {
+		if !filter.matches(book, inCollection) {
+			continue
+		}
 		indexed, err := r.library.BookSegmentCount(ctx, book.ID)
 		if err != nil {
 			return nil, err
 		}
-		shelf[i] = ShelfBook{Book: book, IndexedSegments: indexed}
+		shelf = append(shelf, ShelfBook{Book: book, IndexedSegments: indexed, Status: StatusOf(book)})
 	}
 	return shelf, nil
+}
+
+// Collections returns the user's collections in the order they were made,
+// each with its book IDs in the order the books were added.
+func (r *Reader) Collections(ctx context.Context) ([]library.Collection, error) {
+	return r.library.ListCollections(ctx)
+}
+
+func (r *Reader) collection(ctx context.Context, id int64) (library.Collection, error) {
+	collections, err := r.library.ListCollections(ctx)
+	if err != nil {
+		return library.Collection{}, err
+	}
+	for _, collection := range collections {
+		if collection.ID == id {
+			return collection, nil
+		}
+	}
+	return library.Collection{}, library.ErrCollectionNotFound
 }
 
 func (r *Reader) Book(ctx context.Context, id string) (library.Book, error) {
