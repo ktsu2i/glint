@@ -1,5 +1,21 @@
 # Changelog
 
+## [v0.11.2](https://github.com/ktsu2i/glint/compare/v0.11.1...v0.11.2) - 2026-12-12
+
+### Other Changes
+- refactor: replace effects with useEffectEvent, callback refs, and listener hooks by @ktsu2i in https://github.com/ktsu2i/glint/pull/198
+- refactor: share saved settings through external stores by @ktsu2i in https://github.com/ktsu2i/glint/pull/199
+- refactor: load settings data for use() instead of in effects by @ktsu2i in https://github.com/ktsu2i/glint/pull/201
+- chore: allow effects only in listed files by @ktsu2i in https://github.com/ktsu2i/glint/pull/202
+- refactor: move library loads, search debounce, and rename focus off effects by @ktsu2i in https://github.com/ktsu2i/glint/pull/203
+- feat: write notes on the sticky note and save them however it closes by @ktsu2i in https://github.com/ktsu2i/glint/pull/205
+- docs: lead the README with reading alongside AI and shorten it by @ktsu2i in https://github.com/ktsu2i/glint/pull/206
+- docs: drop the README sub line by @ktsu2i in https://github.com/ktsu2i/glint/pull/207
+- docs: update the README demo GIF by @ktsu2i in https://github.com/ktsu2i/glint/pull/208
+- docs: update the README demo GIF by @ktsu2i in https://github.com/ktsu2i/glint/pull/209
+- refactor: keep each Go test next to the file it covers by @ktsu2i in https://github.com/ktsu2i/glint/pull/210
+- feat: split metal, gems, materials, and light out of the icon specials by @ktsu2i in https://github.com/ktsu2i/glint/pull/211
+
 ## [v0.11.1](https://github.com/ktsu2i/glint/compare/v0.11.0...v0.11.1) - 2026-12-12
 
 ### Other Changes
