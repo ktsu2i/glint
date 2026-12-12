@@ -34,7 +34,6 @@ describe("icon catalog", () => {
     expect(iconGroups[0]?.items.slice(0, 2)).toEqual(["evergreen", "violet"]);
     expect(iconGroups.map((group) => group.id)).toEqual([
       "basic",
-      "gradient",
       "neon",
       "glass",
       "clay",
@@ -80,6 +79,8 @@ describe("icon catalog", () => {
 
   it("heads a finish in six colors with its color alone", () => {
     expect(iconTitle("neon-coral", t)).toBe("Coral");
+    expect(iconTitle("gradient-coral", t)).toBe("Gradient · Coral");
+    expect(iconGroupOf("gradient-coral")).toBe("basic");
     expect(iconTitle("ember", t)).toBe("Ember");
     expect(iconTitle("ember-light", t)).toBe("Ember on white");
     expect(iconTitle("gold-foil", t)).toBe("Gold foil");

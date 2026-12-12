@@ -68,7 +68,7 @@ describe("IconGalleryWindow", () => {
 
     expect(await screen.findByRole("heading", { name: "App Icons", level: 1 })).toBeTruthy();
     expect(screen.getByText("54 icons")).toBeTruthy();
-    expect(screen.getAllByRole("region")).toHaveLength(10);
+    expect(screen.getAllByRole("region")).toHaveLength(9);
     await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
     expect(icon("Violet").getAttribute("aria-pressed")).toBe("true");
     expect(icon("Neon · Ember").hasAttribute("title")).toBe(false);
