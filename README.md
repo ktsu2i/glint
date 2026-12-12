@@ -34,7 +34,7 @@
 
 - **Library** — Add PDFs and EPUBs, group them into collections, and pick up where you left off.
 - **Reading** — Single pages or spreads, zoom, dark mode, and six color themes.
-- **Search** — Search a book or your whole library with `⌘F`.
+- **Search** — Search a book or your whole library.
 - **Highlights** — Highlight in four colors, add notes, and bookmark pages.
 - **Read aloud** — Listen to the page as it turns by itself.
 - **Built-in MCP server** — Let AI agents read your library, read-only.
