@@ -8,7 +8,8 @@ The bookshelf screen: importing books, sorting, renaming, removing, covers, and 
 - recently-opened: the last opened book appears under "Recently opened" at the bottom of the sidebar; "Continue" opens it where it was left
 - book-card: each card under "Imported books". Clicking opens the book. Shows progress such as `2 / 3 pages`
 - sort: the "Sort books: …" menu switches between Recently Opened, Date Added, Title, and Reading Progress
-- filter: the "Library filters" sidebar narrows the shelf to All Books, Reading, Unread, Finished, PDF, or EPUB. Each button is named with its count, such as `Reading (2)`, and the chosen one is `[pressed]`. The top bar title and count follow the filter. The filter survives a trip to the reader but not a restart
+- shelf: the "Library and collections" sidebar chooses where the books come from: "All Books" alone at the top, or one collection under "Collections". Each button is named with its count, such as `All Books (2)`, and the shown one is `[pressed]`. The top bar title follows the shelf
+- filter: the funnel button next to the sort button in the top bar ("Filter books") opens a menu with two radio groups, "Status" (All, Reading, Unread, Finished) and "Format" (All, PDF, EPUB). Each item is named with how many books on the current shelf it would show, such as `Unread (1)`; picking one keeps the menu open. While filtered, the button is named "Filter books: Unread · EPUB", turns the accent color, the menu offers "Clear Filters", and the top bar count reads like `1 book · Unread · EPUB`. The filter stays when the shelf changes and is hidden during a library search. Shelf and filter survive a trip to the reader but not a restart
 - sidebar-toggle: the top bar button "Hide sidebar" (or Meta+B) hides the sidebar, and "Show sidebar" brings it back. Hiding it during a library search leaves the search; Meta+F shows the sidebar again to search. Hidden or shown survives a trip to the reader but not a restart. Hovering the button shows a tooltip with its name and `⌘B` (`hover ".library-sidebar-toggle"`, then `wait ".library-sidebar-tooltip"`)
 - collections: the "Collections" group in the sidebar lists the reader's own collections, named with their counts like the filters. "New Collection" (+) opens a name field (Enter creates, Escape cancels). Dragging a book card onto a collection adds it; the card menu's "Add to Collection" submenu checks or unchecks each collection. Right-clicking a collection offers Rename and Delete Collection (after a confirmation; its books stay in the library, and a shown collection falls back to All Books). Collections are stored in `collections` and `collection_books` and survive a restart
 - book-menu: right-click a card for Rename, Add to Collection (only when a collection exists), Choose File Again… (only when the file is missing), and Remove from Library
@@ -49,10 +50,13 @@ go tool verify press Meta+o
 go tool verify click button "Library"
 go tool verify click button "/Continue generated-reader/"
 
-# filter the shelf from the sidebar
-go tool verify click button "/^PDF \\(/"
-go tool verify snapshot          # heading "PDF" [level=1], "1 book", only the PDF card
-go tool verify click button "/^All Books/"
+# filter the shelf from the top bar
+go tool verify click button "Filter books"
+go tool verify click menuitemradio "/^PDF \\(/"
+go tool verify press Escape
+go tool verify snapshot          # heading "All Books" [level=1], "1 book · PDF", only the PDF card
+go tool verify click button "Filter books: PDF"
+go tool verify click menuitem "Clear Filters"
 
 # collections: create one, add a book from the card menu, then show it
 go tool verify click button "New Collection"
@@ -68,7 +72,7 @@ go tool verify sql "select c.name, cb.book_id from collection_books cb join coll
 
 # hide and show the sidebar
 go tool verify click button "Hide sidebar"
-go tool verify wait "[data-sidebar='hidden']"   # no navigation "Library filters" in snapshot
+go tool verify wait "[data-sidebar='hidden']"   # no navigation "Library and collections" in snapshot
 go tool verify press Meta+b
 go tool verify wait "nav.library-sidebar"
 

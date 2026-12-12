@@ -3,31 +3,49 @@ import type { Collection } from "./api";
 import { readingProgress } from "./librarySort";
 
 export const libraryStatusFilters = ["all", "reading", "unread", "finished"] as const;
-export const libraryFormatFilters = ["pdf", "epub"] as const;
+export const libraryFormatFilters = ["all", "pdf", "epub"] as const;
 
-type CollectionFilter = `collection:${number}`;
+type LibraryStatusFilter = (typeof libraryStatusFilters)[number];
+type LibraryFormatFilter = (typeof libraryFormatFilters)[number];
 
-export type LibraryFilter =
-  | (typeof libraryStatusFilters)[number]
-  | (typeof libraryFormatFilters)[number]
-  | CollectionFilter;
+/** How the books on a shelf are narrowed down, by reading status and by format. */
+export type LibraryFilter = {
+  status: LibraryStatusFilter;
+  format: LibraryFormatFilter;
+};
+
+export const noLibraryFilter: LibraryFilter = { status: "all", format: "all" };
+
+type CollectionShelf = `collection:${number}`;
+
+/** Where the books come from: the whole library or one of the reader's collections. */
+export type LibraryShelf = "all" | CollectionShelf;
 
 type ReadingStatus = "unread" | "reading" | "finished";
 
-export function collectionFilter(id: number): CollectionFilter {
+export function collectionShelf(id: number): CollectionShelf {
   return `collection:${id}`;
 }
 
-export function isCollectionFilter(filter: LibraryFilter): filter is CollectionFilter {
-  return filter.startsWith("collection:");
-}
-
-/** The collection a filter shows, or null for the other filters. */
-export function filteredCollection(
-  filter: LibraryFilter,
+/** The collection a shelf shows, or null for the whole library. */
+export function shelfCollection(
+  shelf: LibraryShelf,
   collections: readonly Collection[],
 ): Collection | null {
-  return collections.find((collection) => collectionFilter(collection.id) === filter) ?? null;
+  return collections.find((collection) => collectionShelf(collection.id) === shelf) ?? null;
+}
+
+/** The books on a shelf; a collection that is gone holds none. */
+export function shelfBooks(
+  books: readonly BookSummary[],
+  shelf: LibraryShelf,
+  collections: readonly Collection[] = [],
+): BookSummary[] {
+  if (shelf === "all") {
+    return [...books];
+  }
+  const bookIds = shelfCollection(shelf, collections)?.bookIds ?? [];
+  return books.filter((book) => bookIds.includes(book.id));
 }
 
 function readingStatus(book: BookSummary): ReadingStatus {
@@ -37,39 +55,32 @@ function readingStatus(book: BookSummary): ReadingStatus {
   return readingProgress(book) >= 100 ? "finished" : "reading";
 }
 
-export function matchesFilter(
-  book: BookSummary,
-  filter: LibraryFilter,
-  collections: readonly Collection[] = [],
-): boolean {
-  switch (filter) {
+function matchesFormat(book: BookSummary, format: LibraryFormatFilter): boolean {
+  switch (format) {
     case "all":
       return true;
     case "pdf":
       return book.format !== "epub";
     case "epub":
       return book.format === "epub";
-    case "reading":
-    case "unread":
-    case "finished":
-      return readingStatus(book) === filter;
-    default:
-      return filteredCollection(filter, collections)?.bookIds.includes(book.id) ?? false;
   }
 }
 
-export function filterBooks(
-  books: readonly BookSummary[],
-  filter: LibraryFilter,
-  collections: readonly Collection[] = [],
-): BookSummary[] {
-  return books.filter((book) => matchesFilter(book, filter, collections));
+export function matchesFilter(book: BookSummary, filter: LibraryFilter): boolean {
+  return (
+    (filter.status === "all" || readingStatus(book) === filter.status) &&
+    matchesFormat(book, filter.format)
+  );
 }
 
-export function countBooks(
-  books: readonly BookSummary[],
-  filter: LibraryFilter,
-  collections: readonly Collection[] = [],
-): number {
-  return filterBooks(books, filter, collections).length;
+export function filterBooks(books: readonly BookSummary[], filter: LibraryFilter): BookSummary[] {
+  return books.filter((book) => matchesFilter(book, filter));
+}
+
+export function countBooks(books: readonly BookSummary[], filter: LibraryFilter): number {
+  return filterBooks(books, filter).length;
+}
+
+export function isFiltered(filter: LibraryFilter): boolean {
+  return filter.status !== "all" || filter.format !== "all";
 }

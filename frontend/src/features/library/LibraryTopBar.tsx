@@ -1,6 +1,9 @@
 import { Tooltip } from "@base-ui/react/tooltip";
 import { PlusIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import type { BookSummary } from "../../shared/api/books";
+import { noLibraryFilter, type LibraryFilter } from "./libraryFilter";
+import { LibraryFilterMenu, useFilterLabels } from "./LibraryFilterMenu";
 import type { LibrarySortOrder } from "./librarySort";
 import { LibrarySortMenu } from "./LibrarySortMenu";
 
@@ -10,10 +13,15 @@ type LibraryTopBarProps = {
   count: number | null;
   opening: boolean;
   sortOrder: LibrarySortOrder | null;
+  /** The books on the shelf before the filter, counted in the filter menu. */
+  shelfBooks: readonly BookSummary[];
+  /** The shelf's filter, or null while searching, which hides the filter menu. */
+  filter: LibraryFilter | null;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   onImport: () => void;
   onSortOrderChange: (order: LibrarySortOrder) => void;
+  onFilterChange: (filter: LibraryFilter) => void;
 };
 
 export function LibraryTopBar({
@@ -21,12 +29,16 @@ export function LibraryTopBar({
   count,
   opening,
   sortOrder,
+  shelfBooks,
+  filter,
   sidebarOpen,
   onToggleSidebar,
   onImport,
   onSortOrderChange,
+  onFilterChange,
 }: LibraryTopBarProps) {
   const { t } = useTranslation();
+  const filterLabels = useFilterLabels(filter ?? noLibraryFilter);
   const sidebarLabel = sidebarOpen ? t("library.hideSidebar") : t("library.showSidebar");
   return (
     <header className="library-topbar">
@@ -57,9 +69,14 @@ export function LibraryTopBar({
         {title}
       </h1>
       {count !== null && (
-        <span className="library-topbar-count">{t("library.bookCount", { count })}</span>
+        <span className="library-topbar-count">
+          {[t("library.bookCount", { count }), ...filterLabels].join(t("libraryFilter.separator"))}
+        </span>
       )}
       <span className="library-topbar-spacer" />
+      {filter && (
+        <LibraryFilterMenu books={shelfBooks} filter={filter} onFilterChange={onFilterChange} />
+      )}
       {sortOrder && <LibrarySortMenu order={sortOrder} onOrderChange={onSortOrderChange} />}
       <button
         type="button"

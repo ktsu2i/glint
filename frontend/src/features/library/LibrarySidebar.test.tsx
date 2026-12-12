@@ -27,51 +27,40 @@ const book: BookSummary = {
 
 const defaultProps = {
   books: [] as BookSummary[],
-  filter: "all" as const,
+  shelf: "all" as const,
   search: null,
   busyBookId: "",
-  onFilterChange: vi.fn(),
+  onShelfChange: vi.fn(),
   onSearch: vi.fn(),
   onOpen: vi.fn(),
 };
 
 describe("LibrarySidebar", () => {
-  it("counts books for every filter and marks the chosen one", () => {
-    const onFilterChange = vi.fn();
+  it("counts every book on the whole library and marks it when shown", () => {
+    const onShelfChange = vi.fn();
     const books: BookSummary[] = [
       book,
       { ...book, id: "unread", lastOpenedAt: "", format: "epub" },
-      { ...book, id: "finished", lastPage: 200 },
     ];
-    render(
-      <LibrarySidebar
-        {...defaultProps}
-        books={books}
-        filter="reading"
-        onFilterChange={onFilterChange}
-      />,
+    const { rerender } = render(
+      <LibrarySidebar {...defaultProps} books={books} onShelfChange={onShelfChange} />,
     );
 
-    const status = screen.getByRole("group", { name: "本棚" });
-    const names = within(status)
-      .getAllByRole("button")
-      .map((button) => button.textContent);
-    expect(names).toEqual(["すべての本3", "読書中1", "未読1", "読了1"]);
-    const format = screen.getByRole("group", { name: "形式" });
+    // The whole library stands alone, without a group heading.
+    expect(screen.queryByRole("group", { name: "本棚" })).toBeNull();
+    const all = screen.getByRole("button", { name: "すべての本（2冊）" });
+    expect(all.textContent).toBe("すべての本2");
+    expect(all.getAttribute("aria-pressed")).toBe("true");
+    // Reading status and format are filters in the top bar, not places in the sidebar.
+    expect(screen.queryByRole("button", { name: /未読/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /EPUB/ })).toBeNull();
+    fireEvent.click(all);
+    expect(onShelfChange).toHaveBeenCalledWith("all");
+
+    rerender(<LibrarySidebar {...defaultProps} books={books} shelf="collection:1" />);
     expect(
-      within(format)
-        .getAllByRole("button")
-        .map((button) => button.textContent),
-    ).toEqual(["PDF2", "EPUB1"]);
-
-    expect(screen.getByRole("button", { name: "読書中（1冊）" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "未読（1冊）" }).getAttribute("aria-pressed")).toBe(
-      "false",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "EPUB（1冊）" }));
-    expect(onFilterChange).toHaveBeenCalledWith("epub");
+      screen.getByRole("button", { name: "すべての本（2冊）" }).getAttribute("aria-pressed"),
+    ).toBe("false");
   });
 
   it("opens the search from its field, or shows the search it is given", () => {

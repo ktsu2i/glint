@@ -38,8 +38,8 @@ function props(overrides: Partial<Parameters<typeof LibraryCollections>[0]> = {}
   return {
     books: [book],
     collections: [work, later],
-    filter: "all" as const,
-    onFilterChange: vi.fn(),
+    shelf: "all" as const,
+    onShelfChange: vi.fn(),
     onCreate: vi.fn(async () => true),
     onRename: vi.fn(async () => true),
     onRemove: vi.fn(async () => true),
@@ -69,9 +69,9 @@ function leave(item: HTMLElement, relatedTarget: Element) {
 const bookDrag = { "application/x-glint-book": "book-1" };
 
 describe("LibraryCollections", () => {
-  it("lists collections with the books still in the library and filters by one", () => {
-    const onFilterChange = vi.fn();
-    render(<LibraryCollections {...props({ onFilterChange, filter: "collection:2" })} />);
+  it("lists collections with the books still in the library and shows one", () => {
+    const onShelfChange = vi.fn();
+    render(<LibraryCollections {...props({ onShelfChange, shelf: "collection:2" })} />);
 
     const group = screen.getByRole("group", { name: "コレクション" });
     const workItem = within(group).getByRole("button", { name: "Work（1冊）" });
@@ -81,7 +81,7 @@ describe("LibraryCollections", () => {
     ).toBe("true");
     expect(screen.queryByText(/ドラッグして追加/)).toBeNull();
     fireEvent.click(workItem);
-    expect(onFilterChange).toHaveBeenCalledWith("collection:1");
+    expect(onShelfChange).toHaveBeenCalledWith("collection:1");
   });
 
   it("explains how to start when there are no collections", () => {

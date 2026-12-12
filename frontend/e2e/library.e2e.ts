@@ -53,8 +53,8 @@ test("adds several books at once, stays in the library, and names files it could
     { format: "epub", last_opened_at: "" },
     { format: "pdf", last_opened_at: "" },
   ]);
-  const filters = page.getByRole("navigation", { name: "Library filters" });
-  await expect(filters.getByRole("button", { name: "Unread (2)" })).toBeVisible();
+  const places = page.getByRole("navigation", { name: "Library and collections" });
+  await expect(places.getByRole("button", { name: "All Books (2)" })).toBeVisible();
   // The PDF gets its cover and search index without being opened.
   await expect
     .poll(() => glint.sql("select cover_thumbnail_status from books where format = 'pdf'"))
@@ -98,7 +98,7 @@ test("removes a book only after the confirmation is accepted", async ({ glint, p
   expect(glint.sql("select count(*) as count from books")).toEqual([{ count: 0 }]);
 });
 
-test("filters the shelf from the sidebar and keeps the filter after reading", async ({
+test("filters the shelf from the top bar and keeps the filter after reading", async ({
   glint,
   page,
 }) => {
@@ -107,18 +107,24 @@ test("filters the shelf from the sidebar and keeps the filter after reading", as
   await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
 
-  const filters = page.getByRole("navigation", { name: "Library filters" });
-  await filters.getByRole("button", { name: "Unread (0)" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Unread");
+  await page.getByRole("button", { name: "Filter books", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "Unread (0)" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("All Books");
+  await expect(page.getByText("0 books · Unread")).toBeVisible();
   await expect(page.getByText("No books match this filter.")).toBeVisible();
 
-  await filters.getByRole("button", { name: "Reading (1)" }).click();
+  await page.getByRole("button", { name: "Filter books: Unread" }).click();
+  await page.getByRole("menuitemradio", { name: "Reading (1)" }).click();
+  await page.keyboard.press("Escape");
   await expect(page.locator("article")).toHaveCount(1);
   await page.getByRole("button", { name: /^Continue generated-reader/ }).click();
   await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
-  await expect(filters.getByRole("button", { name: "Reading (1)" })).toHaveAttribute(
-    "aria-pressed",
+  await expect(page.getByText("1 book · Reading")).toBeVisible();
+  await page.getByRole("button", { name: "Filter books: Reading" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Reading (1)" })).toHaveAttribute(
+    "aria-checked",
     "true",
   );
 });
@@ -129,7 +135,7 @@ test("hides the sidebar and keeps it hidden after reading", async ({ glint, page
   await expect(page.locator(".text-layer[data-page='1'] span").first()).toBeVisible();
   await page.getByRole("button", { name: "Library", exact: true }).click();
 
-  const filters = page.getByRole("navigation", { name: "Library filters" });
+  const filters = page.getByRole("navigation", { name: "Library and collections" });
   await expect(filters).toBeVisible();
   await page.getByRole("button", { name: "Hide sidebar" }).click();
   await expect(filters).toHaveCount(0);
