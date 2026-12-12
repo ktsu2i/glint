@@ -60,7 +60,7 @@ The server only reads: books and collections, the page you are on, search, pages
 
 ## Privacy
 
-No account, no telemetry. Everything stays on your Mac. The only network request is the update check, which sends nothing about your books. Text an AI agent reads through MCP goes to that agent's AI service.
+No account, no telemetry. Everything stays on your Mac. The only network request is the update check, which sends nothing about your books. Text an AI agent reads through the MCP server goes to that agent's AI service.
 
 ## License
 
