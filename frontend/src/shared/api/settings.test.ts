@@ -11,6 +11,8 @@ const bindings = vi.hoisted(() => ({
   savePageLayoutSettings: vi.fn(),
   getReaderBarsSettings: vi.fn(),
   saveReaderBarsSettings: vi.fn(),
+  getReadAloudSettings: vi.fn(),
+  saveReadAloudSettings: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
@@ -24,6 +26,8 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
   SavePageLayoutSettings: bindings.savePageLayoutSettings,
   GetReaderBarsSettings: bindings.getReaderBarsSettings,
   SaveReaderBarsSettings: bindings.saveReaderBarsSettings,
+  GetReadAloudSettings: bindings.getReadAloudSettings,
+  SaveReadAloudSettings: bindings.saveReadAloudSettings,
 }));
 
 import {
@@ -37,6 +41,8 @@ import {
   saveLanguageSettings,
   savePageLayoutSettings,
   saveReaderBarsSettings,
+  getReadAloudSettings,
+  saveReadAloudSettings,
 } from "./settings";
 
 beforeEach(() => {
@@ -87,5 +93,17 @@ describe("settings api", () => {
     await expect(getReaderBarsSettings()).resolves.toEqual({ showOnOpen: true });
     await expect(saveReaderBarsSettings(false)).resolves.toEqual({ showOnOpen: false });
     expect(bindings.saveReaderBarsSettings).toHaveBeenCalledWith({ showOnOpen: false });
+  });
+
+  it("loads and saves the read aloud settings", async () => {
+    bindings.getReadAloudSettings.mockResolvedValue({ voice: "", rate: 1 });
+    bindings.saveReadAloudSettings.mockResolvedValue({ voice: "Kyoko", rate: 1.5 });
+
+    await expect(getReadAloudSettings()).resolves.toEqual({ voice: "", rate: 1 });
+    await expect(saveReadAloudSettings({ voice: "Kyoko", rate: 1.5 })).resolves.toEqual({
+      voice: "Kyoko",
+      rate: 1.5,
+    });
+    expect(bindings.saveReadAloudSettings).toHaveBeenCalledWith({ voice: "Kyoko", rate: 1.5 });
   });
 });

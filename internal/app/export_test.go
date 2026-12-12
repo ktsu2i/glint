@@ -126,3 +126,34 @@ func NewWailsBrowser(open func(string) error) Browser {
 func NewDesktopBrowser(desktop *application.App) Browser {
 	return exportedBrowser{newWailsBrowser(desktop)}
 }
+
+// Updater is a fake-able view of the app's updater.
+type Updater interface {
+	Enabled() bool
+	AutomaticallyChecks() bool
+	SetAutomaticallyChecks(enabled bool)
+	CheckNow()
+}
+
+type importedUpdater struct{ Updater }
+
+func (u importedUpdater) enabled() bool                  { return u.Enabled() }
+func (u importedUpdater) automaticallyChecks() bool      { return u.AutomaticallyChecks() }
+func (u importedUpdater) setAutomaticallyChecks(on bool) { u.SetAutomaticallyChecks(on) }
+func (u importedUpdater) checkNow()                      { u.CheckNow() }
+
+// SetSystemPlatform replaces the updater, how folders open, and the home folder.
+func (s *SystemService) SetSystemPlatform(updater Updater, openFile func(string) error, home func() (string, error)) {
+	s.updater = importedUpdater{updater}
+	s.openFile = openFile
+	s.home = home
+}
+
+// UseDefaultUpdater reports what the built-in updater answers and drives it once,
+// so its adapter is exercised in builds without Sparkle.
+func UseDefaultUpdater() (enabled, automatic bool) {
+	u := sparkleUpdater{}
+	u.setAutomaticallyChecks(true)
+	u.checkNow()
+	return u.enabled(), u.automaticallyChecks()
+}

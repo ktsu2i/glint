@@ -30,13 +30,13 @@ func (w *SettingsWindow) Show(_ *application.Context) {
 	window := w.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:                "settings",
 		Title:               "Settings",
-		Width:               720,
-		Height:              520,
+		Width:               820,
+		Height:              640,
 		DisableResize:       true,
 		MinimiseButtonState: application.ButtonDisabled,
 		MaximiseButtonState: application.ButtonDisabled,
 		URL:                 settingsWindowURL,
-		BackgroundColour:    application.NewRGB(243, 245, 244),
+		BackgroundColour:    application.NewRGB(246, 246, 245),
 		Mac: application.MacWindow{
 			TitleBar: application.MacTitleBarHiddenInset,
 		},

@@ -5,16 +5,47 @@ const bindings = vi.hoisted(() => ({
   getMCPSettings: vi.fn(),
   saveMCPSettings: vi.fn(),
   setText: vi.fn(),
+  getLibrarySettings: vi.fn(),
+  saveLibrarySettings: vi.fn(),
+  getReaderSettings: vi.fn(),
+  saveReaderSettings: vi.fn(),
+  getAppInfo: vi.fn(),
+  saveUpdateSettings: vi.fn(),
+  checkForUpdates: vi.fn(),
+  showDataDirectory: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
   GetMCPCommand: bindings.getMCPCommand,
   GetMCPSettings: bindings.getMCPSettings,
   SaveMCPSettings: bindings.saveMCPSettings,
+  GetLibrarySettings: bindings.getLibrarySettings,
+  SaveLibrarySettings: bindings.saveLibrarySettings,
+  GetReaderSettings: bindings.getReaderSettings,
+  SaveReaderSettings: bindings.saveReaderSettings,
+}));
+vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/systemservice", () => ({
+  GetAppInfo: bindings.getAppInfo,
+  SaveUpdateSettings: bindings.saveUpdateSettings,
+  CheckForUpdates: bindings.checkForUpdates,
+  ShowDataDirectory: bindings.showDataDirectory,
 }));
 vi.mock("@wailsio/runtime", () => ({ Clipboard: { SetText: bindings.setText } }));
 
-import { copyText, getMcpCommand, getMcpSettings, saveMcpSettings } from "./api";
+import {
+  checkForUpdates,
+  copyText,
+  getAppInfo,
+  getEpubTextSettings,
+  getLibrarySortOrder,
+  getMcpCommand,
+  getMcpSettings,
+  saveAutomaticUpdateChecks,
+  saveEpubTextSettings,
+  saveLibrarySortOrder,
+  saveMcpSettings,
+  showDataDirectory,
+} from "./api";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -42,5 +73,44 @@ describe("settings feature api", () => {
     bindings.setText.mockResolvedValue(true);
     await copyText("hello");
     expect(bindings.setText).toHaveBeenCalledWith("hello");
+  });
+
+  it("reads app information and drives the updater and data folder", async () => {
+    const info = {
+      version: "0.10.0",
+      dataDirectory: "~/Glint",
+      updatesAvailable: true,
+      automaticUpdateChecks: true,
+    };
+    bindings.getAppInfo.mockResolvedValue(info);
+    bindings.saveUpdateSettings.mockResolvedValue({ automaticChecks: false });
+
+    await expect(getAppInfo()).resolves.toEqual(info);
+    await expect(saveAutomaticUpdateChecks(false)).resolves.toBe(false);
+    expect(bindings.saveUpdateSettings).toHaveBeenCalledWith({ automaticChecks: false });
+    await checkForUpdates();
+    await showDataDirectory();
+    expect(bindings.checkForUpdates).toHaveBeenCalledOnce();
+    expect(bindings.showDataDirectory).toHaveBeenCalledOnce();
+  });
+
+  it("loads and saves the library sort order and the EPUB text settings", async () => {
+    const text = {
+      epubFontScale: 120,
+      epubFont: "serif",
+      epubLineHeight: "wide",
+      epubMargin: "normal",
+    };
+    bindings.getLibrarySettings.mockResolvedValue({ sortOrder: "title" });
+    bindings.saveLibrarySettings.mockResolvedValue({ sortOrder: "added" });
+    bindings.getReaderSettings.mockResolvedValue(text);
+    bindings.saveReaderSettings.mockResolvedValue(text);
+
+    await expect(getLibrarySortOrder()).resolves.toBe("title");
+    await expect(saveLibrarySortOrder("added")).resolves.toBe("added");
+    expect(bindings.saveLibrarySettings).toHaveBeenCalledWith({ sortOrder: "added" });
+    await expect(getEpubTextSettings()).resolves.toEqual(text);
+    await expect(saveEpubTextSettings(text as never)).resolves.toEqual(text);
+    expect(bindings.saveReaderSettings).toHaveBeenCalledWith(text);
   });
 });

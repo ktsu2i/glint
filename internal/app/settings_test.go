@@ -25,7 +25,7 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "dark", appearance.Theme)
 	_, err = service.SaveAppearanceSettings(app.SaveAppearanceSettingsRequest{Theme: "sepia"})
-	assert.EqualError(t, err, "Theme must be light, dark, or system.")
+	assert.EqualError(t, err, "Mode must be light, dark, or system.")
 
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
@@ -41,10 +41,9 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "ember", accent.Accent)
 	_, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "teal"})
-	assert.EqualError(t, err, "Accent color must be evergreen, violet, ember, cobalt, coral, or graphite.")
+	assert.EqualError(t, err, "Icon must be evergreen, violet, ember, cobalt, coral, or graphite.")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
-		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
 	}, emitter.events)
 
 	language, err := service.SaveLanguageSettings(app.SaveLanguageSettingsRequest{Language: "ja"})
@@ -57,7 +56,6 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	assert.EqualError(t, err, "言語は en または ja を指定してください。")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
-		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
 		{name: "settings:language-changed", data: app.LanguageSettings{Language: "ja"}},
 	}, emitter.events)
 }
@@ -227,6 +225,11 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 			_, err := service.SaveLibrarySettings(app.LibrarySettings{SortOrder: "recent"})
 			return err
 		}},
+		{"get read aloud", func() error { _, err := service.GetReadAloudSettings(); return err }},
+		{"save read aloud", func() error {
+			_, err := service.SaveReadAloudSettings(app.ReadAloudSettings{Rate: 1})
+			return err
+		}},
 	}
 	for _, test := range tests {
 		assert.ErrorIs(t, test.call(), app.ErrNotReady, test.name)
@@ -242,4 +245,53 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 
 func TestLocalizerWithoutSettingsUsesEnglish(t *testing.T) {
 	assert.Equal(t, "English", app.Text(t.Context(), "English", "日本語"))
+}
+
+func TestSettingsServiceRoundTripsReadAloudAndAnnouncesIt(t *testing.T) {
+	h := newHarness(t)
+	emitter := &fakeEmitter{}
+	service := app.NewSettingsService(h.settings, emitter, nil)
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+
+	readAloud, err := service.GetReadAloudSettings()
+	require.NoError(t, err)
+	assert.Equal(t, app.ReadAloudSettings{Voice: "", Rate: 1}, readAloud)
+	request := app.ReadAloudSettings{Voice: "com.apple.voice.compact.en-US.Samantha", Rate: 1.5}
+	readAloud, err = service.SaveReadAloudSettings(request)
+	require.NoError(t, err)
+	assert.Equal(t, request, readAloud)
+	readAloud, err = service.GetReadAloudSettings()
+	require.NoError(t, err)
+	assert.Equal(t, request, readAloud)
+
+	_, err = service.SaveReadAloudSettings(app.ReadAloudSettings{Rate: 4})
+	require.EqualError(t, err, "The read aloud settings are invalid.")
+	h.useJapanese()
+	_, err = service.SaveReadAloudSettings(app.ReadAloudSettings{Rate: 4})
+	require.EqualError(t, err, "読み上げの設定が不正です。")
+	assert.Equal(t, []emittedEvent{
+		{name: "settings:read-aloud-changed", data: request},
+	}, emitter.events)
+}
+
+func TestSettingsServiceAnnouncesReaderAndLibraryChanges(t *testing.T) {
+	h := newHarness(t)
+	emitter := &fakeEmitter{}
+	service := app.NewSettingsService(h.settings, emitter, nil)
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+
+	reader := app.ReaderSettings{EPUBFontScale: 120, EPUBFont: "serif", EPUBLineHeight: "wide", EPUBMargin: "narrow"}
+	_, err := service.SaveReaderSettings(reader)
+	require.NoError(t, err)
+	_, err = service.SaveLibrarySettings(app.LibrarySettings{SortOrder: "title"})
+	require.NoError(t, err)
+	_, err = service.GetReaderSettings()
+	require.NoError(t, err)
+	_, err = service.GetLibrarySettings()
+	require.NoError(t, err)
+
+	assert.Equal(t, []emittedEvent{
+		{name: "settings:reader-changed", data: reader},
+		{name: "settings:library-changed", data: app.LibrarySettings{SortOrder: "title"}},
+	}, emitter.events)
 }

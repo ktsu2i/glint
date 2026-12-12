@@ -26,7 +26,14 @@ function renderReadAloud(text: string, view: { atEnd?: boolean; next?: () => Pro
   const hook = renderHook(
     () =>
       useEpubReadAloud({
-        readAloud: { supported: true, voices: [], active: true, setActive, toggle: vi.fn() },
+        readAloud: {
+          supported: true,
+          voices: [],
+          preferences: { voice: "", rate: 1 },
+          active: true,
+          setActive,
+          toggle: vi.fn(),
+        },
         view: foliate,
         pageCFI: "epubcfi(/6/2)",
         pageRangeRef: { current: text ? rangeOf(text) : null },

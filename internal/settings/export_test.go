@@ -13,4 +13,6 @@ const (
 	ReaderEPUBLineHeightSettingKey = readerEPUBLineHeightSettingKey
 	ReaderEPUBMarginSettingKey     = readerEPUBMarginSettingKey
 	ReaderBarsShowOnOpenSettingKey = readerBarsShowOnOpenSettingKey
+	ReadAloudVoiceSettingKey       = readAloudVoiceSettingKey
+	ReadAloudRateSettingKey        = readAloudRateSettingKey
 )

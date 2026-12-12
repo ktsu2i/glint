@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLibrarySettings, saveLibrarySettings } from "./api";
+import { onLibrarySettingsChanged } from "../../shared/api/events";
 import type { BookSummary } from "../../shared/api/books";
 
 export const librarySortOrders = ["recent", "added", "title", "progress"] as const;
@@ -91,6 +92,17 @@ export function useLibrarySortOrder(): [LibrarySortOrder, (order: LibrarySortOrd
       active = false;
     };
   }, []);
+
+  // The settings window can change the order too.
+  useEffect(
+    () =>
+      onLibrarySettingsChanged(() => {
+        loadSortOrder().then(setOrder, (reason: unknown) => {
+          console.warn("Loading the library sort order failed", reason);
+        });
+      }),
+    [],
+  );
 
   const changeOrder = useCallback((next: LibrarySortOrder) => {
     if (!isSortOrder(next)) {

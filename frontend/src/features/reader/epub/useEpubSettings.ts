@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { View } from "foliate-js/view.js";
 import { getReaderSettings, saveReaderSettings, type ReaderSettings } from "../api";
+import { onReaderSettingsChanged } from "../../../shared/api/events";
 import type { PageLayout } from "../../../shared/api/books";
 import {
   EPUB_MAX_FONT_SCALE,
@@ -48,6 +49,15 @@ export function useEpubSettings(view: View | null, layout: PageLayout) {
   useEffect(() => {
     view?.renderer?.setAttribute("max-column-count", layout === "spread" ? "2" : "1");
   }, [view, layout]);
+
+  // The settings window saves these too, so follow its changes while the book is open.
+  useEffect(
+    () =>
+      onReaderSettingsChanged(() => {
+        void loadReaderSettings().then(setSettings);
+      }),
+    [],
+  );
 
   const apply = useCallback((loaded: ReaderSettings) => {
     setSettings(loaded);

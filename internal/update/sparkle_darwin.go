@@ -50,6 +50,41 @@ static void glintStartUpdater(void) {
 		}
 	});
 }
+
+// glintOnMain runs work on the main thread and waits for it, as Sparkle expects.
+static void glintOnMain(dispatch_block_t work) {
+	if ([NSThread isMainThread]) {
+		work();
+	} else {
+		dispatch_sync(dispatch_get_main_queue(), work);
+	}
+}
+
+static int glintAutomaticallyChecksForUpdates(void) {
+	__block BOOL result = NO;
+	glintOnMain(^{
+		if (glintUpdaterController != nil) {
+			result = [[glintUpdaterController updater] automaticallyChecksForUpdates];
+		}
+	});
+	return result ? 1 : 0;
+}
+
+static void glintSetAutomaticallyChecksForUpdates(int enabled) {
+	glintOnMain(^{
+		if (glintUpdaterController != nil) {
+			[[glintUpdaterController updater] setAutomaticallyChecksForUpdates:enabled != 0];
+		}
+	});
+}
+
+static void glintCheckForUpdates(void) {
+	dispatch_async(dispatch_get_main_queue(), ^{
+		if (glintUpdaterController != nil) {
+			[glintUpdaterController checkForUpdates:nil];
+		}
+	});
+}
 */
 import "C"
 
@@ -57,4 +92,23 @@ const Enabled = true
 
 func Start() {
 	C.glintStartUpdater()
+}
+
+// AutomaticallyChecks reports whether Sparkle checks for updates on its own.
+func AutomaticallyChecks() bool {
+	return C.glintAutomaticallyChecksForUpdates() != 0
+}
+
+// SetAutomaticallyChecks turns Sparkle's scheduled checks on or off. Sparkle keeps the choice.
+func SetAutomaticallyChecks(enabled bool) {
+	value := C.int(0)
+	if enabled {
+		value = 1
+	}
+	C.glintSetAutomaticallyChecksForUpdates(value)
+}
+
+// CheckNow asks Sparkle to check for updates and show the result.
+func CheckNow() {
+	C.glintCheckForUpdates()
 }

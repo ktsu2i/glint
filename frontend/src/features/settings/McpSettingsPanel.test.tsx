@@ -49,43 +49,39 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function accessButtons() {
-  const allow = await screen.findByRole("button", { name: /^Allow/ });
-  const deny = screen.getByRole("button", { name: /^Don't allow/ });
-  await waitFor(() => expect(allow).toHaveProperty("disabled", false));
-  return { allow, deny };
+async function accessSwitch() {
+  const access = await screen.findByRole("switch", { name: "Let AI agents read your library" });
+  await waitFor(() => expect(access).toHaveProperty("disabled", false));
+  return access;
 }
 
 describe("McpSettingsPanel", () => {
   it("restores and saves the access setting", async () => {
     render(<McpSettingsPanel />);
-    const { allow, deny } = await accessButtons();
-    expect(allow.getAttribute("aria-pressed")).toBe("true");
+    const access = await accessSwitch();
+    expect(access.getAttribute("aria-checked")).toBe("true");
 
-    fireEvent.click(allow);
-    expect(backend.saveMcpSettings).not.toHaveBeenCalled();
-
-    fireEvent.click(deny);
+    fireEvent.click(access);
     await waitFor(() => expect(backend.saveMcpSettings).toHaveBeenCalledWith(false));
-    await waitFor(() => expect(deny.getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(access.getAttribute("aria-checked")).toBe("false"));
   });
 
   it("starts from a saved denial", async () => {
     backend.getMcpSettings.mockResolvedValue({ enabled: false });
     render(<McpSettingsPanel />);
-    const { deny } = await accessButtons();
-    await waitFor(() => expect(deny.getAttribute("aria-pressed")).toBe("true"));
+    const access = await accessSwitch();
+    await waitFor(() => expect(access.getAttribute("aria-checked")).toBe("false"));
   });
 
   it("rolls back when saving fails", async () => {
     backend.saveMcpSettings.mockRejectedValue(new Error("settings unavailable"));
     render(<McpSettingsPanel />);
-    const { allow, deny } = await accessButtons();
+    const access = await accessSwitch();
 
-    fireEvent.click(deny);
+    fireEvent.click(access);
 
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "settings unavailable");
-    expect(allow.getAttribute("aria-pressed")).toBe("true");
+    expect(access.getAttribute("aria-checked")).toBe("true");
   });
 
   it("reports a setting that cannot be loaded", async () => {

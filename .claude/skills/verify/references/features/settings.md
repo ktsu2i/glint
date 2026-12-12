@@ -1,19 +1,24 @@
 # Settings
 
-The settings window: the display theme (Light, Dark, System), the accent color (Evergreen, Violet, Ember, Cobalt, Coral, Graphite), the interface language (English, Japanese), the default page layout of books (Single page, Spread), and whether the reader's toolbars show when a book opens (Show, Hide). All are app-wide and stored in `app_settings`.
+The settings window: a sidebar with four tabs, General, Appearance, Reading, and Integrations, each a list of grouped rows. The app stays on neutral grays with one fixed accent (evergreen, `--accent`), which marks switches that are on, selections, and reading progress. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
 
 ## Sub-features
 
-- theme: "Light", "Dark", or "System" under "Display theme"; stored as `appearance.theme`. The library and reader chrome follow it, and EPUB text is recolored; PDF pages keep their own colors
-- accent: "Evergreen", "Violet", "Ember", "Cobalt", "Coral", or "Graphite" under "Accent color" in the "Appearance" tab; stored as `appearance.accent` (evergreen when unset). It sets `data-accent` on `<html>`, which swaps `--accent`, `--signal-deep`, and the ambient background colors for light and dark. Buttons keep `--solid-background`; only selections, reading progress, sliders, and saved bookmarks take the accent
-- accent-app-icon: in a macOS build, saving an accent also repaints the Dock tile and gives the .app bundle a custom Finder icon (`Icon\r` plus a FinderInfo xattr); Evergreen removes it, and launch puts it back when an update replaced the bundle. The server-mode build has no AppKit, so check it with a `task build DEV=true` bundle launched with a temporary `HOME`
+- tabs: "General", "Appearance", "Reading", and "Integrations" in the "Settings sections" navigation (a vertical tab list). The window opens on General, and the `h1` names the current tab
+- language: the "Interface language" select under "Language" in General ("English" or "日本語"); stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
+- library-sort: the "Sort books by" select under "Library" in General ("Recently Opened", "Date Added", "Title", "Reading Progress"); stored as `library.sortOrder`, the same setting as the sort menu in the library. Saving it emits `settings:library-changed`, and the library follows
+- library-data: "Library data" in General shows the data folder shortened with `~`, and "Show in Finder" opens it (`SystemService.ShowDataDirectory`, through Wails `Browser.OpenFile`)
+- updates: under "Updates" in General. With Sparkle (`darwin && sparkle` builds), a "Check for updates automatically" switch (Sparkle's `automaticallyChecksForUpdates`) and "Check Now" (Sparkle's own window). Other builds show only "Glint <version>" and "This build doesn't update itself."
+- theme: "Light", "Dark", or "System" under "Mode" in Appearance; stored as `appearance.theme`. The library and reader chrome follow it, and EPUB text is recolored; PDF pages keep their own colors
 - system-theme: "System" follows the OS appearance (`prefers-color-scheme`) and switches live when it changes
-- language: "English" or "Japanese" under "Interface language"; stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
-- page-layout: "Single page" or "Spread" under "Default page layout" in the "Reading" tab, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book, so they all follow it; picking the value already selected saves nothing
-- reader-bars: "Show" or "Hide" under "Toolbars when a book opens" in the "Reading" tab; stored as `reader.showBarsOnOpen` (`true` / `false`, shown when unset). With "Hide", PDFs and EPUBs open with the top and bottom bars hidden; clicking the page or `Escape` still toggles them. The bars stay hidden until the setting loads, so they never flash in
-- mcp-access: "Allow" or "Don't allow" under "AI agent access" in the "MCP" tab; stored as `mcp.enabled` (`true` / `false`, allowed when unset). With "Don't allow", every MCP tool answers with an error telling the model access is off. The MCP server reads the setting on each call, so no restart is needed
-- mcp-setup: "Add to an AI agent" in the "MCP" tab shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
-- tabs: "Appearance", "Language", "Reading", and "MCP" in the "Settings sections" tab list
+- app-icon: six icon buttons ("Evergreen", "Violet", "Ember", "Cobalt", "Coral", "Graphite") under "Icon" in Appearance; stored as `appearance.accent` (evergreen when unset). It changes only the app icon, never the colors of the app; `<html>` has no `data-accent`
+- app-icon-surface: in a macOS build, saving an app icon repaints the Dock tile and gives the .app bundle a custom Finder icon (`Icon\r` plus a FinderInfo xattr); Evergreen removes it, and launch puts it back when an update replaced the bundle. The server-mode build has no AppKit, so check it with a `task build DEV=true` bundle launched with a temporary `HOME`
+- page-layout: the "Page layout" segmented control ("Single page" / "Spread") under "Opening a book" in Reading, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book; picking the value already selected saves nothing
+- reader-bars: the "Show toolbars" switch under "Opening a book"; stored as `reader.showBarsOnOpen` (shown when unset). Off opens PDFs and EPUBs with the top and bottom bars hidden; clicking the page or `Escape` still toggles them
+- epub-text: under "EPUB text" in Reading, the "Font" select, "Text size" stepper ("Smaller text" / "Larger text", 80–200% in steps of 10), and "Line spacing" and "Margins" segmented controls; stored as `reader.epubFont`, `reader.epubFontScale`, `reader.epubLineHeight`, `reader.epubMargin`, the same settings as the EPUB reader's view menu. Saving emits `settings:reader-changed`, and an open EPUB reloads them
+- read-aloud: under "Read aloud" in Reading, the "Voice" select ("Match the book's language" plus the system voices) and the "Speed" segmented control (0.8×, 1×, 1.25×, 1.5×); stored as `readAloud.voice` (a `voiceURI`, empty for automatic) and `readAloud.rate`. A chosen voice reads only text in its own language; other text still gets a voice for its language. Saving emits `settings:read-aloud-changed`, and the readers pick it up
+- mcp-access: the "Let AI agents read your library" switch under "AI agents (MCP)" in Integrations; stored as `mcp.enabled` (on when unset). Off makes every MCP tool answer with an error; the MCP server reads it on each call
+- mcp-setup: "Add to an AI agent" in Integrations shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
 - persistence: all settings survive restarts and apply to every window
 
 ## How to get to it (user POV)
@@ -27,65 +32,50 @@ The native menu and the separate window are out of reach, but the window is the 
 ```bash
 go tool verify open "/#settings"
 go tool verify reload
-go tool verify snapshot                  # heading "Appearance", tabs, "Display theme" buttons
+go tool verify snapshot                  # heading "General", tabs, "Interface language" combobox
 
-# theme
+# General
+go tool verify sql "select value from app_settings where key = 'library.sortOrder'"
+go tool verify click button "Show in Finder"         # no alert; opens the temp data folder in Finder
+go tool verify snapshot                  # "Glint dev" and "This build doesn't update itself." in a verify build
+# language and sort order are native <select>s, which the driver has no command to pick from;
+# unit tests and e2e cover them
+
+# Appearance
+go tool verify click tab "Appearance"
 go tool verify click button "Dark"
 go tool verify sql "select value from app_settings where key = 'appearance.theme'"    # dark
-go tool verify eval "({ theme: document.documentElement.dataset.theme, scheme: getComputedStyle(document.documentElement).colorScheme })"
-
-# accent color
 go tool verify click button "Ember"
 go tool verify sql "select value from app_settings where key = 'appearance.accent'"   # ember
-go tool verify eval "({ accent: document.documentElement.dataset.accent, color: getComputedStyle(document.documentElement).getPropertyValue('--accent') })"   # ember, #c2410c
+go tool verify eval "({ accent: document.documentElement.dataset.accent ?? null, color: getComputedStyle(document.documentElement).getPropertyValue('--accent') })"   # null, #047857
 
 # System follows the OS appearance, which the driver can emulate
-go tool verify click button "/^System/"
+go tool verify click button "System"
 go tool verify color-scheme dark
 go tool verify eval "document.documentElement.dataset.theme"     # "dark"
-go tool verify color-scheme light
-go tool verify eval "document.documentElement.dataset.theme"     # "light"
 
-# language
-go tool verify click tab "Language"
-go tool verify click button "/^Japanese/"
-go tool verify sql "select value from app_settings where key = 'application.language'"   # ja
-go tool verify snapshot                  # heading "言語", tabs "表示" and "言語"
-
-# default page layout
+# Reading
 go tool verify click tab "Reading"
-go tool verify click button "/^Spread/"
+go tool verify click button "Spread"
 go tool verify sql "select value from app_settings where key = 'reader.pageLayout'"   # spread
-go tool verify sql "select page_layout from book_reading_states"    # '' for every book
-# then open "/", reload, import a PDF, and check two .pdf-canvas with page_layout ''
-
-# toolbars when a book opens
-go tool verify click tab "Reading"
-go tool verify click button "/^Hide/"
+go tool verify click switch "Show toolbars"
 go tool verify sql "select value from app_settings where key = 'reader.showBarsOnOpen'"   # false
-# then open "/", reload, open a book, and check the bars stay hidden
-go tool verify eval "document.querySelector('.reader').className"     # no is-chrome-visible
-go tool verify press Escape
-go tool verify eval "document.querySelector('.reader').className"     # is-chrome-visible
+go tool verify click button "Larger text"
+go tool verify click button "1.25×"
+go tool verify sql "select key, value from app_settings where key like 'readAloud.%' or key like 'reader.epub%'"
 
-# MCP access and setup
-go tool verify click tab "MCP"
+# Integrations
+go tool verify click tab "Integrations"
 go tool verify wait "pre"
-go tool verify click button "/^Don.t allow/"
+go tool verify click switch "Let AI agents read your library"
 go tool verify sql "select value from app_settings where key = 'mcp.enabled'"   # false
 go tool verify click button "Copy the Codex setting"
-go tool verify snapshot                  # the button reads "Copied"; code blocks show the verify binary's path
-go tool verify mcp list_books            # error: "… turned off AI agent access …" until "Allow" is picked again (see mcp-server.md)
 
 # the main window follows after a reload (it is a separate window in the app)
 go tool verify open "/"
 go tool verify reload
-go tool verify snapshot                  # heading "本棚", button "本を追加"
-go tool verify eval "({ lang: document.documentElement.lang, theme: document.documentElement.dataset.theme })"
-
-# readers in the dark theme: keep screenshots of both
-go tool verify screenshot /path/to/dark-pdf.png        # chrome dark, PDF page still white
-go tool verify eval --in-book "getComputedStyle(document.body).color"   # light text in an EPUB
+go tool verify eval "({ lang: document.documentElement.lang, theme: document.documentElement.dataset.theme, base: getComputedStyle(document.documentElement).getPropertyValue('--ambient-base') })"
+# base: #e9e9e7 in light, #111213 in dark
 
 # persistence
 go tool verify restart-app
@@ -97,10 +87,12 @@ To check translated errors, switch to Japanese and run the error paths in [libra
 ## Gotchas
 
 - `open "/#settings"` from `/` is a same-document navigation and does not switch screens. Always `reload` after `open` when changing between `/` and `/#settings`.
+- The page remembers the last tab only until a reload; after `reload` the window is back on General. Click the tab before acting on its rows.
 - In the app the settings window tells the main window about changes through Wails events. The driver has one page, so it checks the main window after a reload instead. Live updates across two windows are a gap; check them in the real app.
-- Once the UI is in Japanese, every label changes ("Add Book" → "本を追加", "Library" → "本棚"). Use the Japanese names, or switch back to English before running other feature files.
-- Button names include their description ("English Use Glint in English"), so match them with `/^English/` or `/^Japanese/`. The driver's selector parser rejects `'` inside a name regex, so match "Don't allow" with `/^Don.t allow/`. In Japanese the theme buttons are "ライト", "ダーク", and "システム".
+- Switches have the `switch` role (`click switch "…"`, state in `aria-checked`); segmented choices and mode and app icon buttons are `button`s with `aria-pressed`.
+- "Wide" and "Narrow" appear in both "Line spacing" and "Margins"; `click button "Wide"` hits the first (line spacing).
+- The voice list comes from `speechSynthesis.getVoices()`, which may be empty in the driver's WebKit; then only "Match the book's language" is listed.
+- Updates (the switch and "Check Now") exist only in Sparkle builds, which the driver cannot run.
+- Once the UI is in Japanese, every label changes (tabs "一般", "表示", "読書", "連携"). Use the Japanese names, or switch back to English before running other feature files.
 - The driver's emulated OS appearance starts as light. It only matters while the theme is "System".
-- With no saved language, Glint uses English regardless of the OS or browser locale.
 - The application menu and ⌘, are native and out of reach.
-- Hovering a bar reveals it even when it is hidden, and the mouse stays where the last `click` left it. After clicking "Add Book" (top right), `hover` the page before taking a screenshot of hidden bars.
