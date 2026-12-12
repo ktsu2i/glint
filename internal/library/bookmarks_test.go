@@ -139,3 +139,29 @@ func TestLocationsImplementTheirInterfaces(t *testing.T) {
 	assert.Implements(t, (*library.HighlightLocation)(nil), library.PDFHighlightLocation{})
 	assert.Implements(t, (*library.HighlightLocation)(nil), library.EPUBHighlightLocation{})
 }
+
+func TestStoreReportsBookmarkFailures(t *testing.T) {
+	store, err := openStore(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", library.BookFormatPDF, 10, now)
+	require.NoError(t, err)
+	location := library.PDFBookmarkLocation{Page: 1}
+
+	_, err = store.ListBookmarks(ctx, " ")
+	assert.ErrorIs(t, err, library.ErrInvalidBookmark)
+	_, err = store.ListBookmarks(ctx, "missing")
+	assert.ErrorIs(t, err, library.ErrBookNotFound)
+	assert.ErrorIs(t, store.DeleteBookmark(ctx, "missing", location), library.ErrBookNotFound)
+
+	execSQL(t, store.DB(), `CREATE TEMP TRIGGER discard_saved_bookmark AFTER INSERT ON book_bookmarks
+		BEGIN DELETE FROM book_bookmarks WHERE book_id = NEW.book_id; END`)
+	_, err = store.SaveBookmark(ctx, book.ID, library.NewBookmark{PageCount: 2, Location: location}, now)
+	assert.ErrorContains(t, err, "read saved bookmark")
+	execSQL(t, store.DB(), "DROP TABLE book_bookmarks")
+	_, err = store.ListBookmarks(ctx, book.ID)
+	assert.ErrorContains(t, err, "list bookmarks")
+	assert.ErrorContains(t, store.DeleteBookmark(ctx, book.ID, location), "delete bookmark")
+}

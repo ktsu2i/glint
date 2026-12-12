@@ -330,3 +330,42 @@ func TestStorePersistsEPUBHighlightsByCFI(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []library.BookHighlight{saved}, highlights)
 }
+
+func TestStoreReportsHighlightFailures(t *testing.T) {
+	store, err := openStore(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	book, err := store.Import(ctx, "book", "/tmp/Guide.pdf", "hash", library.BookFormatPDF, 10, time.Now())
+	require.NoError(t, err)
+
+	_, err = store.ListHighlights(ctx, " ")
+	assert.ErrorIs(t, err, library.ErrInvalidHighlight)
+	assert.ErrorIs(t, store.DeleteHighlight(ctx, "missing", 1), library.ErrBookNotFound)
+
+	execSQL(t, store.DB(), `INSERT INTO book_highlights (id, book_id, page_number, color, text, rects, created_at)
+		VALUES (1, 'book', 1, 'yellow', 'selected', 'invalid JSON', 'now')`)
+	_, err = store.ListHighlights(ctx, book.ID)
+	assert.ErrorContains(t, err, "decode highlight 1 rects")
+	execSQL(t, store.DB(), "UPDATE book_highlights SET note = 'note' WHERE id = 1")
+	_, err = store.ListHighlightNotes(ctx, "", 10)
+	assert.ErrorContains(t, err, "decode highlight 1 rects")
+	execSQL(t, store.DB(), `CREATE TEMP TRIGGER discard_updated_highlight AFTER UPDATE ON book_highlights
+		BEGIN DELETE FROM book_highlights WHERE id = NEW.id; END`)
+	_, err = store.UpdateHighlightColor(ctx, book.ID, 1, "green")
+	assert.ErrorContains(t, err, "read updated highlight")
+	execSQL(t, store.DB(), `INSERT INTO book_highlights (id, book_id, page_number, color, text, rects, created_at)
+		VALUES (1, 'book', 1, 'yellow', 'selected', 'invalid JSON', 'now')`)
+	_, err = store.UpdateHighlightNote(ctx, book.ID, 1, "note")
+	assert.ErrorContains(t, err, "read updated highlight")
+	execSQL(t, store.DB(), "DROP TABLE book_highlights")
+	_, err = store.ListHighlights(ctx, book.ID)
+	assert.ErrorContains(t, err, "list highlights")
+	_, err = store.ListHighlightNotes(ctx, "", 10)
+	assert.ErrorContains(t, err, "list highlight notes")
+	_, err = store.UpdateHighlightColor(ctx, book.ID, 1, "green")
+	assert.ErrorContains(t, err, "update highlight color")
+	_, err = store.UpdateHighlightNote(ctx, book.ID, 1, "note")
+	assert.ErrorContains(t, err, "update highlight note")
+	assert.ErrorContains(t, store.DeleteHighlight(ctx, book.ID, 1), "delete highlight")
+}

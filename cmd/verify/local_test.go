@@ -1,6 +1,7 @@
 package main_test
 
 import (
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -115,4 +116,51 @@ func TestInvalidInstanceFiles(t *testing.T) {
 	assert.ErrorContains(t, err, "read state:")
 	assert.ErrorContains(t, verify.WriteInstance(p, verify.Instance{}), "write state:")
 	assert.ErrorContains(t, verify.WriteInstance(p, verify.Instance{StartedAt: time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)}), "encode state:")
+}
+
+func TestDialogAnswers(t *testing.T) {
+	p := testPaths(t)
+	assert.ErrorIs(t, verify.Dialog(p, []string{"confirm", "accept"}), verify.ErrNotRunning)
+
+	require.NoError(t, os.MkdirAll(p.Dialogs(), 0o700))
+	book := filepath.Join(t.TempDir(), "book.pdf")
+	require.NoError(t, os.WriteFile(book, nil, 0o600))
+	require.NoError(t, verify.Dialog(p, []string{"open-file", book}))
+	require.NoError(t, verify.Dialog(p, []string{"confirm", "cancel"}))
+
+	answer, err := os.ReadFile(filepath.Join(p.Dialogs(), "open-file"))
+	require.NoError(t, err)
+	assert.Equal(t, book, string(answer))
+	answer, err = os.ReadFile(filepath.Join(p.Dialogs(), "confirm"))
+	require.NoError(t, err)
+	assert.Equal(t, "cancel", string(answer))
+
+	assert.Error(t, verify.Dialog(p, []string{"confirm", "maybe"}))
+	assert.Error(t, verify.Dialog(p, []string{"open-file", filepath.Join(t.TempDir(), "missing.pdf")}))
+	assert.Error(t, verify.Dialog(p, []string{"confirm", "accept", "cancel"}))
+
+	other := filepath.Join(t.TempDir(), "other.epub")
+	require.NoError(t, os.WriteFile(other, nil, 0o600))
+	require.NoError(t, verify.Dialog(p, []string{"open-file", book, other}))
+	answer, err = os.ReadFile(filepath.Join(p.Dialogs(), "open-file"))
+	require.NoError(t, err)
+	assert.Equal(t, book+"\n"+other, string(answer))
+}
+
+func TestRunQueryFormatsRows(t *testing.T) {
+	database := filepath.Join(t.TempDir(), "library.sqlite3")
+	db, err := sql.Open("sqlite", database)
+	require.NoError(t, err)
+	_, err = db.ExecContext(t.Context(), `
+		CREATE TABLE bookmarks (page INTEGER, cfi TEXT, progress REAL, note TEXT);
+		INSERT INTO bookmarks VALUES (2, '', 0, NULL), (3, 'epubcfi(/6/4)', 0.5, 'x');`)
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+
+	output, err := verify.RunQuery(t.Context(), database, "select * from bookmarks order by page")
+	require.NoError(t, err)
+	assert.Equal(t, "page|cfi|progress|note\n2||0|\n3|epubcfi(/6/4)|0.5|x\n", output)
+
+	_, err = verify.RunQuery(t.Context(), database, "delete from bookmarks")
+	assert.Error(t, err, "the database is opened read-only")
 }

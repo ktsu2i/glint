@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"testing/synctest"
@@ -308,4 +309,38 @@ func TestStaleReasonSkipsMissingSources(t *testing.T) {
 	reason, err := verify.StaleReason(p)
 	require.NoError(t, err)
 	assert.Empty(t, reason)
+}
+
+func TestAppAnswersOnlyWhenTheAppIsReady(t *testing.T) {
+	var status atomic.Int32
+	status.Store(http.StatusServiceUnavailable)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(int(status.Load()))
+	}))
+	t.Cleanup(server.Close)
+	port := serverPort(t, server)
+	assert.False(t, verify.AppAnswers(t.Context(), port), "an app still starting does not answer")
+	status.Store(http.StatusOK)
+	assert.True(t, verify.AppAnswers(t.Context(), port))
+}
+
+func TestStaleReason(t *testing.T) {
+	p := testPaths(t)
+	reason, err := verify.StaleReason(p)
+	require.NoError(t, err)
+	assert.Equal(t, "the binary is not built", reason)
+
+	require.NoError(t, os.MkdirAll(filepath.Dir(p.Binary()), 0o700))
+	require.NoError(t, os.WriteFile(p.Binary(), nil, 0o600))
+	future := time.Now().Add(time.Hour)
+	require.NoError(t, os.Chtimes(p.Binary(), future, future))
+	reason, err = verify.StaleReason(p)
+	require.NoError(t, err)
+	assert.Empty(t, reason)
+
+	past := time.Unix(0, 0)
+	require.NoError(t, os.Chtimes(p.Binary(), past, past))
+	reason, err = verify.StaleReason(p)
+	require.NoError(t, err)
+	assert.Equal(t, "main.go changed after the build", reason)
 }
