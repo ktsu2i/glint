@@ -2,15 +2,16 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LanguagePreference } from "../../shared/api/settings";
 import { useLanguageSettings } from "../../shared/i18n/i18n";
-import { saveLibrarySortOrder, type LibrarySortOrder } from "./api";
+import { saveLibrarySortOrder, type AppInfo, type LibrarySortOrder } from "./api";
 import { Select, SettingsError, SettingsRow, SettingsSection, Toggle } from "./controls";
 import { librarySortStore } from "./settingsValues";
 import { useSavedSetting } from "./useSavedSetting";
 import { useSystemInfo } from "./useSystemInfo";
+import type { Settled } from "../../shared/lib/settle";
 
 const sortOrders: LibrarySortOrder[] = ["recent", "added", "title", "progress"];
 
-export function GeneralPanel() {
+export function GeneralPanel({ appInfo }: { appInfo: Promise<Settled<AppInfo>> }) {
   const { t } = useTranslation();
   const {
     language,
@@ -25,7 +26,7 @@ export function GeneralPanel() {
     loadError: "error.loadLibrarySettings",
     saveError: "error.saveLibrarySettings",
   });
-  const system = useSystemInfo();
+  const system = useSystemInfo(appInfo);
 
   async function handleLanguageChange(next: LanguagePreference) {
     setSavingLanguage(true);

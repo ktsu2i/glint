@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { Suspense, useState, type ComponentProps, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({
@@ -61,6 +61,7 @@ function anchorTo(href: string): HTMLAnchorElement {
   return anchor;
 }
 
+import { loadReaderPreferences } from "../common/readerPreferences";
 import { EpubReader } from "./EpubReader";
 import { I18nProvider } from "../../../shared/i18n/i18n";
 import type { EpubBookmark, EpubBookmarkLocation, EpubHighlight, HighlightColor } from "../api";
@@ -145,10 +146,25 @@ class FakeView extends HTMLElement {
 }
 customElements.define("fake-foliate-view", FakeView);
 
-function render(ui: ReactNode) {
-  return renderBase(ui, {
-    wrapper: ({ children }) => <I18nProvider initialLanguage="ja">{children}</I18nProvider>,
+// Opens the reader the way the app does: its settings start loading with the book.
+function TestEpubReader(props: Omit<ComponentProps<typeof EpubReader>, "preferences">) {
+  const [preferences] = useState(loadReaderPreferences);
+  return (
+    <Suspense fallback={null}>
+      <EpubReader {...props} preferences={preferences} />
+    </Suspense>
+  );
+}
+
+// The reader waits for its settings, so let React finish rendering it.
+async function render(ui: ReactNode) {
+  let result!: ReturnType<typeof renderBase>;
+  await act(async () => {
+    result = renderBase(ui, {
+      wrapper: ({ children }) => <I18nProvider initialLanguage="ja">{children}</I18nProvider>,
+    });
   });
+  return result;
 }
 
 function makeBook(overrides: Partial<BookFile> = {}): BookFile {
@@ -168,7 +184,9 @@ function makeBook(overrides: Partial<BookFile> = {}): BookFile {
 }
 
 async function openReader(initialSection = 1, onPageChange = vi.fn(), book = makeBook()) {
-  render(<EpubReader book={book} initialSection={initialSection} onPageChange={onPageChange} />);
+  await render(
+    <TestEpubReader book={book} initialSection={initialSection} onPageChange={onPageChange} />,
+  );
   await waitFor(() => expect(foliate.views).toHaveLength(1));
   const view = foliate.views[0] as FakeView;
   await waitFor(() => expect(view.init.mock.calls.length + view.goTo.mock.calls.length).toBe(1));
@@ -583,7 +601,6 @@ describe("EpubReader", () => {
     const { view } = await openReader(1, vi.fn(), makeBook({ pageLayout: "single" }));
 
     expect(view.renderer.getAttribute("max-column-count")).toBe("1");
-    expect(backend.getPageLayoutSettings).not.toHaveBeenCalled();
   });
 
   it("explains when the book cannot be opened", async () => {
@@ -594,7 +611,7 @@ describe("EpubReader", () => {
       return { view, drawHighlight: vi.fn() };
     });
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    render(<EpubReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestEpubReader book={makeBook()} onPageChange={vi.fn()} />);
     expect((await screen.findByRole("alert")).textContent).toBe("EPUBを開けませんでした。");
   });
 
@@ -803,7 +820,7 @@ describe("EpubReader", () => {
       }),
     );
     const onPageChange = vi.fn();
-    render(<EpubReader book={makeBook()} onPageChange={onPageChange} />);
+    await render(<TestEpubReader book={makeBook()} onPageChange={onPageChange} />);
     fireEvent.keyDown(window, { key: "ArrowRight" });
 
     const view = new FakeView();
@@ -950,7 +967,7 @@ describe("EpubReader", () => {
       foliate.views.push(view);
       return { view, drawHighlight: vi.fn() };
     });
-    render(<EpubReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestEpubReader book={makeBook()} onPageChange={vi.fn()} />);
     await waitFor(() => expect(foliate.views).toHaveLength(1));
     const view = foliate.views[0] as FakeView;
     const doc = view.loadSection();
@@ -1105,7 +1122,9 @@ describe("EpubReader", () => {
       foliate.views.push(unnamed);
       return { view: unnamed, drawHighlight: vi.fn() };
     });
-    const second = render(<EpubReader book={makeBook({ id: "epub-2" })} onPageChange={vi.fn()} />);
+    const second = await render(
+      <TestEpubReader book={makeBook({ id: "epub-2" })} onPageChange={vi.fn()} />,
+    );
     await waitFor(() => expect(foliate.views).toHaveLength(1));
     (foliate.views[0] as FakeView).relocate(0, 0.1);
     fireEvent.click(second.getAllByRole("button", { name: "目次を開く" }).at(-1)!);

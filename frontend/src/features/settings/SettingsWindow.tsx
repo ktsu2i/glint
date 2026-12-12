@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from "react";
+import { Suspense, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpenIcon, GearSixIcon, PaletteIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
 import type { AccentPreference, ThemePreference } from "../../shared/api/settings";
@@ -11,6 +11,8 @@ import { ReadingPanel } from "./ReadingPanel";
 import { saveAccent, saveTheme } from "./settingsValues";
 import { syncDocumentAccent, syncDocumentTheme } from "./theme";
 import { useSavedSetting } from "./useSavedSetting";
+import { loadMcpCommand } from "./useMcpSettings";
+import { loadAppInfo } from "./useSystemInfo";
 import "./settings.css";
 
 type SettingsTab = "general" | "appearance" | "reading" | "integrations";
@@ -25,6 +27,17 @@ const tabs: Array<{ id: SettingsTab; icon: typeof GearSixIcon }> = [
 export function SettingsWindow() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SettingsTab>("general");
+  // The panels that show app information wait for it. The command that runs the MCP server
+  // stays the same while the app runs; the update setting can change, so the General panel
+  // loads it again each time it opens.
+  const [appInfo, setAppInfo] = useState(loadAppInfo);
+  const [mcpCommand] = useState(loadMcpCommand);
+
+  function selectTab(next: SettingsTab) {
+    if (next === tab) return;
+    setTab(next);
+    if (next === "general") setAppInfo(loadAppInfo());
+  }
   // The mode and the color theme style this window too, so they live above the panels.
   const theme = useSavedSetting<ThemePreference>({
     store: themeStore,
@@ -61,7 +74,7 @@ export function SettingsWindow() {
               id={`settings-tab-${id}`}
               aria-selected={tab === id}
               aria-controls={`settings-panel-${id}`}
-              onClick={() => setTab(id)}
+              onClick={() => selectTab(id)}
             >
               <Icon size={17} aria-hidden="true" />
               <span>{tabLabels[id]}</span>
@@ -79,15 +92,17 @@ export function SettingsWindow() {
           id={`settings-panel-${tab}`}
           aria-labelledby={`settings-tab-${tab}`}
         >
-          {tab === "general" ? (
-            <GeneralPanel />
-          ) : tab === "appearance" ? (
-            <AppearancePanel theme={theme} accent={accent} />
-          ) : tab === "reading" ? (
-            <ReadingPanel />
-          ) : (
-            <McpSettingsPanel />
-          )}
+          <Suspense fallback={null}>
+            {tab === "general" ? (
+              <GeneralPanel appInfo={appInfo} />
+            ) : tab === "appearance" ? (
+              <AppearancePanel theme={theme} accent={accent} />
+            ) : tab === "reading" ? (
+              <ReadingPanel />
+            ) : (
+              <McpSettingsPanel mcpCommand={mcpCommand} />
+            )}
+          </Suspense>
         </section>
       </div>
     </main>

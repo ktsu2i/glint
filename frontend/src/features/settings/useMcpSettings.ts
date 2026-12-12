@@ -1,32 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "../../shared/i18n/error";
+import { settle, type Settled } from "../../shared/lib/settle";
 import { useTimeout } from "../../shared/lib/useTimeout";
 import { copyText, getMcpCommand } from "./api";
 import type { McpCommand } from "./mcpSnippets";
 
-export function useMcpCommand() {
+/** Starts loading the command that runs the MCP server; the panel waits for it. */
+export function loadMcpCommand(): Promise<Settled<McpCommand>> {
+  return settle(getMcpCommand());
+}
+
+export function useMcpCommand(mcpCommand: Promise<Settled<McpCommand>>) {
   const { t } = useTranslation();
-  const [command, setCommand] = useState<McpCommand | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const loaded = await getMcpCommand();
-        if (active) setCommand(loaded);
-      } catch (reason) {
-        if (active) setError(errorMessage(reason, t("error.loadMcpCommand")));
-      }
-    };
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [t]);
-
-  return { command, error };
+  const loaded = use(mcpCommand);
+  return loaded.ok
+    ? { command: loaded.value, error: "" }
+    : { command: null, error: errorMessage(loaded.reason, t("error.loadMcpCommand")) };
 }
 
 const copiedFor = 2000;

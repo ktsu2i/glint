@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { use, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { TextAaIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
@@ -26,6 +26,7 @@ import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
 import { historyKey, useJumpHistory } from "../common/useJumpHistory";
 import { usePageLayout } from "../common/usePageLayout";
+import type { ReaderPreferences } from "../common/readerPreferences";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { useSearchShortcut } from "../common/useSearchShortcut";
 import { EPUB_FONT_SCALE_STEP, EPUB_MAX_FONT_SCALE, EPUB_MIN_FONT_SCALE } from "./epubContent";
@@ -78,9 +79,18 @@ type EpubReaderProps = {
   initialSection?: number;
   onPageChange: (section: number, sectionCount: number, cfi: string) => void;
   onBack?: () => void;
+  /** The reader settings, loaded when the book was opened. */
+  preferences: Promise<ReaderPreferences>;
 };
 
-export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: EpubReaderProps) {
+export function EpubReader({
+  book,
+  initialSection = 1,
+  onPageChange,
+  onBack,
+  preferences,
+}: EpubReaderProps) {
+  const { showBarsOnOpen, defaultLayout } = use(preferences);
   const initialCfi = book.initialCfi ?? "";
   const { t } = useTranslation();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -96,7 +106,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const readerRef = useRef<HTMLElement>(null);
   const { note: openNote, open: openNoteAt, close: closeNote } = useEpubNote(readerRef);
 
-  const pageLayout = usePageLayout(book);
+  const pageLayout = usePageLayout(book, defaultLayout);
   const { view, toc, location, error } = useFoliateView({
     stageRef,
     url: book.url,
@@ -133,7 +143,10 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   });
   const { openPanel, setOpenPanel, togglePanel } = useReaderPanel();
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
-  const chrome = useReaderChrome({ panelOpen: openPanel !== null || isViewMenuOpen });
+  const chrome = useReaderChrome({
+    panelOpen: openPanel !== null || isViewMenuOpen,
+    showOnOpen: showBarsOnOpen,
+  });
   const { setChromeVisible } = chrome;
   const search = useBookSearch(book.id);
   const settings = useEpubSettings(view, pageLayout.layout);

@@ -8,13 +8,18 @@ const backend = vi.hoisted(() => ({
 
 vi.mock("./api", () => backend);
 
+import { Suspense, useState } from "react";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { McpSettingsPanel as Panel } from "./McpSettingsPanel";
+import { loadMcpCommand } from "./useMcpSettings";
 
 function McpSettingsPanel() {
+  const [mcpCommand] = useState(loadMcpCommand);
   return (
     <I18nProvider initialLanguage="en">
-      <Panel />
+      <Suspense fallback={null}>
+        <Panel mcpCommand={mcpCommand} />
+      </Suspense>
     </I18nProvider>
   );
 }
@@ -47,7 +52,9 @@ afterEach(() => {
 
 describe("McpSettingsPanel", () => {
   it("shows the setup for each client with the app's path", async () => {
-    render(<McpSettingsPanel />);
+    await act(async () => {
+      render(<McpSettingsPanel />);
+    });
     expect(await screen.findByRole("heading", { name: "MCP", level: 2 })).toBeTruthy();
 
     const claudeCode = await screen.findByLabelText("Claude Code", { selector: "pre" });
@@ -64,13 +71,17 @@ describe("McpSettingsPanel", () => {
 
   it("reports when the app's path cannot be found", async () => {
     backend.getMcpCommand.mockRejectedValue(new Error("no executable"));
-    render(<McpSettingsPanel />);
+    await act(async () => {
+      render(<McpSettingsPanel />);
+    });
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "no executable");
     expect(screen.queryByLabelText("Codex", { selector: "pre" })).toBeNull();
   });
 
   it("copies a setting and shows that it was copied for a moment", async () => {
-    render(<McpSettingsPanel />);
+    await act(async () => {
+      render(<McpSettingsPanel />);
+    });
     const copy = await screen.findByRole("button", { name: "Copy the Codex setting" });
     vi.useFakeTimers();
 
@@ -105,7 +116,9 @@ describe("McpSettingsPanel", () => {
 
   it("says when copying fails", async () => {
     backend.copyText.mockRejectedValue(new Error("clipboard unavailable"));
-    render(<McpSettingsPanel />);
+    await act(async () => {
+      render(<McpSettingsPanel />);
+    });
     const copy = await screen.findByRole("button", { name: "Copy the Claude Desktop setting" });
 
     await act(async () => {

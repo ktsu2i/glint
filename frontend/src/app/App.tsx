@@ -12,6 +12,10 @@ import { useLibraryActions } from "../features/library/useLibraryActions";
 import { useLibraryBooks } from "../features/library/useLibraryBooks";
 import { useLibraryCollections } from "../features/library/useLibraryCollections";
 import { useLibrarySearch } from "../features/library/useLibrarySearch";
+import {
+  loadReaderPreferences,
+  type ReaderPreferences,
+} from "../features/reader/common/readerPreferences";
 import { useReadingPosition } from "../features/reader/useReadingPosition";
 import type { BookFile, BookSummary } from "../shared/api/books";
 import { I18nProvider } from "../shared/i18n/i18n";
@@ -31,6 +35,9 @@ type View = "library" | "search" | "reader";
 function AppContent() {
   const [view, setView] = useState<View>("library");
   const [book, setBook] = useState<BookFile | null>(null);
+  const [readerPreferences, setReaderPreferences] = useState<Promise<ReaderPreferences> | null>(
+    null,
+  );
   useAppTheme();
 
   const library = useLibraryBooks();
@@ -68,6 +75,8 @@ function AppContent() {
     (selected: BookFile) => {
       resetPosition();
       setBook(selected);
+      // The reader waits for its settings, so loading starts with the book.
+      setReaderPreferences(loadReaderPreferences());
       setView("reader");
       if (selected.format !== "epub") {
         void ensureCover(selected);
@@ -123,7 +132,7 @@ function AppContent() {
   return (
     <Tooltip.Provider delay={500} closeDelay={80}>
       <main className="app-shell">
-        {view === "reader" && book ? (
+        {view === "reader" && book && readerPreferences ? (
           <div className="workspace">
             <Suspense fallback={null}>
               {book.format === "epub" ? (
@@ -133,6 +142,7 @@ function AppContent() {
                   initialSection={book.initialPage}
                   onPageChange={position.save}
                   onBack={showLibrary}
+                  preferences={readerPreferences}
                 />
               ) : (
                 <PdfReader
@@ -141,6 +151,7 @@ function AppContent() {
                   initialPage={book.initialPage}
                   onPageChange={position.save}
                   onBack={showLibrary}
+                  preferences={readerPreferences}
                 />
               )}
             </Suspense>

@@ -1,5 +1,5 @@
 import { act, fireEvent, render as renderBase, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { Suspense, useState, type ComponentProps, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const loader = vi.hoisted(() => ({
@@ -82,15 +82,31 @@ vi.mock("../../../shared/components/ToolButton", () => ({
   ),
 }));
 
+import { loadReaderPreferences } from "../common/readerPreferences";
 import { PdfReader } from "./PdfReader";
 import type { PdfLink } from "./usePdfLinks";
 import { closeDelayMilliseconds, openDelayMilliseconds } from "./useLinkHover";
 import { I18nProvider } from "../../../shared/i18n/i18n";
 
-function render(ui: ReactNode) {
-  return renderBase(ui, {
-    wrapper: ({ children }) => <I18nProvider initialLanguage="ja">{children}</I18nProvider>,
+// Opens the reader the way the app does: its settings start loading with the book.
+function TestPdfReader(props: Omit<ComponentProps<typeof PdfReader>, "preferences">) {
+  const [preferences] = useState(loadReaderPreferences);
+  return (
+    <Suspense fallback={null}>
+      <PdfReader {...props} preferences={preferences} />
+    </Suspense>
+  );
+}
+
+// The reader waits for its settings, so let React finish rendering it.
+async function render(ui: ReactNode) {
+  let result!: ReturnType<typeof renderBase>;
+  await act(async () => {
+    result = renderBase(ui, {
+      wrapper: ({ children }) => <I18nProvider initialLanguage="ja">{children}</I18nProvider>,
+    });
   });
+  return result;
 }
 import type { BookFile } from "../../../shared/api/books";
 
@@ -251,7 +267,7 @@ async function openWithPageLink() {
   const pdfDocument = makeDocument();
   pdfDocument.numPages = 4;
   resolveDocument(pdfDocument);
-  render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+  await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
   act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
   await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
   const link = await screen.findByRole("link", { name: "3ページへ移動" });
@@ -276,7 +292,9 @@ describe("PdfReader", () => {
     const page = makePage();
     const { task, document } = resolveDocument(makeDocument(page));
     const onPageChange = vi.fn();
-    const { unmount } = render(<PdfReader book={makeBook()} onPageChange={onPageChange} />);
+    const { unmount } = await render(
+      <TestPdfReader book={makeBook()} onPageChange={onPageChange} />,
+    );
 
     await waitFor(() =>
       expect(loader.createPdfLoadingTask).toHaveBeenCalledWith("/book/1", expect.any(AbortSignal)),
@@ -340,7 +358,7 @@ describe("PdfReader", () => {
       },
     );
     resolveDocument(makeDocument());
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
 
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     const button = screen.getByRole("button", { name: "読み上げを開始" });
@@ -355,7 +373,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 12;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
 
@@ -391,7 +409,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 12;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
 
@@ -417,7 +435,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 12;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
     const slider = screen.getByRole<HTMLInputElement>("slider", { name: "ページスライダー" });
@@ -461,7 +479,7 @@ describe("PdfReader", () => {
       { location: { kind: "pdf", page: 10 }, createdAt: "2026-06-23T00:01:00Z" },
     ]);
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
 
     const pageFourMarker = await screen.findByRole("button", {
@@ -487,7 +505,7 @@ describe("PdfReader", () => {
       { location: { kind: "pdf", page: 30 }, createdAt: "2026-06-23T00:01:00Z" },
     ]);
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
 
     expect(
@@ -501,7 +519,7 @@ describe("PdfReader", () => {
     pdfDocument.numPages = 12;
     resolveDocument(pdfDocument);
     loader.loadPdfOutline.mockResolvedValue([{ title: "第2章", pageNumber: 9, children: [] }]);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
 
@@ -535,7 +553,7 @@ describe("PdfReader", () => {
   it("turns pages with arrow keys and ignores them inside editable elements", async () => {
     const pdfDocument = makeDocument();
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
 
@@ -567,7 +585,7 @@ describe("PdfReader", () => {
       promise: new Promise(() => {}),
       destroy: vi.fn(async () => {}),
     });
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     await waitFor(() => expect(loader.createPdfLoadingTask).toHaveBeenCalled());
 
     expect(fireEvent.keyDown(globalThis.window, { key: "ArrowRight" })).toBe(true);
@@ -576,7 +594,7 @@ describe("PdfReader", () => {
   it("zooms manually on a ctrl+wheel pinch gesture and ignores plain scrolls", async () => {
     const page = makePage();
     resolveDocument(makeDocument(page));
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await screen.findByText("200%");
@@ -626,7 +644,7 @@ describe("PdfReader", () => {
       })),
     });
     resolveDocument(makeDocument(page));
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
 
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
@@ -644,7 +662,7 @@ describe("PdfReader", () => {
   it("restores and clamps the saved reading position", async () => {
     const pdfDocument = makeDocument();
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} initialPage={9} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} initialPage={9} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
 
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(2));
@@ -660,7 +678,7 @@ describe("PdfReader", () => {
     ["unknown", "PDFを開けませんでした。"],
   ])("reports document loading failures", async (reason, message) => {
     loader.createPdfLoadingTask.mockRejectedValue(reason);
-    render(<PdfReader book={makeBook("/book/broken")} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook("/book/broken")} onPageChange={vi.fn()} />);
 
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", message);
     expect(globalThis.document.querySelector(".pdf-spread")?.classList).toContain("is-failed");
@@ -670,7 +688,7 @@ describe("PdfReader", () => {
     vi.useFakeTimers();
     const task = { promise: new Promise(() => {}), destroy: vi.fn(async () => {}) };
     loader.createPdfLoadingTask.mockResolvedValue(task);
-    render(<PdfReader book={makeBook("/book/slow")} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook("/book/slow")} onPageChange={vi.fn()} />);
     await act(async () => {});
 
     await act(async () => {
@@ -685,7 +703,7 @@ describe("PdfReader", () => {
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 0 });
     const page = makePage();
     resolveDocument(makeDocument(page));
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 200, height: 100 } }]));
 
     await waitFor(() =>
@@ -705,7 +723,7 @@ describe("PdfReader", () => {
         .mockReturnValueOnce({ width: 200, height: 100 }),
     });
     resolveDocument(makeDocument(page));
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 200, height: 100 } }]));
 
     await waitFor(() =>
@@ -720,7 +738,7 @@ describe("PdfReader", () => {
   it("reports canvas and non-Error rendering failures", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     resolveDocument();
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
@@ -736,7 +754,7 @@ describe("PdfReader", () => {
         throw "bad render";
       }),
     });
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
 
     expect(await screen.findByRole("alert")).toHaveProperty(
@@ -754,7 +772,7 @@ describe("PdfReader", () => {
         throw cancellation;
       }),
     });
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await act(async () => {});
 
@@ -773,7 +791,7 @@ describe("PdfReader", () => {
       ),
     };
     resolveDocument(document);
-    const { unmount } = render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    const { unmount } = await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(document.getPage).toHaveBeenCalled());
     unmount();
@@ -798,7 +816,7 @@ describe("PdfReader", () => {
     };
     resolveDocument(pdfDocument);
     const onPageChange = vi.fn();
-    render(<PdfReader book={makeBook()} onPageChange={onPageChange} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={onPageChange} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
@@ -822,7 +840,7 @@ describe("PdfReader", () => {
       getPage: vi.fn(async (number: number) => (number === 1 ? pageOne : pageTwo)),
     };
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
     await waitFor(() => expect(pageOne.render).toHaveBeenCalledTimes(1));
@@ -871,7 +889,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 6;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
@@ -897,7 +915,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 1;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
@@ -913,7 +931,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 4;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
@@ -934,7 +952,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 4;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
 
     await waitFor(() => expect(globalThis.document.querySelectorAll(".pdf-canvas").length).toBe(2));
@@ -946,11 +964,12 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 4;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={{ ...makeBook(), pageLayout: "spread" }} onPageChange={vi.fn()} />);
+    await render(
+      <TestPdfReader book={{ ...makeBook(), pageLayout: "spread" }} onPageChange={vi.fn()} />,
+    );
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
 
     await waitFor(() => expect(globalThis.document.querySelectorAll(".pdf-canvas").length).toBe(2));
-    expect(settings.getPageLayoutSettings).not.toHaveBeenCalled();
   });
 
   it("renders the text layer over each rendered page and cancels on unmount", async () => {
@@ -974,7 +993,7 @@ describe("PdfReader", () => {
     loader.createPdfTextLayer
       .mockResolvedValueOnce(textLayerOne)
       .mockResolvedValueOnce(textLayerTwo);
-    const { unmount } = render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    const { unmount } = await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
     fireEvent.click(screen.getByRole("button", { name: "両開き" }));
@@ -998,7 +1017,7 @@ describe("PdfReader", () => {
   it("opens an empty TOC panel when the PDF has no outline", async () => {
     resolveDocument();
     loader.loadPdfOutline.mockResolvedValue([]);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(loader.loadPdfOutline).toHaveBeenCalled());
 
@@ -1029,7 +1048,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 4;
     resolveDocument(pdfDocument);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 800, height: 300 } }]));
     fireEvent.click(screen.getByRole("button", { name: "両開き" }));
@@ -1110,7 +1129,7 @@ describe("PdfReader", () => {
     pdfDocument.numPages = 6;
     resolveDocument(pdfDocument);
     const onBack = vi.fn();
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} onBack={onBack} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} onBack={onBack} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
 
@@ -1150,7 +1169,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 6;
     resolveDocument(pdfDocument);
-    const { unmount } = render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    const { unmount } = await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
     expect(backend.setWindowControlsVisible).toHaveBeenLastCalledWith(true);
@@ -1177,7 +1196,7 @@ describe("PdfReader", () => {
         createdAt: "2026-06-23T00:00:00Z",
       },
     ]);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 500, height: 300 } }]));
     await waitFor(() => expect(backend.listBookmarks).toHaveBeenCalledWith("book-1", "pdf"));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
@@ -1214,7 +1233,7 @@ describe("PdfReader", () => {
         createdAt: "2026-11-25T00:00:00Z",
       },
     ]);
-    const { container } = render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    const { container } = await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 500, height: 300 } }]));
     await waitFor(() => expect(backend.listHighlights).toHaveBeenCalledWith("book-1", "pdf"));
     await waitFor(() => expect(container.querySelector(".pdf-page[data-page='1']")).toBeTruthy());
@@ -1239,7 +1258,7 @@ describe("PdfReader", () => {
 
   it("highlights a text selection in the chosen color and removes it from the page", async () => {
     resolveDocument();
-    const { container } = render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    const { container } = await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 500, height: 300 } }]));
     await waitFor(() => expect(container.querySelector(".pdf-page[data-page='1']")).toBeTruthy());
     await waitFor(() => expect(loader.createPdfTextLayer).toHaveBeenCalled());
@@ -1330,7 +1349,7 @@ describe("PdfReader", () => {
       { title: "第2章 設計", pageNumber: 12, children: [] },
       { title: "巻末資料", pageNumber: null, children: [] },
     ]);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(loader.loadPdfOutline).toHaveBeenCalled());
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
@@ -1360,7 +1379,7 @@ describe("PdfReader", () => {
     loader.loadPdfOutline.mockResolvedValue([
       { title: "巨大なセクション", pageNumber: 999, children: [] },
     ]);
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(loader.loadPdfOutline).toHaveBeenCalled());
 
@@ -1385,7 +1404,7 @@ describe("PdfReader", () => {
         matchCount: 1,
       },
     ]);
-    render(<PdfReader book={makeBook("/book/1", 6)} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook("/book/1", 6)} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 500, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
 
@@ -1418,7 +1437,7 @@ describe("PdfReader", () => {
     const pdfDocument = makeDocument();
     resolveDocument(pdfDocument);
     backend.searchBook.mockRejectedValue(new Error("search unavailable"));
-    render(<PdfReader book={makeBook("/book/1", 0)} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook("/book/1", 0)} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 500, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
 
@@ -1445,7 +1464,9 @@ describe("PdfReader", () => {
     const document = makeDocument(page);
     resolveDocument(document);
     const onPageChange = vi.fn();
-    const { unmount } = render(<PdfReader book={makeBook()} onPageChange={onPageChange} />);
+    const { unmount } = await render(
+      <TestPdfReader book={makeBook()} onPageChange={onPageChange} />,
+    );
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 200, height: 100 } }]));
     await waitFor(() => expect(page.render).toHaveBeenCalled());
     onPageChange.mockClear();
@@ -1461,7 +1482,7 @@ describe("PdfReader", () => {
     pdfDocument.numPages = 6;
     resolveDocument(pdfDocument);
     window.localStorage.clear();
-    render(<PdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
     act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
 
@@ -1503,7 +1524,9 @@ describe("PdfReader", () => {
   it("opens with the binding the library kept", async () => {
     resolveDocument(makeDocument());
     window.localStorage.clear();
-    render(<PdfReader book={{ ...makeBook(), bindingDirection: "rtl" }} onPageChange={vi.fn()} />);
+    await render(
+      <TestPdfReader book={{ ...makeBook(), bindingDirection: "rtl" }} onPageChange={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
     expect(screen.getByRole("button", { name: "右綴じ" }).getAttribute("aria-pressed")).toBe(
@@ -1515,7 +1538,7 @@ describe("PdfReader", () => {
 
 async function renderLoaded(pdfDocument = makeDocument(), book = makeBook()) {
   resolveDocument(pdfDocument);
-  const view = render(<PdfReader book={book} onPageChange={vi.fn()} />);
+  const view = await render(<TestPdfReader book={book} onPageChange={vi.fn()} />);
   act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 500, height: 300 } }]));
   await waitFor(() =>
     expect(view.container.querySelector(".pdf-page[data-page='1']")).toBeTruthy(),

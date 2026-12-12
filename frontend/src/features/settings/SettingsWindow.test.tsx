@@ -111,16 +111,28 @@ async function whenEnabled<T extends HTMLElement>(element: Promise<T> | T): Prom
   return found;
 }
 
+// A panel waits for what it loads, so let React finish rendering it.
 async function openTab(name: string) {
-  fireEvent.click(await screen.findByRole("tab", { name }));
+  const tab = await screen.findByRole("tab", { name });
+  await act(async () => {
+    fireEvent.click(tab);
+  });
+}
+
+async function renderSettings() {
+  await act(async () => {
+    render(<SettingsWindowApp />);
+  });
 }
 
 describe("SettingsWindow", () => {
   it("opens on the general settings and moves between tabs", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     expect(await screen.findByRole("heading", { name: "一般", level: 1 })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "一般" }).getAttribute("aria-selected")).toBe("true");
+    await openTab("一般");
+    expect(feature.getAppInfo).toHaveBeenCalledTimes(1);
     await openTab("表示");
     expect(screen.getByRole("heading", { name: "表示", level: 1 })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "モード", level: 2 })).toBeTruthy();
@@ -133,10 +145,14 @@ describe("SettingsWindow", () => {
     expect((await screen.findByLabelText("Codex", { selector: "pre" })).textContent).toContain(
       "[mcp_servers.glint]",
     );
+    // The update setting can change, so the General panel loads the app information again.
+    await openTab("一般");
+    expect(feature.getAppInfo).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("heading", { name: "一般", level: 1 })).toBeTruthy();
   });
 
   it("saves the interface language", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     const language = await whenEnabled(screen.findByRole("combobox", { name: "表示言語" }));
     await waitFor(() => expect(language).toHaveProperty("value", "ja"));
@@ -148,7 +164,7 @@ describe("SettingsWindow", () => {
 
   it("keeps the previous language when saving fails", async () => {
     backend.saveLanguageSettings.mockRejectedValue(new Error("language storage unavailable"));
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     const language = await whenEnabled(screen.findByRole("combobox", { name: "表示言語" }));
     fireEvent.change(language, { target: { value: "en" } });
@@ -159,7 +175,7 @@ describe("SettingsWindow", () => {
 
   it("saves the library sort order and rolls it back when saving fails", async () => {
     feature.getLibrarySortOrder.mockResolvedValue("title");
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     const sort = await whenEnabled(screen.findByRole("combobox", { name: "本の並び順" }));
     await waitFor(() => expect(sort).toHaveProperty("value", "title"));
@@ -175,7 +191,7 @@ describe("SettingsWindow", () => {
   });
 
   it("ignores a choice that is not one of the options", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     const sort = await whenEnabled(screen.findByRole("combobox", { name: "本の並び順" }));
     fireEvent.change(sort, { target: { value: "shelf" } });
@@ -184,7 +200,7 @@ describe("SettingsWindow", () => {
   });
 
   it("shows where the library lives and opens it in Finder", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     expect(await screen.findByText("~/Library/Application Support/Glint")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finderで表示" }));
@@ -199,7 +215,7 @@ describe("SettingsWindow", () => {
   });
 
   it("turns automatic update checks off and checks now", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     const automatic = await screen.findByRole("switch", { name: "アップデートを自動で確認" });
     expect(automatic.getAttribute("aria-checked")).toBe("true");
@@ -215,7 +231,7 @@ describe("SettingsWindow", () => {
   it("explains update failures and keeps the previous choice", async () => {
     feature.saveAutomaticUpdateChecks.mockRejectedValue(new Error("updater busy"));
     feature.checkForUpdates.mockRejectedValue(new Error("offline"));
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     const automatic = await screen.findByRole("switch", { name: "アップデートを自動で確認" });
     fireEvent.click(automatic);
@@ -233,7 +249,7 @@ describe("SettingsWindow", () => {
       updatesAvailable: false,
       automaticUpdateChecks: false,
     });
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     expect(await screen.findByText("このビルドは自動でアップデートできません。")).toBeTruthy();
     expect(screen.getByText("Glint dev")).toBeTruthy();
@@ -243,14 +259,14 @@ describe("SettingsWindow", () => {
 
   it("explains app information that cannot be loaded", async () => {
     feature.getAppInfo.mockRejectedValue(new Error("no info"));
-    render(<SettingsWindowApp />);
+    await renderSettings();
 
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "no info");
     expect(screen.queryByRole("heading", { name: "アップデート" })).toBeNull();
   });
 
   it("restores, applies, and saves the theme, and follows changes from elsewhere", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("表示");
 
     const dark = await screen.findByRole("button", { name: "ダーク" });
@@ -270,7 +286,7 @@ describe("SettingsWindow", () => {
 
   it("rolls back the theme when saving fails, and skips the theme already chosen", async () => {
     backend.saveAppearanceSettings.mockRejectedValue(new Error("settings unavailable"));
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("表示");
 
     const dark = await whenEnabled(screen.findByRole("button", { name: "ダーク" }));
@@ -288,7 +304,7 @@ describe("SettingsWindow", () => {
     ["something else", "appearance broken", "表示設定を読み込めませんでした。"],
   ])("explains a failed appearance load given %s", async (_, reason, message) => {
     backend.getAppearanceSettings.mockRejectedValue(reason);
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("表示");
 
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", message);
@@ -296,7 +312,7 @@ describe("SettingsWindow", () => {
 
   it("shows the six themes, and saves and applies the chosen one", async () => {
     backend.getAccentSettings.mockResolvedValue({ accent: "cobalt" });
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await waitFor(() => expect(document.documentElement.dataset.accent).toBe("cobalt"));
     await openTab("表示");
 
@@ -316,7 +332,7 @@ describe("SettingsWindow", () => {
 
   it("explains a failed theme save", async () => {
     backend.saveAccentSettings.mockRejectedValue(new Error("theme unavailable"));
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("表示");
 
     const themes = within(await screen.findByRole("group", { name: "テーマ" }));
@@ -332,7 +348,7 @@ describe("SettingsWindow", () => {
   it("shows the dark and white app icons and saves the chosen one apart from the theme", async () => {
     backend.getAccentSettings.mockResolvedValue({ accent: "violet" });
     backend.getIconSettings.mockResolvedValue({ icon: "ember" });
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("表示");
 
     const group = await screen.findByRole("group", { name: "アイコン" });
@@ -365,7 +381,7 @@ describe("SettingsWindow", () => {
 
   it("opens the gallery and names an icon chosen there", async () => {
     feature.openIconGallery.mockResolvedValue(undefined);
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("表示");
 
     const icons = within(await screen.findByRole("group", { name: "アイコン" }));
@@ -388,7 +404,7 @@ describe("SettingsWindow", () => {
 
   it("explains a failed icon save", async () => {
     backend.saveIconSettings.mockRejectedValue(new Error("icon unavailable"));
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("表示");
 
     const icons = within(await screen.findByRole("group", { name: "アイコン" }));
@@ -401,7 +417,7 @@ describe("SettingsWindow", () => {
   });
 
   it("saves the default page layout and the toolbars", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("読書");
 
     const single = await screen.findByRole("button", { name: "片開き" });
@@ -419,7 +435,7 @@ describe("SettingsWindow", () => {
   it("explains reading settings that cannot be loaded or saved", async () => {
     backend.getReaderBarsSettings.mockRejectedValue("");
     backend.savePageLayoutSettings.mockRejectedValue(new Error("layout unavailable"));
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("読書");
 
     expect(await screen.findByRole("alert")).toHaveProperty(
@@ -436,7 +452,7 @@ describe("SettingsWindow", () => {
   });
 
   it("saves the EPUB text settings", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("読書");
 
     const font = await whenEnabled(screen.findByRole("combobox", { name: "フォント" }));
@@ -476,7 +492,7 @@ describe("SettingsWindow", () => {
 
   it("stops the text size at its limits", async () => {
     feature.getEpubTextSettings.mockResolvedValue({ ...epubText, epubFontScale: 200 });
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("読書");
 
     expect(await screen.findByText("200%")).toBeTruthy();
@@ -492,7 +508,7 @@ describe("SettingsWindow", () => {
       { name: "Samantha", lang: "en-US", voiceURI: "Samantha" } as SpeechSynthesisVoice,
     ]);
     backend.getReadAloudSettings.mockResolvedValue({ voice: "Gone", rate: 1 });
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("読書");
 
     const voice = await whenEnabled(screen.findByRole("combobox", { name: "声" }));
@@ -518,7 +534,7 @@ describe("SettingsWindow", () => {
   });
 
   it("offers only the automatic voice where speech is unavailable", async () => {
-    render(<SettingsWindowApp />);
+    await renderSettings();
     await openTab("読書");
 
     const voice = await screen.findByRole("combobox", { name: "声" });
