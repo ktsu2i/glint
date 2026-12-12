@@ -5,7 +5,8 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { Tooltip } from "@base-ui/react/tooltip";
+import { useState, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BookSummary } from "../../shared/api/books";
 import { I18nProvider } from "../../shared/i18n/i18n";
@@ -13,7 +14,11 @@ import { LibraryCollections } from "./LibraryCollections";
 
 function render(ui: ReactNode) {
   return renderBase(ui, {
-    wrapper: ({ children }) => <I18nProvider initialLanguage="ja">{children}</I18nProvider>,
+    wrapper: ({ children }) => (
+      <I18nProvider initialLanguage="ja">
+        <Tooltip.Provider delay={0}>{children}</Tooltip.Provider>
+      </I18nProvider>
+    ),
   });
 }
 
@@ -34,11 +39,23 @@ const book: BookSummary = {
 const work = { id: 1, name: "Work", bookIds: ["book-1", "removed"] };
 const later = { id: 2, name: "Later", bookIds: [] };
 
-function props(overrides: Partial<Parameters<typeof LibraryCollections>[0]> = {}) {
+type Props = Parameters<typeof LibraryCollections>[0];
+
+// Holds whether a new collection is being named, as the library screen does.
+function Collections(overrides: Partial<Omit<Props, "creating" | "onCreatingChange">>) {
+  const [creating, setCreating] = useState(false);
+  return (
+    <LibraryCollections {...props(overrides)} creating={creating} onCreatingChange={setCreating} />
+  );
+}
+
+function props(overrides: Partial<Props> = {}) {
   return {
     books: [book],
     collections: [work, later],
     shelf: "all" as const,
+    creating: false,
+    onCreatingChange: vi.fn(),
     onShelfChange: vi.fn(),
     onCreate: vi.fn(async () => true),
     onRename: vi.fn(async () => true),
@@ -91,9 +108,11 @@ describe("LibraryCollections", () => {
 
   it("creates a collection with a trimmed name, and cancels a blank or escaped one", () => {
     const onCreate = vi.fn(async () => true);
-    render(<LibraryCollections {...props({ onCreate, collections: [] })} />);
+    render(<Collections onCreate={onCreate} collections={[]} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "新しいコレクション" }));
+    const add = screen.getByRole("button", { name: "新しいコレクション" });
+    expect(add.getAttribute("aria-keyshortcuts")).toBe("Meta+N");
+    fireEvent.click(add);
     expect(screen.queryByText(/ドラッグして追加/)).toBeNull();
     const input = screen.getByRole("textbox", { name: "コレクション名" });
     expect(document.activeElement).toBe(input);
@@ -112,6 +131,16 @@ describe("LibraryCollections", () => {
     fireEvent.keyDown(escaped, { key: "Escape" });
     expect(onCreate).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("textbox", { name: "コレクション名" })).toBeNull();
+  });
+
+  it("shows the shortcut for a new collection in a tooltip on hover", async () => {
+    render(<LibraryCollections {...props()} />);
+    const add = screen.getByRole("button", { name: "新しいコレクション" });
+    fireEvent.mouseEnter(add);
+    fireEvent.mouseMove(add);
+    const shortcut = await screen.findByText("⌘N");
+    expect(shortcut.tagName).toBe("KBD");
+    expect(shortcut.parentElement?.textContent).toBe("新しいコレクション⌘N");
   });
 
   it("renames a collection from its menu and keeps an unchanged name", async () => {

@@ -622,6 +622,25 @@ describe("App", () => {
     expect(screen.queryByRole("navigation", { name: "本棚とコレクション" })).toBeNull();
   });
 
+  it("names a new collection with ⌘N, showing the sidebar, and drops it when the sidebar hides", async () => {
+    mocks.listBooks.mockResolvedValue([summary]);
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "サイドバーを隠す" }));
+    fireEvent.keyDown(window, { key: "n" });
+    expect(screen.queryByRole("navigation", { name: "本棚とコレクション" })).toBeNull();
+    fireEvent.keyDown(window, { key: "n", metaKey: true });
+    const input = await screen.findByRole("textbox", { name: "コレクション名" });
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.click(screen.getByRole("button", { name: "サイドバーを隠す" }));
+    fireEvent.click(screen.getByRole("button", { name: "サイドバーを表示" }));
+    expect(screen.queryByRole("textbox", { name: "コレクション名" })).toBeNull();
+
+    fireEvent.keyDown(window, { key: "N", ctrlKey: true });
+    expect(await screen.findByRole("textbox", { name: "コレクション名" })).toBeTruthy();
+  });
+
   it("shows the sidebar to search, and leaves the search when it is hidden", async () => {
     mocks.listBooks.mockResolvedValue([summary]);
     render(<App />);
