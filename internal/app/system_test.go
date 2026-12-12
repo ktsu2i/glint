@@ -120,3 +120,10 @@ func TestSystemServiceReportsFolderFailures(t *testing.T) {
 	require.ErrorIs(t, err, failure)
 	assert.ErrorContains(t, err, "open the data folder")
 }
+
+func TestDefaultUpdaterIsOffWithoutSparkle(t *testing.T) {
+	enabled, automatic := app.UseDefaultUpdater()
+
+	assert.False(t, enabled)
+	assert.False(t, automatic)
+}

@@ -16,6 +16,8 @@ type memorySettingStore struct {
 	err              error
 	// readErrs fails reading only the keys it holds.
 	readErrs map[string]error
+	// writeErrs fails saving only the keys it holds.
+	writeErrs map[string]error
 }
 
 func (store *memorySettingStore) Setting(_ context.Context, key string) (string, error) {
@@ -28,6 +30,9 @@ func (store *memorySettingStore) Setting(_ context.Context, key string) (string,
 func (store *memorySettingStore) SaveSetting(_ context.Context, key, value string) error {
 	if store.err != nil {
 		return store.err
+	}
+	if err := store.writeErrs[key]; err != nil {
+		return err
 	}
 	store.values[key] = value
 	return nil

@@ -148,3 +148,12 @@ func (s *SystemService) SetSystemPlatform(updater Updater, openFile func(string)
 	s.openFile = openFile
 	s.home = home
 }
+
+// UseDefaultUpdater reports what the built-in updater answers and drives it once,
+// so its adapter is exercised in builds without Sparkle.
+func UseDefaultUpdater() (enabled, automatic bool) {
+	u := sparkleUpdater{}
+	u.setAutomaticallyChecks(true)
+	u.checkNow()
+	return u.enabled(), u.automaticallyChecks()
+}

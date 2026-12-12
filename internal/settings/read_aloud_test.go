@@ -76,5 +76,10 @@ func TestReadAloudSettingsReportStoreErrors(t *testing.T) {
 	manager, store := newTestManager()
 	store.err = failure
 	_, err := manager.SaveReadAloud(t.Context(), settings.ReadAloudSettings{Rate: 1})
+	require.ErrorIs(t, err, failure)
+
+	manager, store = newTestManager()
+	store.writeErrs = map[string]error{settings.ReadAloudRateSettingKey: failure}
+	_, err = manager.SaveReadAloud(t.Context(), settings.ReadAloudSettings{Rate: 1})
 	assert.ErrorIs(t, err, failure)
 }
