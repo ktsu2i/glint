@@ -775,6 +775,21 @@ form.reader-highlight-note {
   font-size: 13px;
 }
 
+.reader-highlight-note-actions .solid-button {
+  padding: 0 6px 0 12px;
+}
+
+.reader-highlight-note-actions .solid-button kbd {
+  margin-left: 2px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
 .reader-highlight-link .reader-highlight-list-note {
   display: flex;
   gap: 6px;

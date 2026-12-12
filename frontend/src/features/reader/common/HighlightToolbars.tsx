@@ -193,8 +193,14 @@ function HighlightNoteEditor({
         <button type="button" className="glass-button" onClick={onCancel}>
           {t("reader.cancelNote")}
         </button>
-        <button type="submit" className="solid-button" disabled={busy}>
+        <button
+          type="submit"
+          className="solid-button"
+          aria-keyshortcuts="Meta+Enter"
+          disabled={busy}
+        >
           {t("reader.saveNote")}
+          <kbd aria-hidden="true">⌘↩</kbd>
         </button>
       </div>
     </form>
