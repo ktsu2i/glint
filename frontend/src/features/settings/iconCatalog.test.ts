@@ -32,6 +32,18 @@ describe("icon catalog", () => {
     expect(icons).toHaveLength(51);
     expect(new Set(icons).size).toBe(icons.length);
     expect(iconGroups[0]?.items.slice(0, 2)).toEqual(["evergreen", "violet"]);
+    expect(iconGroups.map((group) => group.id)).toEqual([
+      "basic",
+      "gradient",
+      "neon",
+      "glass",
+      "clay",
+      "metal",
+      "gems",
+      "materials",
+      "light",
+      "specials",
+    ]);
   });
 
   it("has artwork and a name for every icon", () => {
@@ -88,6 +100,7 @@ describe("icon catalog", () => {
     expect(iconColors("ember")[1]).toEqual({ accent: "violet", icon: "violet" });
     expect(iconColors("ember-light")[1]).toEqual({ accent: "violet", icon: "violet-light" });
     expect(iconColors("gold-foil")).toEqual([]);
-    expect(iconGroupOf("walnut")).toBe("specials");
+    expect(iconGroupOf("walnut")).toBe("materials");
+    expect(iconGroupOf("jelly")).toBe("specials");
   });
 });

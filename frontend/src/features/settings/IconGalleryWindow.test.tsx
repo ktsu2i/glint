@@ -68,7 +68,7 @@ describe("IconGalleryWindow", () => {
 
     expect(await screen.findByRole("heading", { name: "App Icons", level: 1 })).toBeTruthy();
     expect(screen.getByText("51 icons")).toBeTruthy();
-    expect(screen.getAllByRole("region")).toHaveLength(6);
+    expect(screen.getAllByRole("region")).toHaveLength(10);
     await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
     expect(icon("Violet").getAttribute("aria-pressed")).toBe("true");
     expect(icon("Neon · Ember").hasAttribute("title")).toBe(false);
@@ -133,10 +133,10 @@ describe("IconGalleryWindow", () => {
     render(<IconGalleryWindowApp />);
     await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
 
-    fireEvent.click(groups().getByRole("button", { name: /Specials/ }));
+    fireEvent.click(groups().getByRole("button", { name: /Materials/ }));
     expect(
       groups()
-        .getByRole("button", { name: /Specials/ })
+        .getByRole("button", { name: /Materials/ })
         .getAttribute("aria-pressed"),
     ).toBe("true");
     expect(screen.getAllByRole("region")).toHaveLength(1);
