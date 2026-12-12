@@ -5,7 +5,7 @@ import { createUtterance, type useReadAloud } from "../common/speech";
 import { rangeSpeechText } from "./epubContent";
 
 export function useEpubReadAloud({
-  readAloud: { supported, voices, active, setActive },
+  readAloud: { supported, voices, preferences, active, setActive },
   view,
   pageCFI,
   pageRangeRef,
@@ -41,7 +41,7 @@ export function useEpubReadAloud({
         cancelled = true;
       };
     }
-    const utterance = createUtterance(text, i18n.language, voices);
+    const utterance = createUtterance(text, i18n.language, voices, preferences);
     utterance.addEventListener("end", readOn);
     utterance.addEventListener("error", () => {
       if (!cancelled) {
@@ -55,5 +55,15 @@ export function useEpubReadAloud({
       cancelled = true;
       synth.cancel();
     };
-  }, [active, i18n.language, pageCFI, pageRangeRef, setActive, supported, view, voices]);
+  }, [
+    active,
+    i18n.language,
+    pageCFI,
+    pageRangeRef,
+    preferences,
+    setActive,
+    supported,
+    view,
+    voices,
+  ]);
 }

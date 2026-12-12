@@ -1,26 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { isSpeechSupported, useSpeechVoices } from "../../../shared/lib/speech";
+import { onReadAloudChanged } from "../../../shared/api/events";
+import { getReadAloudSettings, type ReadAloudSettings } from "../../../shared/api/settings";
 
-export function isSpeechSupported(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
-}
-
-/** The voices the system offers; they can arrive after the page loads. */
-export function useSpeechVoices(supported: boolean): SpeechSynthesisVoice[] {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  useEffect(() => {
-    if (!supported) {
-      return;
-    }
-    const synth = window.speechSynthesis;
-    const load = () => setVoices(synth.getVoices());
-    load();
-    synth.addEventListener("voiceschanged", load);
-    return () => {
-      synth.removeEventListener("voiceschanged", load);
-    };
-  }, [supported]);
-  return voices;
-}
+const defaultPreferences: ReadAloudSettings = { voice: "", rate: 1 };
 
 export function detectUtteranceLang(text: string, fallbackUiLang: string): string {
   if (/[぀-ゟ゠-ヿ一-鿿]/.test(text)) {
@@ -46,24 +29,63 @@ export function pickVoiceForLang(
   return sameLanguage ?? null;
 }
 
+/** The chosen voice, when it speaks the passage's language; otherwise the passage picks one. */
+function preferredVoice(
+  voices: SpeechSynthesisVoice[],
+  lang: string,
+  voiceURI: string,
+): SpeechSynthesisVoice | null {
+  const chosen = voiceURI ? voices.find((voice) => voice.voiceURI === voiceURI) : undefined;
+  if (chosen?.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()) === true) {
+    return chosen;
+  }
+  return pickVoiceForLang(voices, lang);
+}
+
 export function createUtterance(
   text: string,
   uiLanguage: string,
   voices: SpeechSynthesisVoice[],
+  preferences: ReadAloudSettings = defaultPreferences,
 ): SpeechSynthesisUtterance {
   const lang = detectUtteranceLang(text, uiLanguage);
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang;
-  const voice = pickVoiceForLang(voices, lang);
+  utterance.rate = preferences.rate;
+  const voice = preferredVoice(voices, lang, preferences.voice);
   if (voice) {
     utterance.voice = voice;
   }
   return utterance;
 }
 
+/** The saved voice and speed, kept current when the settings change them. */
+export function useReadAloudPreferences(): ReadAloudSettings {
+  const [preferences, setPreferences] = useState(defaultPreferences);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const loaded = await getReadAloudSettings();
+        if (active) setPreferences(loaded);
+      } catch (reason) {
+        console.warn("Loading the read aloud settings failed", reason);
+      }
+    };
+    void load();
+    const off = onReadAloudChanged(setPreferences);
+    return () => {
+      active = false;
+      off();
+    };
+  }, []);
+  return preferences;
+}
+
 export function useReadAloud() {
   const supported = isSpeechSupported();
   const voices = useSpeechVoices(supported);
+  const preferences = useReadAloudPreferences();
   const [active, setActive] = useState(false);
 
   useEffect(() => {
@@ -85,5 +107,5 @@ export function useReadAloud() {
     });
   }, [supported]);
 
-  return { supported, voices, active, setActive, toggle };
+  return { supported, voices, preferences, active, setActive, toggle };
 }

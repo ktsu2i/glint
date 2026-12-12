@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({ getReaderSettings: vi.fn(), saveReaderSettings: vi.fn() }));
 vi.mock("../api", () => backend);
+const readerEvents = vi.hoisted(() => ({ listeners: [] as Array<() => void> }));
+vi.mock("../../../shared/api/events", () => ({
+  onReaderSettingsChanged: (callback: () => void) => {
+    readerEvents.listeners.push(callback);
+    return () => {};
+  },
+}));
 
 import { defaultReaderSettings } from "./epubContent";
 import { loadReaderSettings, useEpubSettings } from "./useEpubSettings";
@@ -35,5 +42,15 @@ describe("useEpubSettings", () => {
     expect(result.current.settings.epubFontScale).toBe(200);
     act(() => result.current.change({ epubFontScale: 1 }));
     expect(result.current.settings.epubFontScale).toBe(80);
+  });
+
+  it("follows text settings saved in another window", async () => {
+    const saved = { ...defaultReaderSettings, epubFont: "serif" as const, epubFontScale: 140 };
+    backend.getReaderSettings.mockResolvedValue(saved);
+    const { result } = renderHook(() => useEpubSettings(null, "single"));
+
+    act(() => readerEvents.listeners.forEach((listener) => listener()));
+
+    await waitFor(() => expect(result.current.settings).toEqual(saved));
   });
 });

@@ -3,6 +3,7 @@ package settings
 const (
 	AppearanceAccentSettingKey     = appearanceAccentSettingKey
 	AppearanceThemeSettingKey      = appearanceThemeSettingKey
+	AppearanceTintSettingKey       = appearanceTintSettingKey
 	DefaultPageLayoutSettingKey    = defaultPageLayoutSettingKey
 	LanguageSettingKey             = languageSettingKey
 	LibrarySortOrderSettingKey     = librarySortOrderSettingKey
@@ -13,4 +14,6 @@ const (
 	ReaderEPUBLineHeightSettingKey = readerEPUBLineHeightSettingKey
 	ReaderEPUBMarginSettingKey     = readerEPUBMarginSettingKey
 	ReaderBarsShowOnOpenSettingKey = readerBarsShowOnOpenSettingKey
+	ReadAloudVoiceSettingKey       = readAloudVoiceSettingKey
+	ReadAloudRateSettingKey        = readAloudRateSettingKey
 )

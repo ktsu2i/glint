@@ -19,7 +19,14 @@ function renderReadAloud(pageNumber: number, textPage = pageNumber) {
   const view = renderHook(
     ({ active }) =>
       usePdfReadAloud({
-        readAloud: { supported: true, voices: [], active, setActive, toggle: vi.fn() },
+        readAloud: {
+          supported: true,
+          voices: [],
+          preferences: { voice: "", rate: 1 },
+          active,
+          setActive,
+          toggle: vi.fn(),
+        },
         document,
         pageNumber,
         readableText: { pageNumber: textPage, text: "page text" },

@@ -16,7 +16,7 @@
 - bookmarks: `get_bookmarks` returns `page`, plus `progress` for an EPUB
 - live-data: every call opens the database again, so it sees what the app saved last (page turns, new highlights and bookmarks) without a restart
 - read-only: calls change no rows, not even `last_opened_at` or the reading state
-- access-off: with "Don't allow" in the MCP settings tab, every tool answers with an error asking the user to turn access on. Picking "Allow" works again on the next call
+- access-off: with the "Let AI agents read your library" switch off in the Integrations settings tab, every tool answers with an error asking the user to turn access on. Turning it back on works again on the next call
 - errors: an unknown `book_id`, an unknown `collection_id`, a `status` or `format` outside the listed values, an unknown heading path, a query outside 1–200 characters or over 12 words, and arguments that do not match the tool's schema each answer with an error that tells the model what to do next
 
 ## How to get to it (user POV)
@@ -82,10 +82,10 @@ go tool verify sql "select (select group_concat(updated_at) from book_reading_st
 # access off and on again
 go tool verify open "/#settings"
 go tool verify reload
-go tool verify click tab "MCP"
-go tool verify click button "/^Don.t allow/"
+go tool verify click tab "Integrations"
+go tool verify click switch "Let AI agents read your library"     # off
 go tool verify mcp list_books                     # error: "… turned off AI agent access …"
-go tool verify click button "/^Allow/"
+go tool verify click switch "Let AI agents read your library"     # on again
 go tool verify mcp list_books                     # the books again
 ```
 

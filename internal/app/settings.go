@@ -51,10 +51,23 @@ type PageLayoutSettings struct {
 	DefaultLayout string `json:"defaultLayout"`
 }
 
+type TintSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
+type ReadAloudSettings struct {
+	Voice string  `json:"voice"`
+	Rate  float64 `json:"rate"`
+}
+
 const (
 	appearanceChangedEvent = "settings:appearance-changed"
 	accentChangedEvent     = "settings:accent-changed"
 	languageChangedEvent   = "settings:language-changed"
+	tintChangedEvent       = "settings:tint-changed"
+	readerChangedEvent     = "settings:reader-changed"
+	readAloudChangedEvent  = "settings:read-aloud-changed"
+	libraryChangedEvent    = "settings:library-changed"
 )
 
 type eventEmitter interface {
@@ -223,7 +236,9 @@ func (s *SettingsService) SaveReaderSettings(request ReaderSettings) (ReaderSett
 	if err != nil {
 		return ReaderSettings{}, err
 	}
-	return toReaderSettings(saved), nil
+	result := toReaderSettings(saved)
+	s.emit(readerChangedEvent, result)
+	return result, nil
 }
 
 func toReaderSettings(saved settings.ReaderSettings) ReaderSettings {
@@ -315,5 +330,61 @@ func (s *SettingsService) SaveLibrarySettings(request LibrarySettings) (LibraryS
 	if err != nil {
 		return LibrarySettings{}, err
 	}
-	return LibrarySettings{SortOrder: string(saved.SortOrder)}, nil
+	result := LibrarySettings{SortOrder: string(saved.SortOrder)}
+	s.emit(libraryChangedEvent, result)
+	return result, nil
+}
+
+func (s *SettingsService) GetTintSettings() (TintSettings, error) {
+	if !s.ready() {
+		return TintSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetTint(s.ctx)
+	if err != nil {
+		return TintSettings{}, err
+	}
+	return TintSettings{Enabled: saved.Enabled}, nil
+}
+
+func (s *SettingsService) SaveTintSettings(request TintSettings) (TintSettings, error) {
+	if !s.ready() {
+		return TintSettings{}, errNotReady
+	}
+	saved, err := s.settings.SaveTint(s.ctx, settings.TintSettings{Enabled: request.Enabled})
+	if err != nil {
+		return TintSettings{}, err
+	}
+	result := TintSettings{Enabled: saved.Enabled}
+	s.emit(tintChangedEvent, result)
+	return result, nil
+}
+
+func (s *SettingsService) GetReadAloudSettings() (ReadAloudSettings, error) {
+	if !s.ready() {
+		return ReadAloudSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetReadAloud(s.ctx)
+	if err != nil {
+		return ReadAloudSettings{}, err
+	}
+	return ReadAloudSettings{Voice: saved.Voice, Rate: saved.Rate}, nil
+}
+
+func (s *SettingsService) SaveReadAloudSettings(request ReadAloudSettings) (ReadAloudSettings, error) {
+	if !s.ready() {
+		return ReadAloudSettings{}, errNotReady
+	}
+	saved, err := s.settings.SaveReadAloud(s.ctx, settings.ReadAloudSettings{Voice: request.Voice, Rate: request.Rate})
+	if errors.Is(err, settings.ErrInvalidReadAloudSettings) {
+		return ReadAloudSettings{}, s.text.error(s.ctx,
+			"The read aloud settings are invalid.",
+			"読み上げの設定が不正です。",
+		)
+	}
+	if err != nil {
+		return ReadAloudSettings{}, err
+	}
+	result := ReadAloudSettings{Voice: saved.Voice, Rate: saved.Rate}
+	s.emit(readAloudChangedEvent, result)
+	return result, nil
 }

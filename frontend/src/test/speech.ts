@@ -4,6 +4,7 @@ export class FakeUtterance extends EventTarget {
   text: string;
   lang = "";
   voice: SpeechSynthesisVoice | null = null;
+  rate = 1;
   constructor(text: string) {
     super();
     this.text = text;

@@ -14,7 +14,15 @@ vi.mock("@wailsio/runtime", () => ({
   },
 }));
 
-import { onAccentChanged, onAppearanceChanged, onLanguageChanged } from "./events";
+import {
+  onAccentChanged,
+  onAppearanceChanged,
+  onLanguageChanged,
+  onLibrarySettingsChanged,
+  onReadAloudChanged,
+  onReaderSettingsChanged,
+  onTintChanged,
+} from "./events";
 
 beforeEach(() => {
   runtime.handlers.clear();
@@ -58,5 +66,40 @@ describe("settings events", () => {
     handler({ data: "ja" });
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith("ja");
+  });
+
+  it("passes valid tint changes and ignores malformed ones", () => {
+    const callback = vi.fn();
+    onTintChanged(callback);
+    const handler = runtime.handlers.get("settings:tint-changed")!;
+
+    handler({ data: { enabled: true } });
+    handler({ data: { enabled: "yes" } });
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith(true);
+  });
+
+  it("passes valid read aloud changes and ignores malformed ones", () => {
+    const callback = vi.fn();
+    onReadAloudChanged(callback);
+    const handler = runtime.handlers.get("settings:read-aloud-changed")!;
+
+    handler({ data: { voice: "Kyoko", rate: 1.25 } });
+    handler({ data: { voice: 3, rate: 1 } });
+    handler({ data: { voice: "", rate: "fast" } });
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith({ voice: "Kyoko", rate: 1.25 });
+  });
+
+  it("calls back on reader and library settings changes whatever they carry", () => {
+    const reader = vi.fn();
+    const library = vi.fn();
+    onReaderSettingsChanged(reader);
+    onLibrarySettingsChanged(library);
+
+    runtime.handlers.get("settings:reader-changed")!({ data: null });
+    runtime.handlers.get("settings:library-changed")!({ data: { sortOrder: "title" } });
+    expect(reader).toHaveBeenCalledOnce();
+    expect(library).toHaveBeenCalledOnce();
   });
 });

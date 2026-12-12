@@ -1,9 +1,18 @@
 import { Events } from "@wailsio/runtime";
-import type { AccentPreference, LanguagePreference, ThemePreference } from "./settings";
+import type {
+  AccentPreference,
+  LanguagePreference,
+  ReadAloudSettings,
+  ThemePreference,
+} from "./settings";
 
 const appearanceChangedEvent = "settings:appearance-changed";
 const accentChangedEvent = "settings:accent-changed";
 const languageChangedEvent = "settings:language-changed";
+const tintChangedEvent = "settings:tint-changed";
+const readAloudChangedEvent = "settings:read-aloud-changed";
+const readerChangedEvent = "settings:reader-changed";
+const libraryChangedEvent = "settings:library-changed";
 
 function isTheme(value: unknown): value is ThemePreference {
   return value === "light" || value === "dark" || value === "system";
@@ -51,4 +60,33 @@ export function onLanguageChanged(callback: (language: LanguagePreference) => vo
       callback(language);
     }
   });
+}
+
+export function onTintChanged(callback: (enabled: boolean) => void): () => void {
+  return Events.On(tintChangedEvent, (event) => {
+    const enabled = field(event.data, "enabled");
+    if (typeof enabled === "boolean") {
+      callback(enabled);
+    }
+  });
+}
+
+export function onReadAloudChanged(callback: (settings: ReadAloudSettings) => void): () => void {
+  return Events.On(readAloudChangedEvent, (event) => {
+    const voice = field(event.data, "voice");
+    const rate = field(event.data, "rate");
+    if (typeof voice === "string" && typeof rate === "number") {
+      callback({ voice, rate });
+    }
+  });
+}
+
+/** Calls back when the EPUB text settings are saved, from any window. */
+export function onReaderSettingsChanged(callback: () => void): () => void {
+  return Events.On(readerChangedEvent, () => callback());
+}
+
+/** Calls back when the library settings are saved, from any window. */
+export function onLibrarySettingsChanged(callback: () => void): () => void {
+  return Events.On(libraryChangedEvent, () => callback());
 }

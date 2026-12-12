@@ -3,12 +3,16 @@ import {
   GetAppearanceSettings,
   GetLanguageSettings,
   GetPageLayoutSettings,
+  GetReadAloudSettings,
   GetReaderBarsSettings,
+  GetTintSettings,
   SaveAccentSettings,
   SaveAppearanceSettings,
   SaveLanguageSettings,
   SavePageLayoutSettings,
+  SaveReadAloudSettings,
   SaveReaderBarsSettings,
+  SaveTintSettings,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice";
 import type { PageLayout } from "./books";
 
@@ -80,4 +84,35 @@ export async function getReaderBarsSettings(): Promise<ReaderBarsSettings> {
 
 export async function saveReaderBarsSettings(showOnOpen: boolean): Promise<ReaderBarsSettings> {
   return SaveReaderBarsSettings({ showOnOpen });
+}
+
+type TintSettings = {
+  enabled: boolean;
+};
+
+export async function getTintSettings(): Promise<TintSettings> {
+  return GetTintSettings();
+}
+
+export async function saveTintSettings(enabled: boolean): Promise<TintSettings> {
+  return SaveTintSettings({ enabled });
+}
+
+/** The speeds read aloud offers, as SpeechSynthesisUtterance rates. */
+export const readAloudRates = [0.8, 1, 1.25, 1.5] as const;
+
+export type ReadAloudSettings = {
+  /** The voiceURI to read with; empty picks a voice for each passage's language. */
+  voice: string;
+  rate: number;
+};
+
+export async function getReadAloudSettings(): Promise<ReadAloudSettings> {
+  return GetReadAloudSettings();
+}
+
+export async function saveReadAloudSettings(
+  settings: ReadAloudSettings,
+): Promise<ReadAloudSettings> {
+  return SaveReadAloudSettings(settings);
 }

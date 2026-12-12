@@ -107,6 +107,7 @@ func run() error {
 	desktop.Menu.SetApplicationMenu(app.ApplicationMenu("Glint", settingsWindow.Show))
 	desktop.RegisterService(application.NewService(booksSvc))
 	desktop.RegisterService(application.NewService(settingsSvc))
+	desktop.RegisterService(application.NewService(app.NewSystemService(desktop, version, dataDirectory)))
 	desktop.Event.OnApplicationEvent(events.Common.ApplicationStarted, startUpdater)
 	desktop.Event.OnApplicationEvent(events.Common.ApplicationStarted, restoreAppIcon(settingsManager, appIcon))
 	mainWindow := desktop.Window.NewWithOptions(mainWindowState.Options(context.Background(), application.WebviewWindowOptions{

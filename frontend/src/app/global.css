@@ -214,6 +214,19 @@
   --ambient-base: #0c0c0d;
 }
 
+/* The accent tints the background only when asked to; otherwise the surfaces stay neutral. */
+:root:not([data-tint="on"])[data-theme="light"] {
+  --ambient-tint: #e3e3e1;
+  --ambient-glow: #efefed;
+  --ambient-base: #e9e9e7;
+}
+
+:root:not([data-tint="on"])[data-theme="dark"] {
+  --ambient-tint: rgb(255 255 255 / 5%);
+  --ambient-glow: rgb(255 255 255 / 2%);
+  --ambient-base: #111213;
+}
+
 * {
   box-sizing: border-box;
 }

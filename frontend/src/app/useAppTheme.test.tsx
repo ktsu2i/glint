@@ -5,13 +5,19 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const backend = vi.hoisted(() => ({
   getAccentSettings: vi.fn(),
   getAppearanceSettings: vi.fn(),
+  getTintSettings: vi.fn(),
 }));
 const accentEvents = vi.hoisted(() => ({
   listeners: [] as Array<(accent: string) => void>,
+  tint: [] as Array<(enabled: boolean) => void>,
 }));
 vi.mock("../shared/api/settings", () => backend);
 vi.mock("../shared/api/events", () => ({
   onAppearanceChanged: () => () => {},
+  onTintChanged: (callback: (enabled: boolean) => void) => {
+    accentEvents.tint.push(callback);
+    return () => {};
+  },
   onAccentChanged: (callback: (accent: string) => void) => {
     accentEvents.listeners.push(callback);
     return () => {
@@ -30,6 +36,8 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeEach(() => {
   vi.clearAllMocks();
   accentEvents.listeners = [];
+  accentEvents.tint = [];
+  backend.getTintSettings.mockResolvedValue({ enabled: false });
   backend.getAppearanceSettings.mockResolvedValue({ theme: "light" });
   backend.getAccentSettings.mockResolvedValue({ accent: "evergreen" });
 });
@@ -95,5 +103,35 @@ describe("useAppTheme", () => {
     await Promise.resolve();
 
     expect(document.documentElement.dataset.theme).toBe(before);
+  });
+
+  it("marks the saved background tint and follows later changes", async () => {
+    backend.getTintSettings.mockResolvedValue({ enabled: true });
+
+    renderHook(() => useAppTheme(), { wrapper });
+
+    await waitFor(() => expect(document.documentElement.dataset.tint).toBe("on"));
+    act(() => accentEvents.tint.forEach((listener) => listener(false)));
+    expect(document.documentElement.dataset.tint).toBe("off");
+  });
+
+  it("warns when the tint cannot be loaded and keeps it after unmount", async () => {
+    backend.getTintSettings.mockRejectedValueOnce(new Error("no tint"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    renderHook(() => useAppTheme(), { wrapper });
+    await waitFor(() => expect(warn).toHaveBeenCalledWith("no tint"));
+
+    let answer!: (settings: { enabled: boolean }) => void;
+    backend.getTintSettings.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { unmount } = renderHook(() => useAppTheme(), { wrapper });
+    const before = document.documentElement.dataset.tint;
+    unmount();
+    answer({ enabled: true });
+    await Promise.resolve();
+    expect(document.documentElement.dataset.tint).toBe(before);
   });
 });

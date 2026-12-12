@@ -5,7 +5,7 @@ import { createUtterance, type useReadAloud } from "../common/speech";
 import type { ReadableText } from "./usePdfPageRender";
 
 export function usePdfReadAloud({
-  readAloud: { supported, voices, active, setActive },
+  readAloud: { supported, voices, preferences, active, setActive },
   document,
   pageNumber,
   readableText,
@@ -31,7 +31,7 @@ export function usePdfReadAloud({
     if (readableText.pageNumber !== pageNumber || readableText.text.trim() === "") {
       return;
     }
-    const utterance = createUtterance(readableText.text, i18n.language, voices);
+    const utterance = createUtterance(readableText.text, i18n.language, voices, preferences);
     const numPages = document.numPages;
     utterance.addEventListener("end", () => {
       if (!activeRef.current) {
@@ -56,6 +56,7 @@ export function usePdfReadAloud({
     document,
     i18n.language,
     pageNumber,
+    preferences,
     readableText,
     setActive,
     setPageNumber,

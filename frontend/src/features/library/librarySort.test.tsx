@@ -9,6 +9,15 @@ vi.mock("./api", () => ({
   getLibrarySettings: backend.getLibrarySettings,
   saveLibrarySettings: backend.saveLibrarySettings,
 }));
+const libraryEvents = vi.hoisted(() => ({ listeners: [] as Array<() => void> }));
+vi.mock("../../shared/api/events", () => ({
+  onLibrarySettingsChanged: (callback: () => void) => {
+    libraryEvents.listeners.push(callback);
+    return () => {
+      libraryEvents.listeners = libraryEvents.listeners.filter((entry) => entry !== callback);
+    };
+  },
+}));
 import type { BookSummary } from "../../shared/api/books";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { LibrarySortMenu } from "./LibrarySortMenu";
@@ -170,6 +179,33 @@ describe("useLibrarySortOrder failures", () => {
 
     await act(async () => answer({ sortOrder: "title" }));
     expect(result.current[0]).toBe("recent");
+  });
+});
+
+describe("useLibrarySortOrder and the settings window", () => {
+  it("follows an order saved in the settings window", async () => {
+    backend.getLibrarySettings.mockResolvedValue({ sortOrder: "recent" });
+    const { result } = renderHook(() => useLibrarySortOrder());
+    await waitFor(() => expect(backend.getLibrarySettings).toHaveBeenCalled());
+
+    backend.getLibrarySettings.mockResolvedValue({ sortOrder: "title" });
+    act(() => libraryEvents.listeners.forEach((listener) => listener()));
+
+    await waitFor(() => expect(result.current[0]).toBe("title"));
+  });
+
+  it("warns when the new order cannot be loaded", async () => {
+    backend.getLibrarySettings.mockResolvedValue({ sortOrder: "recent" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    renderHook(() => useLibrarySortOrder());
+    await waitFor(() => expect(backend.getLibrarySettings).toHaveBeenCalled());
+
+    backend.getLibrarySettings.mockRejectedValue(new Error("gone"));
+    act(() => libraryEvents.listeners.forEach((listener) => listener()));
+
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith("Loading the library sort order failed", expect.any(Error)),
+    );
   });
 });
 

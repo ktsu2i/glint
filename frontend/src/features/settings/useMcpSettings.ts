@@ -48,7 +48,6 @@ export function useMcpSettings() {
   }, [t]);
 
   async function changeEnabled(next: boolean) {
-    if (next === enabled) return;
     const previous = enabled;
     setEnabled(next);
     setError("");
