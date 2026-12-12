@@ -468,8 +468,8 @@ body:has(.settings-window) {
   margin-left: auto;
 }
 
-/* The gallery SVGs fill their image, so they shrink to the tile of the PNGs, which
-   are drawn on the macOS icon grid (824 of 1024 px). */
+/* The gallery SVGs fill their image, so they shrink to the tile of the basic icons,
+   which are drawn on the macOS icon grid (824 of 1024 px). */
 .settings-app-icon-more img,
 .icon-art {
   display: block;

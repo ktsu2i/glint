@@ -117,9 +117,9 @@ const aboutKeys: Partial<Record<string, TranslationKey>> = {
   jelly: "icons.about.jelly",
 };
 
-// The basic tiles are PNGs drawn on the macOS icon grid; the gallery icons are their SVG
-// source, which fills the whole image.
-const basicImages = import.meta.glob<string>("./appicons/*.png", {
+// The basic tiles are drawn on the macOS icon grid (an 824 px tile on a 1024 px canvas, with
+// room for the white tiles' shadow); the gallery icons fill the whole image.
+const basicImages = import.meta.glob<string>("./appicons/*.svg", {
   eager: true,
   query: "?url",
   import: "default",
@@ -139,7 +139,7 @@ export function iconGroupOf(icon: string): IconGroupId {
 
 /** The artwork of an icon; an unknown name has none. */
 export function iconArt(icon: string): IconArt {
-  const basic = basicImages[`./appicons/${icon}.png`];
+  const basic = basicImages[`./appicons/${icon}.svg`];
   if (basic !== undefined) return { src: basic, padded: false };
   return { src: galleryImages[`./appicons/gallery/${icon}.svg`] ?? "", padded: true };
 }
