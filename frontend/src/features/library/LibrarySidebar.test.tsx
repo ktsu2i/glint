@@ -46,8 +46,9 @@ describe("LibrarySidebar", () => {
       <LibrarySidebar {...defaultProps} books={books} onShelfChange={onShelfChange} />,
     );
 
-    const library = screen.getByRole("group", { name: "本棚" });
-    const all = within(library).getByRole("button", { name: "すべての本（2冊）" });
+    // The whole library stands alone, without a group heading.
+    expect(screen.queryByRole("group", { name: "本棚" })).toBeNull();
+    const all = screen.getByRole("button", { name: "すべての本（2冊）" });
     expect(all.textContent).toBe("すべての本2");
     expect(all.getAttribute("aria-pressed")).toBe("true");
     // Reading status and format are filters in the top bar, not places in the sidebar.

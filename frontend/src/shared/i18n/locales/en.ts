@@ -57,7 +57,6 @@ export const en = {
   "library.bookCount_other": "{count} books",
   "library.noFilterMatches": "No books match this filter.",
   "libraryShelf.navigation": "Library and collections",
-  "libraryShelf.library": "Library",
   "libraryShelf.all": "All Books",
   "library.itemLabel": "{label} ({count})",
   "libraryFilter.open": "Filter books",

@@ -59,7 +59,6 @@ export const ja: Record<TranslationKey, string> = {
   "library.bookCount_other": "{count}冊",
   "library.noFilterMatches": "この条件に合う本はありません。",
   "libraryShelf.navigation": "本棚とコレクション",
-  "libraryShelf.library": "本棚",
   "libraryShelf.all": "すべての本",
   "library.itemLabel": "{label}（{count}冊）",
   "libraryFilter.open": "本を絞り込む",

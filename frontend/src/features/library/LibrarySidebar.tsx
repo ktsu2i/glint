@@ -68,10 +68,8 @@ export function LibrarySidebar({
         )}
       </div>
 
-      <div className="library-sidebar-group" role="group" aria-labelledby="library-shelf-library">
-        <h2 id="library-shelf-library" className="library-sidebar-label">
-          {t("libraryShelf.library")}
-        </h2>
+      {/* The whole library stands alone at the top, above the collections' group. */}
+      <div className="library-sidebar-group">
         <button
           type="button"
           className="library-sidebar-item"
