@@ -243,3 +243,17 @@ func toBookSearchResults(results []library.SegmentSearchResult) []BookSearchResu
 	}
 	return output
 }
+
+type Collection struct {
+	ID      int64    `json:"id"`
+	Name    string   `json:"name"`
+	BookIDs []string `json:"bookIds"`
+}
+
+func toCollection(collection library.Collection) Collection {
+	bookIDs := collection.BookIDs
+	if bookIDs == nil {
+		bookIDs = []string{}
+	}
+	return Collection{ID: collection.ID, Name: collection.Name, BookIDs: bookIDs}
+}

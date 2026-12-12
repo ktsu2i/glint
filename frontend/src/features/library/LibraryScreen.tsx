@@ -1,19 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Library } from "./Library";
+import { LibraryCollections } from "./LibraryCollections";
 import { LibrarySearchField, LibrarySearchResults } from "./LibrarySearch";
-import { filterBooks, type LibraryFilter } from "./libraryFilter";
+import {
+  collectionFilter,
+  filterBooks,
+  filteredCollection,
+  isCollectionFilter,
+  type LibraryFilter,
+} from "./libraryFilter";
 import { LibrarySidebar } from "./LibrarySidebar";
 import { LibraryTopBar } from "./LibraryTopBar";
 import { sortBooks, type useLibrarySortOrder } from "./librarySort";
 import type { LibraryActions } from "./useLibraryActions";
 import type { LibraryBooks } from "./useLibraryBooks";
+import type { LibraryCollections as Collections } from "./useLibraryCollections";
 import type { LibrarySearch } from "./useLibrarySearch";
 import "./library.css";
 
 type LibraryScreenProps = {
   mode: "shelf" | "search";
   library: LibraryBooks;
+  collections: Collections;
   search: LibrarySearch;
   actions: LibraryActions;
   sort: ReturnType<typeof useLibrarySortOrder>;
@@ -26,6 +35,7 @@ type LibraryScreenProps = {
 export function LibraryScreen({
   mode,
   library,
+  collections,
   search,
   actions,
   sort: [sortOrder, setSortOrder],
@@ -36,9 +46,15 @@ export function LibraryScreen({
 }: LibraryScreenProps) {
   const { t, i18n } = useTranslation();
   const shelfBooks = useMemo(
-    () => sortBooks(filterBooks(library.books, filter), sortOrder, i18n.language),
-    [library.books, filter, sortOrder, i18n.language],
+    () =>
+      sortBooks(
+        filterBooks(library.books, filter, collections.collections),
+        sortOrder,
+        i18n.language,
+      ),
+    [library.books, filter, collections.collections, sortOrder, i18n.language],
   );
+  const shownCollection = filteredCollection(filter, collections.collections);
   const [searchFocusSignal, setSearchFocusSignal] = useState(0);
 
   const searching = mode === "search";
@@ -117,6 +133,21 @@ export function LibraryScreen({
     }
   };
 
+  const removeCollection = async (id: number) => {
+    const removed = await collections.remove(id);
+    if (removed && filter === collectionFilter(id)) {
+      setFilter("all");
+    }
+    return removed;
+  };
+
+  let title = t("librarySearch.title");
+  if (!searching) {
+    title = isCollectionFilter(filter)
+      ? (shownCollection?.name ?? t("collections.heading"))
+      : t(`libraryFilter.${filter}`);
+  }
+
   return (
     <div className="library-screen ambient" data-sidebar={sidebarOpen ? "shown" : "hidden"}>
       {sidebarOpen && (
@@ -136,6 +167,18 @@ export function LibraryScreen({
               />
             ) : null
           }
+          collections={
+            <LibraryCollections
+              books={library.books}
+              collections={collections.collections}
+              filter={filter}
+              onFilterChange={changeFilter}
+              onCreate={collections.create}
+              onRename={collections.rename}
+              onRemove={removeCollection}
+              onAddBook={collections.addBook}
+            />
+          }
           busyBookId={actions.busyBookId}
           onFilterChange={changeFilter}
           onSearch={openSearch}
@@ -143,7 +186,7 @@ export function LibraryScreen({
         />
       )}
       <LibraryTopBar
-        title={searching ? t("librarySearch.title") : t(`libraryFilter.${filter}`)}
+        title={title}
         count={searching || library.loading ? null : shelfBooks.length}
         opening={actions.opening}
         sortOrder={searching ? null : sortOrder}
@@ -179,6 +222,12 @@ export function LibraryScreen({
             onRelink={actions.relinkBook}
             onRemove={actions.removeBook}
             onRename={actions.renameBook}
+            collections={collections.collections}
+            onCollectionChange={(collection, book, member) =>
+              void (member
+                ? collections.addBook(collection.id, book.id)
+                : collections.removeBook(collection.id, book.id))
+            }
           />
         )}
       </div>

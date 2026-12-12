@@ -3,16 +3,21 @@ import { ContextMenu } from "@base-ui/react/context-menu";
 import {
   ArrowCounterClockwiseIcon,
   BookOpenTextIcon,
+  CheckIcon,
+  FolderSimplePlusIcon,
   PencilSimpleIcon,
   TrashIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { BookFormat, BookSummary } from "../../shared/api/books";
+import type { Collection } from "./api";
+import { startBookDrag } from "./bookDrag";
 import { readingProgress } from "./librarySort";
 import { useProgressLabel } from "./useProgressLabel";
 
 const MAX_DISPLAY_NAME_LENGTH = 200;
+const NO_COLLECTIONS: Collection[] = [];
 
 export function formatBadgeLabel(format: BookFormat | undefined): string {
   return format === "epub" ? "EPUB" : "PDF";
@@ -31,6 +36,9 @@ type LibraryProps = {
   onRelink: (book: BookSummary) => Promise<void>;
   onRemove: (book: BookSummary) => Promise<void>;
   onRename: (book: BookSummary, name: string) => Promise<void>;
+  collections?: Collection[];
+  /** Puts the book in the collection, or takes it out when member is false. */
+  onCollectionChange?: (collection: Collection, book: BookSummary, member: boolean) => void;
 };
 
 export function Library({
@@ -45,6 +53,8 @@ export function Library({
   onRelink,
   onRemove,
   onRename,
+  collections = NO_COLLECTIONS,
+  onCollectionChange,
 }: LibraryProps) {
   const { t } = useTranslation();
   const [editingId, setEditingId] = useState("");
@@ -120,6 +130,8 @@ export function Library({
                   <ContextMenu.Trigger
                     render={<article />}
                     className={book.available ? "book-card" : "book-card is-missing"}
+                    draggable={!busy && editingId !== book.id}
+                    onDragStart={(event) => startBookDrag(event, book.id)}
                   >
                     <button
                       type="button"
@@ -134,7 +146,8 @@ export function Library({
                     >
                       <span className="book-cover">
                         {book.coverUrl ? (
-                          <img src={book.coverUrl} alt="" />
+                          // The card is dragged as a whole, not its cover image.
+                          <img src={book.coverUrl} alt="" draggable={false} />
                         ) : (
                           <PlaceholderCover book={book} />
                         )}
@@ -210,6 +223,40 @@ export function Library({
                           <PencilSimpleIcon size={14} aria-hidden="true" />
                           {t("library.rename")}
                         </ContextMenu.Item>
+                        {collections.length > 0 && (
+                          <ContextMenu.SubmenuRoot>
+                            <ContextMenu.SubmenuTrigger className="book-menu-item">
+                              <FolderSimplePlusIcon size={14} aria-hidden="true" />
+                              {t("collections.addTo")}
+                            </ContextMenu.SubmenuTrigger>
+                            <ContextMenu.Portal>
+                              <ContextMenu.Positioner
+                                className="book-menu-positioner"
+                                alignOffset={-5}
+                              >
+                                <ContextMenu.Popup className="book-menu glass">
+                                  {collections.map((collection) => (
+                                    <ContextMenu.CheckboxItem
+                                      key={collection.id}
+                                      className="book-menu-item"
+                                      checked={collection.bookIds.includes(book.id)}
+                                      onCheckedChange={(member) =>
+                                        onCollectionChange?.(collection, book, member)
+                                      }
+                                    >
+                                      <span className="book-menu-check" aria-hidden="true">
+                                        <ContextMenu.CheckboxItemIndicator>
+                                          <CheckIcon size={13} weight="bold" />
+                                        </ContextMenu.CheckboxItemIndicator>
+                                      </span>
+                                      {collection.name}
+                                    </ContextMenu.CheckboxItem>
+                                  ))}
+                                </ContextMenu.Popup>
+                              </ContextMenu.Positioner>
+                            </ContextMenu.Portal>
+                          </ContextMenu.SubmenuRoot>
+                        )}
                         {!book.available && (
                           <ContextMenu.Item
                             className="book-menu-item"

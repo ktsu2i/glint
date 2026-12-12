@@ -168,6 +168,72 @@
   background: #6b7fb0;
 }
 
+[data-filter="collection"] > .library-sidebar-dot {
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.library-sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 4px;
+}
+
+.library-sidebar-heading .library-sidebar-label {
+  padding-bottom: 0;
+}
+
+.library-sidebar-add {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--glass-muted);
+  cursor: pointer;
+}
+
+.library-sidebar-add:hover {
+  background: var(--glass-hover);
+  color: var(--glass-ink);
+}
+
+/* A book dragged over a collection shows where it will go. */
+.library-sidebar-item[data-drop-target] {
+  background: var(--glass-selected);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.library-collection-form {
+  display: flex;
+}
+
+.library-collection-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  outline: 0;
+  background: var(--glass-field);
+  color: var(--glass-ink);
+  font: inherit;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.library-sidebar-hint {
+  margin: 0;
+  padding: 2px 10px;
+  color: var(--glass-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
 .library-recent {
   margin-top: auto;
   display: flex;

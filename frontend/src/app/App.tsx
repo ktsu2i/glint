@@ -6,6 +6,7 @@ import { useLibrarySortOrder } from "../features/library/librarySort";
 import { useBookIndexing, useCoverGeneration } from "../features/library/useBookPreparation";
 import { useLibraryActions } from "../features/library/useLibraryActions";
 import { useLibraryBooks } from "../features/library/useLibraryBooks";
+import { useLibraryCollections } from "../features/library/useLibraryCollections";
 import { useLibrarySearch } from "../features/library/useLibrarySearch";
 import { useReadingPosition } from "../features/reader/useReadingPosition";
 import type { BookFile, BookSummary } from "../shared/api/books";
@@ -29,6 +30,7 @@ function AppContent() {
   useAppTheme();
 
   const library = useLibraryBooks();
+  const collections = useLibraryCollections(library.setError);
   const sort = useLibrarySortOrder();
   // Kept here so the filter and the sidebar survive a trip to the reader and back.
   const filter = useState<LibraryFilter>("all");
@@ -142,6 +144,7 @@ function AppContent() {
           <LibraryScreen
             mode={view === "search" ? "search" : "shelf"}
             library={library}
+            collections={collections}
             search={search}
             actions={actions}
             sort={sort}

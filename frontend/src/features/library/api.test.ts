@@ -14,6 +14,12 @@ const bindings = vi.hoisted(() => ({
   searchLibrary: vi.fn(),
   getLibrarySettings: vi.fn(),
   saveLibrarySettings: vi.fn(),
+  listCollections: vi.fn(),
+  createCollection: vi.fn(),
+  renameCollection: vi.fn(),
+  removeCollection: vi.fn(),
+  addBookToCollection: vi.fn(),
+  removeBookFromCollection: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/booksservice", () => ({
@@ -28,6 +34,12 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/booksservice", (
   SaveBookCover: bindings.saveBookCover,
   SaveBookSegments: bindings.saveBookSegments,
   SearchLibrary: bindings.searchLibrary,
+  ListCollections: bindings.listCollections,
+  CreateCollection: bindings.createCollection,
+  RenameCollection: bindings.renameCollection,
+  RemoveCollection: bindings.removeCollection,
+  AddBookToCollection: bindings.addBookToCollection,
+  RemoveBookFromCollection: bindings.removeBookFromCollection,
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
@@ -36,7 +48,13 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
 }));
 
 import {
+  addBookToCollection,
   addBooks,
+  createCollection,
+  listCollections,
+  removeBookFromCollection,
+  removeCollection,
+  renameCollection,
   getLibrarySettings,
   listBooks,
   markBookCoverFailed,
@@ -56,6 +74,36 @@ beforeEach(() => {
 });
 
 describe("library api", () => {
+  it("delegates collections and treats missing lists as empty", async () => {
+    bindings.listCollections.mockResolvedValueOnce(null);
+    await expect(listCollections()).resolves.toEqual([]);
+    bindings.listCollections.mockResolvedValueOnce([
+      { id: 1, name: "Work", bookIds: null },
+      { id: 2, name: "Later", bookIds: ["book-1"] },
+    ]);
+    await expect(listCollections()).resolves.toEqual([
+      { id: 1, name: "Work", bookIds: [] },
+      { id: 2, name: "Later", bookIds: ["book-1"] },
+    ]);
+    bindings.createCollection.mockResolvedValueOnce({ id: 3, name: "New", bookIds: null });
+    await expect(createCollection("New")).resolves.toEqual({ id: 3, name: "New", bookIds: [] });
+    bindings.createCollection.mockResolvedValueOnce({ id: 4, name: "Full", bookIds: ["b"] });
+    await expect(createCollection("Full")).resolves.toEqual({
+      id: 4,
+      name: "Full",
+      bookIds: ["b"],
+    });
+    bindings.removeCollection.mockResolvedValue(true);
+    await expect(removeCollection(1)).resolves.toBe(true);
+
+    await renameCollection(1, "Projects");
+    await addBookToCollection(1, "book-1");
+    await removeBookFromCollection(1, "book-1");
+    expect(bindings.renameCollection).toHaveBeenCalledWith(1, "Projects");
+    expect(bindings.addBookToCollection).toHaveBeenCalledWith(1, "book-1");
+    expect(bindings.removeBookFromCollection).toHaveBeenCalledWith(1, "book-1");
+  });
+
   it("treats a missing list of books to index as empty", async () => {
     bindings.pendingIndexBooks.mockResolvedValue(null);
 

@@ -10,7 +10,8 @@ The bookshelf screen: importing books, sorting, renaming, removing, covers, and 
 - sort: the "Sort books: …" menu switches between Recently Opened, Date Added, Title, and Reading Progress
 - filter: the "Library filters" sidebar narrows the shelf to All Books, Reading, Unread, Finished, PDF, or EPUB. Each button is named with its count, such as `Reading (2)`, and the chosen one is `[pressed]`. The top bar title and count follow the filter. The filter survives a trip to the reader but not a restart
 - sidebar-toggle: the top bar button "Hide sidebar" (or Meta+B) hides the sidebar, and "Show sidebar" brings it back. Hiding it during a library search leaves the search; Meta+F shows the sidebar again to search. Hidden or shown survives a trip to the reader but not a restart. Hovering the button shows a tooltip with its name and `⌘B` (`hover ".library-sidebar-toggle"`, then `wait ".library-sidebar-tooltip"`)
-- book-menu: right-click a card for Rename, Choose File Again… (only when the file is missing), and Remove from Library
+- collections: the "Collections" group in the sidebar lists the reader's own collections, named with their counts like the filters. "New Collection" (+) opens a name field (Enter creates, Escape cancels). Dragging a book card onto a collection adds it; the card menu's "Add to Collection" submenu checks or unchecks each collection. Right-clicking a collection offers Rename and Delete Collection (after a confirmation; its books stay in the library, and a shown collection falls back to All Books). Collections are stored in `collections` and `collection_books` and survive a restart
+- book-menu: right-click a card for Rename, Add to Collection (only when a collection exists), Choose File Again… (only when the file is missing), and Remove from Library
 - remove: removes the book after a confirmation, together with its highlights, bookmarks, reading position, and text index
 - cover: after import, a cover is generated from the first PDF page and shown on the card
 - import-errors: an unsupported file, a PDF without a PDF header, and a DRM-protected EPUB are refused with a message in the library; nothing is added
@@ -52,6 +53,18 @@ go tool verify click button "/Continue generated-reader/"
 go tool verify click button "/^PDF \\(/"
 go tool verify snapshot          # heading "PDF" [level=1], "1 book", only the PDF card
 go tool verify click button "/^All Books/"
+
+# collections: create one, add a book from the card menu, then show it
+go tool verify click button "New Collection"
+go tool verify type "Work"
+go tool verify press Enter
+go tool verify right-click article
+go tool verify click menuitem "Add to Collection"
+go tool verify click menuitemcheckbox "Work"
+go tool verify press Escape
+go tool verify press Escape
+go tool verify click button "/^Work \\(/"
+go tool verify sql "select c.name, cb.book_id from collection_books cb join collections c on c.id = cb.collection_id"
 
 # hide and show the sidebar
 go tool verify click button "Hide sidebar"
@@ -123,4 +136,6 @@ To sort, click "Sort books: …", read the item names with `snapshot`, then pick
 - The native file dialog filters to PDF and EPUB, so an unsupported file reaches Glint only by drag and drop in the app. The scripted dialog reaches the same backend check.
 - A broken PDF with a valid header is still added to the library: Go only checks the header, and PDF.js parses the body when the book opens. The reader shows "This PDF is damaged and cannot be opened." below the top bar with no page placeholder. Cover generation fails (`failed`) and indexing logs "Book indexing failed" in `console`. This is the current behavior; update this line if it changes.
 - While a book's file is missing, there is no "Continue" button for it; use the card's "Choose the file for <title> again".
+- The driver has no drag command, so dragging a card onto a collection is covered by `frontend/e2e/collections.e2e.ts` (Playwright `dragTo`). Use the card menu's "Add to Collection" here.
+- A checkbox item in "Add to Collection" keeps the menu open, and the open menu hides the rest of the page from `snapshot`. Press Escape twice before reading the sidebar.
 - `dialog last` only remembers the most recent dialog. Read it right after the action you want to check.

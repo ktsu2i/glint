@@ -1,12 +1,18 @@
 import {
   AddBooks,
+  AddBookToCollection,
+  CreateCollection,
   ListBooks,
+  ListCollections,
   MarkBookCoverFailed,
   OpenBook,
   PendingIndexBooks,
   RelinkBook,
   RemoveBook,
+  RemoveBookFromCollection,
+  RemoveCollection,
   RenameBook,
+  RenameCollection,
   SaveBookCover,
   SaveBookSegments,
   SearchLibrary,
@@ -45,6 +51,12 @@ type BookAddFailure = {
 export type AddedBooks = {
   books: BookFile[];
   failures: BookAddFailure[];
+};
+
+export type Collection = {
+  id: number;
+  name: string;
+  bookIds: string[];
 };
 
 type LibrarySettings = {
@@ -109,4 +121,33 @@ export async function getLibrarySettings(): Promise<LibrarySettings> {
 
 export async function saveLibrarySettings(settings: LibrarySettings): Promise<LibrarySettings> {
   return SaveLibrarySettings(settings);
+}
+
+export async function listCollections(): Promise<Collection[]> {
+  return ((await ListCollections()) ?? []).map(({ id, name, bookIds }) => ({
+    id,
+    name,
+    bookIds: bookIds ?? [],
+  }));
+}
+
+export async function createCollection(name: string): Promise<Collection> {
+  const created = await CreateCollection(name);
+  return { ...created, bookIds: created.bookIds ?? [] };
+}
+
+export async function renameCollection(id: number, name: string): Promise<void> {
+  await RenameCollection(id, name);
+}
+
+export async function removeCollection(id: number): Promise<boolean> {
+  return RemoveCollection(id);
+}
+
+export async function addBookToCollection(id: number, bookId: string): Promise<void> {
+  await AddBookToCollection(id, bookId);
+}
+
+export async function removeBookFromCollection(id: number, bookId: string): Promise<void> {
+  await RemoveBookFromCollection(id, bookId);
 }

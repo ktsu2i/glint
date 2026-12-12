@@ -21,6 +21,12 @@ const mocks = vi.hoisted(() => ({
   saveAppearanceSettings: vi.fn(),
   saveLanguageSettings: vi.fn(),
   searchLibrary: vi.fn(),
+  listCollections: vi.fn(),
+  createCollection: vi.fn(),
+  renameCollection: vi.fn(),
+  removeCollection: vi.fn(),
+  addBookToCollection: vi.fn(),
+  removeBookFromCollection: vi.fn(),
 }));
 
 vi.mock("../features/library/api", () => ({
@@ -36,6 +42,12 @@ vi.mock("../features/library/api", () => ({
   getLibrarySettings: mocks.getLibrarySettings,
   saveLibrarySettings: mocks.saveLibrarySettings,
   searchLibrary: mocks.searchLibrary,
+  listCollections: mocks.listCollections,
+  createCollection: mocks.createCollection,
+  renameCollection: mocks.renameCollection,
+  removeCollection: mocks.removeCollection,
+  addBookToCollection: mocks.addBookToCollection,
+  removeBookFromCollection: mocks.removeBookFromCollection,
 }));
 vi.mock("../features/reader/api", () => ({
   saveReadingPosition: mocks.saveReadingPosition,
@@ -150,6 +162,7 @@ beforeEach(() => {
   delete document.documentElement.dataset.themePreference;
   document.documentElement.style.colorScheme = "";
   mocks.listBooks.mockResolvedValue([]);
+  mocks.listCollections.mockResolvedValue([]);
   mocks.pendingIndexBooks.mockResolvedValue([]);
   mocks.indexBookPages.mockResolvedValue({ pageCount: 1, persistedCount: 1 });
   mocks.saveReadingPosition.mockResolvedValue(undefined);
@@ -496,6 +509,80 @@ describe("App", () => {
 
     fireEvent.click(within(filters).getByRole("button", { name: "読了（0冊）" }));
     expect(screen.getByText("この条件に合う本はありません。")).toBeTruthy();
+  });
+
+  it("shows a collection on the shelf, changes its books from the menu, and leaves it when deleted", async () => {
+    const other = { ...summary, id: "book-2", title: "Other" };
+    mocks.listBooks.mockResolvedValue([summary, other]);
+    let work = { id: 7, name: "Work", bookIds: ["book-1"] };
+    mocks.listCollections.mockImplementation(async () => [work]);
+    mocks.addBookToCollection.mockImplementation(async () => {
+      work = { ...work, bookIds: ["book-1", "book-2"] };
+    });
+    mocks.removeBookFromCollection.mockImplementation(async () => {
+      work = { ...work, bookIds: ["book-2"] };
+    });
+    render(<App />);
+
+    const filters = await screen.findByRole("navigation", { name: "本棚の絞り込み" });
+    fireEvent.click(await within(filters).findByRole("button", { name: "Work（1冊）" }));
+    expect(screen.getByRole("heading", { name: "Work", level: 1 })).toBeTruthy();
+    const shelf = screen.getByRole("region", { name: "import済みの本" });
+    expect(
+      within(shelf)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual(["Guide"]);
+
+    fireEvent.click(within(filters).getByRole("button", { name: "すべての本（2冊）" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Otherを開く" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "コレクションに追加" }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Work" }));
+    await waitFor(() => expect(mocks.addBookToCollection).toHaveBeenCalledWith(7, "book-2"));
+    // The open menu hides the rest of the page from assistive technology.
+    expect(
+      await within(filters).findByRole("button", { name: "Work（2冊）", hidden: true }),
+    ).toBeTruthy();
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Work" }));
+    await waitFor(() => expect(mocks.removeBookFromCollection).toHaveBeenCalledWith(7, "book-2"));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    fireEvent.click(await within(filters).findByRole("button", { name: "Work（1冊）" }));
+    mocks.removeCollection.mockResolvedValueOnce(false);
+    fireEvent.contextMenu(within(filters).getByRole("button", { name: "Work（1冊）" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "コレクションを削除" }));
+    await waitFor(() => expect(mocks.removeCollection).toHaveBeenCalledWith(7));
+    expect(screen.getByRole("heading", { name: "Work", level: 1 })).toBeTruthy();
+
+    mocks.removeCollection.mockImplementationOnce(async () => {
+      mocks.listCollections.mockResolvedValue([]);
+      return true;
+    });
+    fireEvent.contextMenu(within(filters).getByRole("button", { name: "Work（1冊）" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "コレクションを削除" }));
+    expect(await screen.findByRole("heading", { name: "すべての本", level: 1 })).toBeTruthy();
+  });
+
+  it("keeps the filter when another collection is deleted", async () => {
+    mocks.listBooks.mockResolvedValue([summary]);
+    mocks.listCollections.mockResolvedValue([
+      { id: 1, name: "Shown", bookIds: [] },
+      { id: 2, name: "Gone", bookIds: [] },
+    ]);
+    mocks.removeCollection.mockImplementation(async () => {
+      mocks.listCollections.mockResolvedValue([]);
+      return true;
+    });
+    render(<App />);
+
+    const filters = await screen.findByRole("navigation", { name: "本棚の絞り込み" });
+    fireEvent.click(await within(filters).findByRole("button", { name: "Shown（0冊）" }));
+    fireEvent.contextMenu(within(filters).getByRole("button", { name: "Gone（0冊）" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "コレクションを削除" }));
+    // The shown collection went too, so the title falls back to the group's name.
+    expect(await screen.findByRole("heading", { name: "コレクション", level: 1 })).toBeTruthy();
   });
 
   it("hides and shows the sidebar, and keeps it hidden after reading", async () => {

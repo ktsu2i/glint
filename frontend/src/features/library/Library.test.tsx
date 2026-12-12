@@ -44,6 +44,73 @@ function shelfHeading(name: string) {
 }
 
 describe("Library", () => {
+  it("drags a book card by its ID, but not while it is busy or being renamed", async () => {
+    const { rerender } = render(<Library {...defaultProps} books={[availableBook]} />);
+    const card = screen.getByRole("button", { name: "Systems Guideを開く" }).closest("article")!;
+    expect(card.getAttribute("draggable")).toBe("true");
+    expect(card.querySelector("img")?.getAttribute("draggable")).toBe("false");
+
+    const setData = vi.fn();
+    const transfer = { setData, effectAllowed: "all" };
+    fireEvent.dragStart(card, { dataTransfer: transfer });
+    expect(setData).toHaveBeenCalledWith("application/x-glint-book", "book-1");
+    expect(transfer.effectAllowed).toBe("copy");
+
+    fireEvent.contextMenu(shelfHeading("Systems Guide"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "名前を変更" }));
+    expect(card.getAttribute("draggable")).toBe("false");
+
+    rerender(<Library {...defaultProps} books={[availableBook]} busyBookId="book-1" />);
+    expect(
+      screen
+        .getByRole("button", { name: "Systems Guideを開く" })
+        .closest("article")
+        ?.getAttribute("draggable"),
+    ).toBe("false");
+  });
+
+  it("puts a book in a collection or takes it out from its menu", async () => {
+    const onCollectionChange = vi.fn();
+    const work = { id: 1, name: "Work", bookIds: ["book-1"] };
+    const later = { id: 2, name: "Later", bookIds: [] };
+    render(
+      <Library
+        {...defaultProps}
+        books={[availableBook]}
+        collections={[work, later]}
+        onCollectionChange={onCollectionChange}
+      />,
+    );
+
+    fireEvent.contextMenu(shelfHeading("Systems Guide"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "コレクションに追加" }));
+    const workItem = await screen.findByRole("menuitemcheckbox", { name: "Work" });
+    expect(workItem.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(workItem);
+    expect(onCollectionChange).toHaveBeenLastCalledWith(work, availableBook, false);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Later" }));
+    expect(onCollectionChange).toHaveBeenLastCalledWith(later, availableBook, true);
+  });
+
+  it("offers collections without a handler and hides them when there are none", async () => {
+    const { unmount } = render(<Library {...defaultProps} books={[availableBook]} />);
+    fireEvent.contextMenu(shelfHeading("Systems Guide"));
+    await screen.findByRole("menuitem", { name: "名前を変更" });
+    expect(screen.queryByRole("menuitem", { name: "コレクションに追加" })).toBeNull();
+    unmount();
+
+    render(
+      <Library
+        {...defaultProps}
+        books={[availableBook]}
+        collections={[{ id: 1, name: "Work", bookIds: [] }]}
+      />,
+    );
+    fireEvent.contextMenu(shelfHeading("Systems Guide"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "コレクションに追加" }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Work" }));
+  });
+
   it("offers PDF import from the empty state", () => {
     const onImport = vi.fn();
     render(<Library {...defaultProps} onImport={onImport} />);

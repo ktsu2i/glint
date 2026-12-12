@@ -84,6 +84,11 @@ func TestStoreReportsFailedQueries(t *testing.T) {
 	_, err = store.BookSegmentCount(ctx, "book")
 	assert.ErrorContains(t, err, "count book segments")
 	assert.ErrorContains(t, store.NormalizeStoredSegmentTexts(ctx), "read app setting")
+	_, err = store.ListCollections(ctx)
+	assert.ErrorContains(t, err, "list collections")
+	_, err = store.GetCollection(ctx, 1)
+	assert.ErrorContains(t, err, "get collection")
+	assert.ErrorContains(t, store.DeleteCollection(ctx, 1), "delete collection")
 }
 
 func TestStoreRollsBackRejectedWrites(t *testing.T) {
