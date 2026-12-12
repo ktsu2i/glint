@@ -90,8 +90,13 @@ describe("HighlightActionsToolbar", () => {
   it("shows a saved note and offers to edit it", () => {
     const { container } = renderActions({ note: "compare with chapter 3" });
 
-    expect(screen.getByLabelText("Note").textContent).toBe("compare with chapter 3");
+    const field = screen.getByRole("textbox", { name: "Note" });
+    expect(field).toHaveProperty("value", "compare with chapter 3");
+    expect(document.activeElement).not.toBe(field);
     expect(screen.getByRole("button", { name: "Edit note" })).toHaveProperty("title", "Edit note");
+    expect(screen.getByRole("button", { name: "Edit note" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
     expect(container.querySelector(".reader-highlight-actions.is-above")).toBeNull();
   });
 
@@ -140,29 +145,44 @@ describe("HighlightActionsToolbar", () => {
   it("saves on Escape, Control-Enter, and the note button too", async () => {
     const { onSaveNote } = renderActions({ note: "kept" });
     const noteButton = screen.getByRole("button", { name: "Edit note" });
+    const field = screen.getByRole("textbox", { name: "Note" });
 
-    async function editAndClose(close: (editor: HTMLElement) => void) {
+    async function editAndClose(close: () => void) {
       fireEvent.click(noteButton);
-      const editor = screen.getByRole("textbox", { name: "Note" });
-      fireEvent.change(editor, { target: { value: "changed" } });
-      close(editor);
-      await waitFor(() => expect(screen.queryByRole("textbox", { name: "Note" })).toBeNull());
+      expect(noteButton.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.change(field, { target: { value: "changed" } });
+      close();
+      await waitFor(() => expect(noteButton.getAttribute("aria-pressed")).toBe("false"));
+      expect(document.activeElement).not.toBe(field);
     }
-    await editAndClose((editor) => fireEvent.keyDown(editor, { key: "Escape" }));
-    await editAndClose((editor) => fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true }));
+    await editAndClose(() => fireEvent.keyDown(field, { key: "Escape" }));
+    await editAndClose(() => fireEvent.keyDown(field, { key: "Enter", ctrlKey: true }));
     await editAndClose(() => fireEvent.click(noteButton));
     expect(onSaveNote).toHaveBeenCalledTimes(3);
     expect(onSaveNote).toHaveBeenCalledWith("changed");
   });
 
-  it("closes an unchanged note without saving it", () => {
-    const { onSaveNote, unmount } = renderActions({ note: "kept" });
+  it("starts writing where a saved note is clicked", () => {
+    renderActions({ note: "kept" });
+    const field = screen.getByRole("textbox", { name: "Note" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+    fireEvent.focus(field);
+
+    expect(screen.getByRole("button", { name: "Edit note" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByText("⌘↩")).toBeTruthy();
+  });
+
+  it("closes an unchanged note without saving it", async () => {
+    const { onSaveNote, unmount } = renderActions({ note: "kept" });
+    const noteButton = screen.getByRole("button", { name: "Edit note" });
+
+    fireEvent.click(noteButton);
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Note" }), { key: "Escape" });
-    expect(screen.queryByRole("textbox", { name: "Note" })).toBeNull();
-    expect(screen.getByLabelText("Note").textContent).toBe("kept");
-    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+    await waitFor(() => expect(noteButton.getAttribute("aria-pressed")).toBe("false"));
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveProperty("value", "kept");
+    fireEvent.click(noteButton);
     unmount();
 
     expect(onSaveNote).not.toHaveBeenCalled();

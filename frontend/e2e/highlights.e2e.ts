@@ -49,10 +49,8 @@ test("writes a note on a PDF highlight and keeps it after a restart", async ({ g
   await editor.fill("  Compare with page 2.\nRevisit later.  ");
   await editor.press("Meta+Enter");
 
-  await expect(editor).toHaveCount(0);
-  await expect(page.getByLabel("Note", { exact: true })).toHaveText(
-    "Compare with page 2.\nRevisit later.",
-  );
+  await expect(editor).not.toBeFocused();
+  await expect(editor).toHaveValue("Compare with page 2.\nRevisit later.");
   expect(glint.sql("select note from book_highlights")).toEqual([
     { note: "Compare with page 2.\nRevisit later." },
   ]);
@@ -62,7 +60,12 @@ test("writes a note on a PDF highlight and keeps it after a restart", async ({ g
   await page.getByRole("button", { name: "Open highlights", exact: true }).click();
   await expect(page.locator(".reader-highlight-list-note")).toContainText("Compare with page 2.");
   await mouseClick(page, page.locator(".highlight-mark.is-yellow").first());
-  await page.getByRole("button", { name: "Edit note", exact: true }).click();
+  // A saved note is written in where it is clicked.
+  await page.getByRole("textbox", { name: "Note", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit note", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByRole("textbox", { name: "Note", exact: true }).fill("");
   await page.getByRole("textbox", { name: "Note", exact: true }).press("Escape");
 

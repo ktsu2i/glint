@@ -702,7 +702,9 @@ describe("EpubReader", () => {
       key: "Enter",
       metaKey: true,
     });
-    await waitFor(() => expect(screen.getByLabelText("メモ").textContent).toBe("見返す"));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "メモ" })).toHaveProperty("value", "見返す"),
+    );
     expect(backend.changeHighlightNote).toHaveBeenCalledWith("epub-1", 3, "見返す");
 
     fireEvent.click(screen.getByRole("button", { name: "ハイライトを削除" }));

@@ -709,7 +709,8 @@
 
 /*
  * A note looks like a sticky note in the highlight's color. It keeps dark ink
- * in both color schemes. It is written on directly, with no field or buttons.
+ * in both color schemes. A saved note is shown in the field it is written in,
+ * with no box or buttons, so a click on it starts writing.
  */
 .reader-highlight-note {
   --glass-ink: #2a2a22;
@@ -719,9 +720,11 @@
   width: 220px;
   min-height: 180px;
   max-height: 280px;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 4px;
   margin: 0;
   padding: 12px 14px;
-  overflow-y: auto;
   border-radius: 4px;
   background: color-mix(in srgb, var(--highlight-color) 40%, #ffffff);
   color: var(--glass-ink);
@@ -730,27 +733,23 @@
     0 8px 20px rgb(0 0 0 / 14%);
   font-size: 12.5px;
   line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .reader-highlight-note.is-editing {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 4px;
   padding-bottom: 8px;
-  overflow: visible;
 }
 
 .reader-highlight-note textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: 0;
+  field-sizing: content;
   padding: 0;
   border: 0;
   outline: 0;
   resize: none;
   background: transparent;
+  cursor: text;
   color: var(--glass-ink);
   font: inherit;
   line-height: inherit;

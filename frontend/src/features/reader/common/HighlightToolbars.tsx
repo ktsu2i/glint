@@ -1,4 +1,5 @@
 import { NotePencilIcon, TrashIcon } from "@phosphor-icons/react";
+import { useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { HighlightColor } from "../api";
 import { useNoteDraft } from "./useNoteDraft";
@@ -78,6 +79,25 @@ export function HighlightActionsToolbar({
   const noteDraft = useNoteDraft(note, onSaveNote);
   const { draft } = noteDraft;
   const editing = draft !== null;
+  const noteField = useRef<HTMLTextAreaElement>(null);
+
+  // A saved note is already on screen, so the note button writes in it from its end; a new note's
+  // field appears and focuses itself.
+  function startWriting() {
+    const field = noteField.current;
+    if (field) {
+      field.focus();
+      field.setSelectionRange(field.value.length, field.value.length);
+    } else {
+      noteDraft.open();
+    }
+  }
+
+  async function finishWriting(written: string) {
+    if (await noteDraft.close(written)) {
+      noteField.current?.blur();
+    }
+  }
   const style = floatingStyle(anchor, editing || note ? noteRoom : undefined);
   // Above the highlight the note sits on top, so the toolbar stays next to the text.
   const above = "transform" in style;
@@ -114,7 +134,7 @@ export function HighlightActionsToolbar({
           title={note ? t("reader.editNote") : t("reader.addNote")}
           aria-pressed={editing}
           disabled={busy}
-          onClick={() => (draft === null ? noteDraft.open() : void noteDraft.close(draft))}
+          onClick={() => (draft === null ? startWriting() : void finishWriting(draft))}
         >
           <NotePencilIcon size={15} weight={note ? "fill" : "regular"} aria-hidden="true" />
         </button>
@@ -132,48 +152,59 @@ export function HighlightActionsToolbar({
           <TrashIcon size={15} aria-hidden="true" />
         </button>
       </div>
-      {draft === null ? (
-        note && (
-          <p className="reader-highlight-note" aria-label={t("reader.note")}>
-            {note}
-          </p>
-        )
-      ) : (
-        <HighlightNoteEditor
-          draft={draft}
+      {(editing || note) && (
+        <HighlightNote
+          fieldRef={noteField}
+          value={draft ?? note}
+          editing={editing}
+          focusOnMount={!note}
+          onFocus={() => {
+            if (draft === null) {
+              noteDraft.open();
+            }
+          }}
           onChange={noteDraft.change}
-          onClose={() => void noteDraft.close(draft)}
+          onClose={(written) => void finishWriting(written)}
         />
       )}
     </div>
   );
 }
 
-function HighlightNoteEditor({
-  draft,
+/**
+ * The sticky note. A saved note is shown in the same field it is written in, so a click on it
+ * starts writing right there.
+ */
+function HighlightNote({
+  fieldRef,
+  value,
+  editing,
+  focusOnMount,
+  onFocus,
   onChange,
   onClose,
 }: {
-  draft: string;
+  fieldRef: RefObject<HTMLTextAreaElement | null>;
+  value: string;
+  editing: boolean;
+  focusOnMount: boolean;
+  onFocus: () => void;
   onChange: (draft: string) => void;
-  onClose: () => void;
+  onClose: (written: string) => void;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="reader-highlight-note is-editing">
+    <div className={`reader-highlight-note${editing ? " is-editing" : ""}`}>
       <textarea
+        ref={fieldRef}
         aria-label={t("reader.note")}
         placeholder={t("reader.notePlaceholder")}
-        value={draft}
+        value={value}
         maxLength={maxNoteLength}
         rows={4}
-        // oxlint-disable-next-line jsx-a11y/no-autofocus -- the note was opened to be written.
-        autoFocus
-        // Continue an existing note from its end.
-        onFocus={(event) => {
-          const end = event.target.value.length;
-          event.target.setSelectionRange(end, end);
-        }}
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- a new note was opened to be written.
+        autoFocus={focusOnMount}
+        onFocus={onFocus}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (
@@ -181,13 +212,15 @@ function HighlightNoteEditor({
             (event.key === "Enter" && (event.metaKey || event.ctrlKey))
           ) {
             event.preventDefault();
-            onClose();
+            onClose(event.currentTarget.value);
           }
         }}
       />
-      <kbd className="reader-highlight-note-hint" aria-hidden="true">
-        ⌘↩
-      </kbd>
+      {editing && (
+        <kbd className="reader-highlight-note-hint" aria-hidden="true">
+          ⌘↩
+        </kbd>
+      )}
     </div>
   );
 }

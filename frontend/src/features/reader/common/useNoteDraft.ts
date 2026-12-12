@@ -23,7 +23,9 @@ export function useNoteDraft(note: string, save: (draft: string) => Promise<bool
     async close(current: string) {
       if (current === note || (await save(current))) {
         setDraft(null);
+        return true;
       }
+      return false;
     },
     discard: () => setDraft(null),
   };
