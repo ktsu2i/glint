@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.11.1](https://github.com/ktsu2i/glint/compare/v0.11.0...v0.11.1) - 2026-12-12
+
+### Other Changes
+- feat: draw the basic app icons as SVG by @ktsu2i in https://github.com/ktsu2i/glint/pull/195
+- docs: update the demo gif by @ktsu2i in https://github.com/ktsu2i/glint/pull/197
+
 ## [v0.11.0](https://github.com/ktsu2i/glint/compare/v0.10.0...v0.11.0) - 2026-12-12
 
 ### New Features
