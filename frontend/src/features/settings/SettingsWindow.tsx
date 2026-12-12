@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpenIcon, GearSixIcon, PaletteIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
-import type { ThemePreference } from "../../shared/api/settings";
+import type { AccentPreference, ThemePreference } from "../../shared/api/settings";
 import { onAppearanceChanged } from "../../shared/api/events";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { AppearancePanel } from "./AppearancePanel";
 import { GeneralPanel } from "./GeneralPanel";
 import { McpSettingsPanel } from "./McpSettingsPanel";
 import { ReadingPanel } from "./ReadingPanel";
-import { loadTheme, saveTheme } from "./settingsValues";
-import { syncDocumentTheme } from "./theme";
+import { loadAccent, loadTheme, saveAccent, saveTheme } from "./settingsValues";
+import { syncDocumentAccent, syncDocumentTheme } from "./theme";
 import { useSavedSetting } from "./useSavedSetting";
 import "./settings.css";
 
@@ -25,7 +25,7 @@ const tabs: Array<{ id: SettingsTab; icon: typeof GearSixIcon }> = [
 export function SettingsWindow() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SettingsTab>("general");
-  // The theme styles this window too, so it lives above the panels.
+  // The mode and the color theme style this window too, so they live above the panels.
   const theme = useSavedSetting<ThemePreference>({
     initial: "system",
     load: loadTheme,
@@ -33,9 +33,17 @@ export function SettingsWindow() {
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
+  const accent = useSavedSetting<AccentPreference>({
+    initial: "evergreen",
+    load: loadAccent,
+    save: saveAccent,
+    loadError: "error.loadAppearance",
+    saveError: "error.saveAppearance",
+  });
   const { setValue: setTheme } = theme;
 
   useLayoutEffect(() => syncDocumentTheme(theme.value), [theme.value]);
+  useLayoutEffect(() => syncDocumentAccent(accent.value), [accent.value]);
   useEffect(() => onAppearanceChanged(setTheme), [setTheme]);
 
   const tabLabels: Record<SettingsTab, string> = {
@@ -78,7 +86,7 @@ export function SettingsWindow() {
           {tab === "general" ? (
             <GeneralPanel />
           ) : tab === "appearance" ? (
-            <AppearancePanel theme={theme} />
+            <AppearancePanel theme={theme} accent={accent} />
           ) : tab === "reading" ? (
             <ReadingPanel />
           ) : (

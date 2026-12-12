@@ -49,6 +49,9 @@ func (manager *Manager) SaveAccent(ctx context.Context, request SaveAccentSettin
 	if !request.Accent.Valid() {
 		return AccentSettings{}, ErrInvalidAccent
 	}
+	if err := manager.pinIcon(ctx); err != nil {
+		return AccentSettings{}, err
+	}
 	if err := manager.store.SaveSetting(ctx, appearanceAccentSettingKey, string(request.Accent)); err != nil {
 		return AccentSettings{}, err
 	}

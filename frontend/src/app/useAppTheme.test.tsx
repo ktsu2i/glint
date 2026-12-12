@@ -4,14 +4,20 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const backend = vi.hoisted(() => ({
   getAppearanceSettings: vi.fn(),
+  getAccentSettings: vi.fn(),
 }));
 const themeEvents = vi.hoisted(() => ({
   listeners: [] as Array<(theme: string) => void>,
+  accentListeners: [] as Array<(accent: string) => void>,
 }));
 vi.mock("../shared/api/settings", () => backend);
 vi.mock("../shared/api/events", () => ({
   onAppearanceChanged: (callback: (theme: string) => void) => {
     themeEvents.listeners.push(callback);
+    return () => {};
+  },
+  onAccentChanged: (callback: (accent: string) => void) => {
+    themeEvents.accentListeners.push(callback);
     return () => {};
   },
 }));
@@ -26,7 +32,9 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeEach(() => {
   vi.clearAllMocks();
   themeEvents.listeners = [];
+  themeEvents.accentListeners = [];
   backend.getAppearanceSettings.mockResolvedValue({ theme: "light" });
+  backend.getAccentSettings.mockResolvedValue({ accent: "evergreen" });
 });
 
 describe("useAppTheme", () => {
@@ -38,6 +46,16 @@ describe("useAppTheme", () => {
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
     act(() => themeEvents.listeners.forEach((listener) => listener("light")));
     expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("applies the saved color theme and follows later changes", async () => {
+    backend.getAccentSettings.mockResolvedValue({ accent: "violet" });
+
+    renderHook(() => useAppTheme(), { wrapper });
+
+    await waitFor(() => expect(document.documentElement.dataset.accent).toBe("violet"));
+    act(() => themeEvents.accentListeners.forEach((listener) => listener("coral")));
+    expect(document.documentElement.dataset.accent).toBe("coral");
   });
 
   it("warns when the appearance cannot be loaded", async () => {

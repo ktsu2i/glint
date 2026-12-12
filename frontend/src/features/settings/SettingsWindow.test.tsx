@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { stubSpeech } from "../../test/speech";
 
 const backend = vi.hoisted(() => ({
   getAccentSettings: vi.fn(),
   saveAccentSettings: vi.fn(),
+  getIconSettings: vi.fn(),
+  saveIconSettings: vi.fn(),
   getAppearanceSettings: vi.fn(),
   saveAppearanceSettings: vi.fn(),
   getLanguageSettings: vi.fn(),
@@ -62,10 +64,13 @@ beforeEach(() => {
   Reflect.deleteProperty(window, "speechSynthesis");
   settingsEvents.appearance = [];
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.accent;
   backend.getAppearanceSettings.mockResolvedValue({ theme: "dark" });
   backend.saveAppearanceSettings.mockImplementation(async (theme: string) => ({ theme }));
   backend.getAccentSettings.mockResolvedValue({ accent: "evergreen" });
   backend.saveAccentSettings.mockImplementation(async (accent: string) => ({ accent }));
+  backend.getIconSettings.mockResolvedValue({ icon: "evergreen" });
+  backend.saveIconSettings.mockImplementation(async (icon: string) => ({ icon }));
   backend.getLanguageSettings.mockResolvedValue({ language: "ja" });
   backend.saveLanguageSettings.mockImplementation(async (language: string) => ({ language }));
   backend.getPageLayoutSettings.mockResolvedValue({ defaultLayout: "single" });
@@ -284,33 +289,76 @@ describe("SettingsWindow", () => {
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", message);
   });
 
-  it("shows the six app icons and saves the chosen one", async () => {
+  it("shows the six themes, and saves and applies the chosen one", async () => {
+    backend.getAccentSettings.mockResolvedValue({ accent: "cobalt" });
     render(<SettingsWindowApp />);
+    await waitFor(() => expect(document.documentElement.dataset.accent).toBe("cobalt"));
     await openTab("表示");
 
-    const group = await screen.findByRole("group", { name: "アイコン" });
-    expect(group.querySelectorAll("button img")).toHaveLength(6);
-    const evergreen = screen.getByRole("button", { name: "エバーグリーン" });
-    await waitFor(() => expect(evergreen.getAttribute("aria-pressed")).toBe("true"));
-    const ember = await whenEnabled(screen.getByRole("button", { name: "エンバー" }));
+    const themes = within(await screen.findByRole("group", { name: "テーマ" }));
+    expect(themes.getAllByRole("button")).toHaveLength(6);
+    expect(themes.getByRole("button", { name: "コバルト" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    const ember = await whenEnabled(themes.getByRole("button", { name: "エンバー" }));
     fireEvent.click(ember);
 
     await waitFor(() => expect(backend.saveAccentSettings).toHaveBeenCalledWith("ember"));
     await waitFor(() => expect(ember.getAttribute("aria-pressed")).toBe("true"));
-    expect(document.documentElement.dataset.accent).toBeUndefined();
+    expect(document.documentElement.dataset.accent).toBe("ember");
+    expect(backend.saveIconSettings).not.toHaveBeenCalled();
   });
 
-  it("explains a failed app icon save", async () => {
-    backend.saveAccentSettings.mockRejectedValue(new Error("icon unavailable"));
+  it("explains a failed theme save", async () => {
+    backend.saveAccentSettings.mockRejectedValue(new Error("theme unavailable"));
     render(<SettingsWindowApp />);
     await openTab("表示");
 
-    fireEvent.click(await whenEnabled(screen.findByRole("button", { name: "コーラル" })));
+    const themes = within(await screen.findByRole("group", { name: "テーマ" }));
+    fireEvent.click(await whenEnabled(themes.getByRole("button", { name: "コーラル" })));
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "theme unavailable");
+    expect(
+      themes.getByRole("button", { name: "エバーグリーン" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(document.documentElement.dataset.accent).toBe("evergreen");
+  });
+
+  it("shows the six app icons and saves the chosen one apart from the theme", async () => {
+    backend.getAccentSettings.mockResolvedValue({ accent: "violet" });
+    backend.getIconSettings.mockResolvedValue({ icon: "ember" });
+    render(<SettingsWindowApp />);
+    await openTab("表示");
+
+    const group = await screen.findByRole("group", { name: "アイコン" });
+    const icons = within(group);
+    expect(group.querySelectorAll("button img")).toHaveLength(6);
+    const ember = await whenEnabled(icons.getByRole("button", { name: "エンバー" }));
+    expect(ember.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(icons.getByRole("button", { name: "コーラル" }));
+
+    await waitFor(() => expect(backend.saveIconSettings).toHaveBeenCalledWith("coral"));
+    await waitFor(() =>
+      expect(icons.getByRole("button", { name: "コーラル" }).getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
+    );
+    expect(document.documentElement.dataset.accent).toBe("violet");
+    expect(backend.saveAccentSettings).not.toHaveBeenCalled();
+  });
+
+  it("explains a failed icon save", async () => {
+    backend.saveIconSettings.mockRejectedValue(new Error("icon unavailable"));
+    render(<SettingsWindowApp />);
+    await openTab("表示");
+
+    const icons = within(await screen.findByRole("group", { name: "アイコン" }));
+    fireEvent.click(await whenEnabled(icons.getByRole("button", { name: "グラファイト" })));
 
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "icon unavailable");
-    expect(
-      screen.getByRole("button", { name: "エバーグリーン" }).getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(icons.getByRole("button", { name: "エバーグリーン" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 
   it("saves the default page layout and the toolbars", async () => {

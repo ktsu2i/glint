@@ -100,12 +100,12 @@ type accentIconRestorer interface {
 	Restore(accent string)
 }
 
-// RestoreAccentAppIcon applies the saved accent's app icon at launch.
+// RestoreAccentAppIcon applies the saved app icon at launch.
 func RestoreAccentAppIcon(ctx context.Context, manager *settings.Manager, icon accentIconRestorer) {
-	saved, err := manager.GetAccent(ctx)
+	saved, err := manager.GetIcon(ctx)
 	if err != nil {
 		slog.Warn("restore app icon", "error", err)
 		return
 	}
-	icon.Restore(string(saved.Accent))
+	icon.Restore(string(saved.Icon))
 }

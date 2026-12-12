@@ -366,6 +366,61 @@ body:has(.settings-window) {
   background: linear-gradient(135deg, #e9e9e8 0 50%, #1c1d1f 50% 100%);
 }
 
+.settings-accents {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px 12px;
+}
+
+.settings-accent {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* The swatch shows each theme's light accent, whatever the current theme is. */
+.settings-accent-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%);
+}
+
+.settings-accent[aria-pressed="true"] .settings-accent-swatch {
+  box-shadow:
+    0 0 0 2px var(--settings-card),
+    0 0 0 4px var(--swatch);
+}
+
+.settings-accent.is-evergreen {
+  --swatch: #047857;
+}
+
+.settings-accent.is-violet {
+  --swatch: #6d28d9;
+}
+
+.settings-accent.is-ember {
+  --swatch: #c2410c;
+}
+
+.settings-accent.is-cobalt {
+  --swatch: #1d4ed8;
+}
+
+.settings-accent.is-coral {
+  --swatch: #be123c;
+}
+
+.settings-accent.is-graphite {
+  --swatch: #3f3f46;
+}
+
 .settings-app-icons {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
