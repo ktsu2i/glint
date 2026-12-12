@@ -58,6 +58,7 @@ export function LibraryScreen({
   );
   const shownCollection = shelfCollection(shelf, collections.collections);
   const [searchFocusSignal, setSearchFocusSignal] = useState(0);
+  const [creatingCollection, setCreatingCollection] = useState(false);
 
   const searching = mode === "search";
 
@@ -68,10 +69,14 @@ export function LibraryScreen({
     setSearchFocusSignal((current) => current + 1);
   }, [onOpenSearch, setSidebarOpen]);
 
-  // Hiding the sidebar also leaves the search, whose field goes with it.
+  // Hiding the sidebar also leaves the search and drops a new collection's name,
+  // whose fields go with it.
   const toggleSidebar = useCallback(() => {
     if (sidebarOpen && searching) {
       onCloseSearch();
+    }
+    if (sidebarOpen) {
+      setCreatingCollection(false);
     }
     setSidebarOpen(!sidebarOpen);
   }, [sidebarOpen, searching, onCloseSearch, setSidebarOpen]);
@@ -97,6 +102,20 @@ export function LibraryScreen({
     window.addEventListener("keydown", toggleSidebarFromShortcut);
     return () => window.removeEventListener("keydown", toggleSidebarFromShortcut);
   }, [toggleSidebar]);
+
+  // The collections live in the sidebar, so naming a new one shows it.
+  useEffect(() => {
+    function createCollectionFromShortcut(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "n") {
+        return;
+      }
+      event.preventDefault();
+      setSidebarOpen(true);
+      setCreatingCollection(true);
+    }
+    window.addEventListener("keydown", createCollectionFromShortcut);
+    return () => window.removeEventListener("keydown", createCollectionFromShortcut);
+  }, [setSidebarOpen]);
 
   const { importBook, opening } = actions;
   useEffect(() => {
@@ -173,6 +192,8 @@ export function LibraryScreen({
               books={library.books}
               collections={collections.collections}
               shelf={shelf}
+              creating={creatingCollection}
+              onCreatingChange={setCreatingCollection}
               onShelfChange={changeShelf}
               onCreate={collections.create}
               onRename={collections.rename}

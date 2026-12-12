@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent, type Ref } from "react";
 import { ContextMenu } from "@base-ui/react/context-menu";
+import { Tooltip } from "@base-ui/react/tooltip";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../../shared/api/books";
@@ -70,6 +71,9 @@ type LibraryCollectionsProps = {
   books: BookSummary[];
   collections: Collection[];
   shelf: LibraryShelf;
+  /** Whether the field for a new collection's name is shown. */
+  creating: boolean;
+  onCreatingChange: (creating: boolean) => void;
   onShelfChange: (shelf: LibraryShelf) => void;
   onCreate: (name: string) => Promise<boolean>;
   onRename: (id: number, name: string) => Promise<boolean>;
@@ -81,6 +85,8 @@ export function LibraryCollections({
   books,
   collections,
   shelf,
+  creating,
+  onCreatingChange: setCreating,
   onShelfChange,
   onCreate,
   onRename,
@@ -88,7 +94,6 @@ export function LibraryCollections({
   onAddBook,
 }: LibraryCollectionsProps) {
   const { t } = useTranslation();
-  const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [dropTargetId, setDropTargetId] = useState<number | null>(null);
   // The rename field takes the focus the closing menu would give back.
@@ -127,15 +132,29 @@ export function LibraryCollections({
         <h2 id="library-shelf-collections" className="library-sidebar-label">
           {t("collections.heading")}
         </h2>
-        <button
-          type="button"
-          className="library-sidebar-add"
-          aria-label={t("collections.create")}
-          title={t("collections.create")}
-          onClick={() => setCreating(true)}
-        >
-          <PlusIcon size={13} weight="bold" aria-hidden="true" />
-        </button>
+        <Tooltip.Root>
+          <Tooltip.Trigger
+            className="library-sidebar-add"
+            render={
+              <button
+                type="button"
+                aria-label={t("collections.create")}
+                aria-keyshortcuts="Meta+N"
+                onClick={() => setCreating(true)}
+              />
+            }
+          >
+            <PlusIcon size={13} weight="bold" aria-hidden="true" />
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Positioner side="bottom" sideOffset={6}>
+              <Tooltip.Popup className="tooltip-popup library-sidebar-tooltip">
+                {t("collections.create")}
+                <kbd>⌘N</kbd>
+              </Tooltip.Popup>
+            </Tooltip.Positioner>
+          </Tooltip.Portal>
+        </Tooltip.Root>
       </div>
 
       {collections.map((collection) => {
