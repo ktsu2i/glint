@@ -37,7 +37,7 @@
 - **Search** — Search a book or your whole library with `⌘F`.
 - **Highlights** — Highlight in four colors, add notes, and bookmark pages.
 - **Read aloud** — Listen to the page as it turns by itself.
-- **Built-in MCP server** — Let AI agents read your library, read-only. **Glint > Settings… > AI** shows ready-to-copy settings for Claude Code, Claude Desktop, and Codex.
+- **Built-in MCP server** — Let AI agents read your library, read-only.
 
 ## Install
 
