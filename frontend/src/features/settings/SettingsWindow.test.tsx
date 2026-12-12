@@ -373,7 +373,7 @@ describe("SettingsWindow", () => {
     expect(feature.openIconGallery).toHaveBeenCalledOnce();
 
     act(() => settingsEvents.icon.forEach((callback) => callback("gold-foil")));
-    expect(await screen.findByText("使用中：金箔")).toBeTruthy();
+    expect(await screen.findByText("使用中：ゴールド")).toBeTruthy();
     expect(icons.getByRole("button", { name: "エバーグリーン" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
