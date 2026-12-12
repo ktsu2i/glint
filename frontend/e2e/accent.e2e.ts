@@ -50,12 +50,15 @@ test("keeps an icon picked apart from the theme after a restart", async ({ glint
     await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   };
   const icon = (name: string) =>
-    page.getByRole("group", { name: "Icon", exact: true }).getByRole("button", { name });
+    page
+      .getByRole("group", { name: "Icon", exact: true })
+      .getByRole("button", { name, exact: true });
 
   await openAppearance();
   await expect(icon("Evergreen")).toHaveAttribute("aria-pressed", "true");
-  await icon("Coral").click();
-  await expect(icon("Coral")).toHaveAttribute("aria-pressed", "true");
+  await icon("Coral on white").click();
+  await expect(icon("Coral on white")).toHaveAttribute("aria-pressed", "true");
+  await expect(icon("Coral")).toHaveAttribute("aria-pressed", "false");
   const theme = page.getByRole("group", { name: "Theme", exact: true });
   await theme.getByRole("button", { name: "Cobalt" }).click();
   await expect
@@ -66,12 +69,12 @@ test("keeps an icon picked apart from the theme after a restart", async ({ glint
     )
     .toEqual([
       { key: "appearance.accent", value: "cobalt" },
-      { key: "appearance.icon", value: "coral" },
+      { key: "appearance.icon", value: "coral-light" },
     ]);
 
   await glint.restart();
   await openAppearance();
-  await expect(icon("Coral")).toHaveAttribute("aria-pressed", "true");
+  await expect(icon("Coral on white")).toHaveAttribute("aria-pressed", "true");
   await expect(theme.getByRole("button", { name: "Cobalt" })).toHaveAttribute(
     "aria-pressed",
     "true",
