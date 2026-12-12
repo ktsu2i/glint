@@ -55,49 +55,83 @@ function groups() {
 }
 
 function icon(name: string) {
-  return screen.getByRole("button", { name });
+  return within(screen.getByRole("main")).getAllByRole("button", { name })[0]!;
+}
+
+function panel() {
+  return within(screen.getByRole("complementary", { name: "Selected icon" }));
 }
 
 describe("IconGalleryWindow", () => {
-  it("shows every icon by group, marking the one in use", async () => {
+  it("shows every icon by group and the one in use in the panel", async () => {
     render(<IconGalleryWindowApp />);
 
     expect(await screen.findByRole("heading", { name: "App Icons", level: 1 })).toBeTruthy();
     expect(screen.getByText("101 icons")).toBeTruthy();
     expect(screen.getAllByRole("region")).toHaveLength(13);
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
+    expect(icon("Violet").getAttribute("aria-pressed")).toBe("true");
     expect(icon("Neon · Ember").getAttribute("title")).toBe("Neon · Ember");
-    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
-    expect(icon("Gold foil").getAttribute("aria-pressed")).toBe("false");
+    expect(panel().getByRole("heading", { name: "Violet" })).toBeTruthy();
+    expect(panel().getByText("Basic")).toBeTruthy();
+    expect(panel().getByText("The ribbon in color on the theme's dark tile.")).toBeTruthy();
+    expect(panel().getByRole("button", { name: "In Use" })).toHaveProperty("disabled", true);
     await waitFor(() => expect(document.documentElement.dataset.accent).toBe("violet"));
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("uses an icon as soon as it is clicked", async () => {
-    render(<IconGalleryWindowApp />);
-    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
+  it("previews a picked icon, switches its color and backdrop, then uses it", async () => {
+    const { container } = render(<IconGalleryWindowApp />);
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
+
+    fireEvent.click(icon("Glass · Cobalt"));
+    expect(panel().getByRole("heading", { name: "Glass · Cobalt" })).toBeTruthy();
+    expect(panel().getByText("A frosted ribbon over soft, blurred color.")).toBeTruthy();
+    const colors = within(panel().getByRole("group", { name: "Color" }));
+    expect(colors.getByRole("button", { name: "Cobalt" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    fireEvent.click(colors.getByRole("button", { name: "Ember" }));
+    expect(panel().getByRole("heading", { name: "Glass · Ember" })).toBeTruthy();
+    expect(icon("Glass · Ember").getAttribute("aria-pressed")).toBe("true");
+
+    expect(container.querySelector(".icon-gallery-preview.is-light")).not.toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "Dark" }));
+    expect(container.querySelector(".icon-gallery-preview.is-dark")).not.toBeNull();
 
     fireEvent.click(icon("Gold foil"));
+    expect(panel().getByText("Gilt stamped into oxblood leather, like an old spine.")).toBeTruthy();
+    expect(panel().queryByRole("group", { name: "Color" })).toBeNull();
+    expect(backend.saveIconSettings).not.toHaveBeenCalled();
+    fireEvent.click(panel().getByRole("button", { name: "Use This Icon" }));
 
     await waitFor(() => expect(backend.saveIconSettings).toHaveBeenCalledWith("gold-foil"));
-    await waitFor(() => expect(icon("Gold foil").getAttribute("aria-pressed")).toBe("true"));
-    expect(icon("Violet").getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() =>
+      expect(panel().getByRole("button", { name: "In Use" })).toHaveProperty("disabled", true),
+    );
+    expect(icon("Gold foil").getAttribute("aria-current")).toBe("true");
+    expect(icon("Violet").getAttribute("aria-current")).toBeNull();
   });
 
   it("explains a failed save and keeps the icon in use", async () => {
     backend.saveIconSettings.mockRejectedValue(new Error("icon unavailable"));
     render(<IconGalleryWindowApp />);
-    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
 
     fireEvent.click(icon("Neon · Ember"));
+    fireEvent.click(panel().getByRole("button", { name: "Use This Icon" }));
 
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "icon unavailable");
-    expect(icon("Violet").getAttribute("aria-pressed")).toBe("true");
-    expect(icon("Neon · Ember").getAttribute("aria-pressed")).toBe("false");
+    expect(icon("Violet").getAttribute("aria-current")).toBe("true");
+    expect(panel().getByRole("button", { name: "Use This Icon" })).toHaveProperty(
+      "disabled",
+      false,
+    );
   });
 
   it("filters by group and by name", async () => {
     render(<IconGalleryWindowApp />);
-    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
 
     fireEvent.click(groups().getByRole("button", { name: /Through the year/ }));
     expect(
@@ -125,7 +159,7 @@ describe("IconGalleryWindow", () => {
 
   it("follows the icon, mode, and theme saved in other windows", async () => {
     render(<IconGalleryWindowApp />);
-    await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
 
     act(() => {
       events.icon.forEach((callback) => callback("sumi"));
@@ -133,8 +167,8 @@ describe("IconGalleryWindow", () => {
       events.accent.forEach((callback) => callback("ember"));
     });
 
-    expect(icon("Sumi").getAttribute("aria-pressed")).toBe("true");
-    expect(icon("Violet").getAttribute("aria-pressed")).toBe("false");
+    expect(icon("Sumi").getAttribute("aria-current")).toBe("true");
+    expect(panel().getByRole("heading", { name: "Sumi" })).toBeTruthy();
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.documentElement.dataset.accent).toBe("ember");
   });

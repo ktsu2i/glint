@@ -615,13 +615,98 @@ body:has(.settings-window) {
   cursor: pointer;
 }
 
-.icon-gallery-items button:disabled {
-  cursor: default;
-}
-
 .icon-gallery-items button[aria-pressed="true"] {
   background: var(--settings-selected);
+}
+
+.icon-gallery-items button[aria-current="true"] {
   box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.icon-gallery-detail {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  overflow-y: auto;
+  border-left: 1px solid var(--settings-rule);
+}
+
+/* A stand-in for the desktop, so an icon can be judged on light and dark wallpaper. */
+.icon-gallery-preview {
+  width: 100%;
+  height: 220px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #e7ecf4, #c3ccdd);
+}
+
+.icon-gallery-preview.is-dark {
+  background: linear-gradient(160deg, #2b2f3a, #14161c);
+}
+
+.icon-gallery-preview .icon-art {
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 22%));
+}
+
+.icon-gallery-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.icon-gallery-title h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.icon-gallery-title span {
+  color: var(--settings-muted);
+  font-size: 12px;
+}
+
+.icon-gallery-title p {
+  margin: 6px 0 0;
+  color: var(--settings-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.icon-gallery-colors {
+  display: flex;
+  gap: 4px;
+}
+
+.icon-gallery-colors .settings-accent-swatch {
+  width: 20px;
+  height: 20px;
+}
+
+.icon-gallery-use {
+  width: 100%;
+  height: 32px;
+  margin-top: auto;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.icon-gallery-use:disabled {
+  background: var(--settings-field);
+  color: var(--settings-muted);
+  cursor: default;
 }
 
 .icon-gallery-empty {

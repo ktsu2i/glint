@@ -3,8 +3,17 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { IconPreference } from "../../shared/api/settings";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import { I18nProvider } from "../../shared/i18n/i18n";
-import { SettingsError } from "./controls";
-import { iconArt, iconGroups, iconName, type IconGroupId } from "./iconCatalog";
+import { Segmented, SettingsError } from "./controls";
+import {
+  accentNameKeys,
+  iconAbout,
+  iconArt,
+  iconColors,
+  iconGroupOf,
+  iconGroups,
+  iconName,
+  type IconGroupId,
+} from "./iconCatalog";
 import { useIconGallery, type IconFilter } from "./useIconGallery";
 import "./settings.css";
 
@@ -49,6 +58,9 @@ export function IconGalleryWindow() {
     })),
   ];
 
+  const inUse = gallery.selected === gallery.inUse;
+  const colors = iconColors(gallery.selected);
+
   return (
     <main className="settings-window icon-gallery">
       <header className="icon-gallery-header">
@@ -80,7 +92,6 @@ export function IconGalleryWindow() {
           ))}
         </nav>
         <div className="icon-gallery-grid">
-          <SettingsError message={gallery.error} />
           {gallery.groups.length === 0 ? (
             <p className="icon-gallery-empty">{t("icons.empty")}</p>
           ) : (
@@ -94,11 +105,11 @@ export function IconGalleryWindow() {
                       type="button"
                       aria-label={iconName(item, t)}
                       title={iconName(item, t)}
-                      aria-pressed={gallery.inUse === item}
-                      disabled={gallery.busy}
-                      onClick={() => void gallery.use(item)}
+                      aria-pressed={gallery.selected === item}
+                      aria-current={gallery.inUse === item ? "true" : undefined}
+                      onClick={() => gallery.select(item)}
                     >
-                      <IconArt icon={item} size={76} />
+                      <IconArt icon={item} size={60} />
                     </button>
                   ))}
                 </div>
@@ -106,6 +117,50 @@ export function IconGalleryWindow() {
             ))
           )}
         </div>
+        <aside className="icon-gallery-detail" aria-label={t("icons.selected")}>
+          <div className={`icon-gallery-preview is-${gallery.backdrop}`}>
+            <IconArt icon={gallery.selected} size={150} />
+          </div>
+          <Segmented
+            label={t("icons.backdrop")}
+            options={[
+              { value: "light", label: t("icons.backdropLight") },
+              { value: "dark", label: t("icons.backdropDark") },
+            ]}
+            value={gallery.backdrop}
+            onChange={gallery.setBackdrop}
+          />
+          <div className="icon-gallery-title">
+            <h2>{iconName(gallery.selected, t)}</h2>
+            <span>{t(groupNameKeys[iconGroupOf(gallery.selected)])}</span>
+            <p>{iconAbout(gallery.selected, t)}</p>
+          </div>
+          {colors.length > 0 ? (
+            <div className="icon-gallery-colors" role="group" aria-label={t("icons.colors")}>
+              {colors.map((color) => (
+                <button
+                  key={color.accent}
+                  type="button"
+                  className={`settings-accent is-${color.accent}`}
+                  aria-label={t(accentNameKeys[color.accent])}
+                  aria-pressed={gallery.selected === color.icon}
+                  onClick={() => gallery.select(color.icon)}
+                >
+                  <span className="settings-accent-swatch" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <SettingsError message={gallery.error} />
+          <button
+            type="button"
+            className="icon-gallery-use"
+            disabled={inUse || gallery.busy}
+            onClick={() => void gallery.use()}
+          >
+            {inUse ? t("icons.inUse") : t("icons.use")}
+          </button>
+        </aside>
       </div>
     </main>
   );

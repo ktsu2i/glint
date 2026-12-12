@@ -187,6 +187,74 @@ const nameKeys: Partial<Record<string, TranslationKey>> = {
   "liquid-chrome": "icons.name.liquidChrome",
 };
 
+const aboutKeys: Partial<Record<string, TranslationKey>> = {
+  "silver-foil": "icons.about.silverFoil",
+  "gold-foil": "icons.about.goldFoil",
+  "copper-foil": "icons.about.copperFoil",
+  diamond: "icons.about.diamond",
+  emerald: "icons.about.emerald",
+  ruby: "icons.about.ruby",
+  holo: "icons.about.holo",
+  aurora: "icons.about.aurora",
+  riso: "icons.about.riso",
+  obsidian: "icons.about.obsidian",
+  pixel: "icons.about.pixel",
+  marble: "icons.about.marble",
+  letterpress: "icons.about.letterpress",
+  walnut: "icons.about.walnut",
+  sunset: "icons.about.sunset",
+  jelly: "icons.about.jelly",
+  stitched: "icons.about.stitched",
+  concrete: "icons.about.concrete",
+  terrazzo: "icons.about.terrazzo",
+  porcelain: "icons.about.porcelain",
+  frost: "icons.about.frost",
+  cork: "icons.about.cork",
+  velvet: "icons.about.velvet",
+  outline: "icons.about.outline",
+  halftone: "icons.about.halftone",
+  origami: "icons.about.origami",
+  isometric: "icons.about.isometric",
+  glitch: "icons.about.glitch",
+  pop: "icons.about.pop",
+  candlelight: "icons.about.candlelight",
+  ocean: "icons.about.ocean",
+  forest: "icons.about.forest",
+  sumi: "icons.about.sumi",
+  "stained-glass": "icons.about.stainedGlass",
+  lava: "icons.about.lava",
+  knit: "icons.about.knit",
+  papercut: "icons.about.papercut",
+  mosaic: "icons.about.mosaic",
+  "cross-stitch": "icons.about.crossStitch",
+  linocut: "icons.about.linocut",
+  leather: "icons.about.leather",
+  terminal: "icons.about.terminal",
+  vaporwave: "icons.about.vaporwave",
+  lcd: "icons.about.lcd",
+  wireframe: "icons.about.wireframe",
+  "e-ink": "icons.about.eInk",
+  "liquid-chrome": "icons.about.liquidChrome",
+  sakura: "icons.about.sakura",
+  autumn: "icons.about.autumn",
+  snow: "icons.about.snow",
+  matcha: "icons.about.matcha",
+  honey: "icons.about.honey",
+  "sea-glass": "icons.about.seaGlass",
+  "new-year": "icons.about.newYear",
+  chocolate: "icons.about.chocolate",
+  ume: "icons.about.ume",
+  "new-leaves": "icons.about.newLeaves",
+  koinobori: "icons.about.koinobori",
+  ajisai: "icons.about.ajisai",
+  watermelon: "icons.about.watermelon",
+  hanabi: "icons.about.hanabi",
+  tsukimi: "icons.about.tsukimi",
+  halloween: "icons.about.halloween",
+  ginkgo: "icons.about.ginkgo",
+  gift: "icons.about.gift",
+};
+
 // The basic tiles are PNGs drawn on the macOS icon grid; the gallery icons are their SVG
 // source, which fills the whole image.
 const basicImages = import.meta.glob<string>("./appicons/*.png", {
@@ -201,6 +269,11 @@ const galleryImages = import.meta.glob<string>("./appicons/gallery/*.svg", {
 });
 
 type IconArt = { src: string; padded: boolean };
+
+/** The group an icon belongs to; an unknown name counts as basic. */
+export function iconGroupOf(icon: string): IconGroupId {
+  return iconGroups.find((group) => group.items.some((item) => item === icon))?.id ?? "basic";
+}
 
 /** The artwork of an icon; an unknown name has none. */
 export function iconArt(icon: string): IconArt {
@@ -226,4 +299,49 @@ export function iconName(icon: string, t: TFunction): string {
   }
   const color = t(accentNameKeys[accentOf(first)]);
   return second === "light" ? t("settings.appIconLight", { color }) : color;
+}
+
+const finishes = ["gradient", "neon", "glass", "clay"] as const;
+type Kind = (typeof finishes)[number] | "dark" | "white";
+
+const kindAboutKeys: Record<Kind, TranslationKey> = {
+  dark: "icons.about.dark",
+  white: "icons.about.white",
+  gradient: "icons.about.gradient",
+  neon: "icons.about.neon",
+  glass: "icons.about.glass",
+  clay: "icons.about.clay",
+};
+
+/** The family an icon belongs to: one finish or tile in six colors, or none. */
+function kindOf(icon: string): Kind | null {
+  const dash = icon.indexOf("-");
+  const first = dash < 0 ? icon : icon.slice(0, dash);
+  const finish = finishes.find((name) => name === first);
+  if (finish !== undefined) return finish;
+  if (!accentOptions.some((accent) => accent === first)) return null;
+  return icon.endsWith("-light") ? "white" : "dark";
+}
+
+/** A sentence about an icon in the current language. */
+export function iconAbout(icon: string, t: TFunction): string {
+  const own = aboutKeys[icon];
+  if (own !== undefined) return t(own);
+  const kind = kindOf(icon);
+  return kind === null ? "" : t(kindAboutKeys[kind]);
+}
+
+function colored(kind: Kind, accent: AccentPreference): IconPreference {
+  if (kind === "dark") return accent;
+  if (kind === "white") return `${accent}-light`;
+  return `${kind}-${accent}`;
+}
+
+/** The same icon in each of the six colors, for the icons that come in all of them. */
+export function iconColors(
+  icon: string,
+): Array<{ accent: AccentPreference; icon: IconPreference }> {
+  const kind = kindOf(icon);
+  if (kind === null) return [];
+  return accentOptions.map((accent) => ({ accent, icon: colored(kind, accent) }));
 }

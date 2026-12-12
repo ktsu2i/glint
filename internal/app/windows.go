@@ -43,8 +43,8 @@ func NewIconGalleryWindow(desktop *application.App) *SingleWindow {
 	return &SingleWindow{app: desktop, options: application.WebviewWindowOptions{
 		Name:                "icons",
 		Title:               "App Icons",
-		Width:               1040,
-		Height:              700,
+		Width:               1200,
+		Height:              720,
 		DisableResize:       true,
 		MinimiseButtonState: application.ButtonDisabled,
 		MaximiseButtonState: application.ButtonDisabled,
