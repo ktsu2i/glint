@@ -415,6 +415,21 @@ func (s *BooksService) bookError(err error) error {
 			"Book names must be between 1 and 200 characters.",
 			"本の名前は1〜200文字で入力してください。",
 		)
+	case errors.Is(err, library.ErrInvalidCollectionName):
+		return s.text.error(ctx,
+			"Collection names must be between 1 and 100 characters.",
+			"コレクション名は1〜100文字で入力してください。",
+		)
+	case errors.Is(err, library.ErrCollectionNameTaken):
+		return s.text.error(ctx,
+			"A collection with this name already exists.",
+			"同じ名前のコレクションがすでにあります。",
+		)
+	case errors.Is(err, library.ErrCollectionNotFound):
+		return s.text.error(ctx,
+			"The collection no longer exists.",
+			"このコレクションは見つかりません。",
+		)
 	case errors.Is(err, library.ErrInvalidBookmark):
 		return s.text.error(ctx, "The bookmark is invalid.", "ブックマークの内容が不正です。")
 	case errors.Is(err, library.ErrInvalidHighlight):

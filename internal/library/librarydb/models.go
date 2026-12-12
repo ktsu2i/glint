@@ -71,3 +71,16 @@ type BookSegment struct {
 type BookSegmentsFt struct {
 	Text string
 }
+
+type Collection struct {
+	ID        int64
+	Name      string
+	CreatedAt string
+	UpdatedAt string
+}
+
+type CollectionBook struct {
+	CollectionID int64
+	BookID       string
+	AddedAt      string
+}

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../../shared/api/books";
@@ -32,6 +32,8 @@ type LibrarySidebarProps = {
   books: BookSummary[];
   filter: LibraryFilter;
   search: ReactElement | null;
+  /** The reader's own collections, shown after the built-in filters. */
+  collections?: ReactNode;
   busyBookId: string;
   onFilterChange: (filter: LibraryFilter) => void;
   onSearch: () => void;
@@ -42,6 +44,7 @@ export function LibrarySidebar({
   books,
   filter,
   search,
+  collections,
   busyBookId,
   onFilterChange,
   onSearch,
@@ -106,6 +109,8 @@ export function LibrarySidebar({
           })}
         </div>
       ))}
+
+      {collections}
 
       {recent && (
         <section className="library-recent" aria-label={t("library.recentlyOpened")}>

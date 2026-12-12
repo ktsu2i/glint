@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BookSummary } from "../../shared/api/books";
-import { countBooks, filterBooks, matchesFilter } from "./libraryFilter";
+import {
+  collectionFilter,
+  countBooks,
+  filterBooks,
+  filteredCollection,
+  isCollectionFilter,
+  matchesFilter,
+} from "./libraryFilter";
 
 const base: BookSummary = {
   id: "book",
@@ -43,5 +50,18 @@ describe("libraryFilter", () => {
     expect(filterBooks(books, "all")).toEqual(books);
     expect(countBooks(books, "reading")).toBe(2);
     expect(countBooks(books, "unread")).toBe(1);
+  });
+
+  it("filters by a collection, and matches nothing for a collection that is gone", () => {
+    const work = { id: 3, name: "Work", bookIds: ["epub", "unread"] };
+    const books = [reading, unread, epub];
+    const filter = collectionFilter(3);
+    expect(isCollectionFilter(filter)).toBe(true);
+    expect(isCollectionFilter("all")).toBe(false);
+    expect(filteredCollection(filter, [work])).toBe(work);
+    expect(filteredCollection("all", [work])).toBeNull();
+    expect(filterBooks(books, filter, [work]).map((book) => book.id)).toEqual(["unread", "epub"]);
+    expect(countBooks(books, collectionFilter(4), [work])).toBe(0);
+    expect(matchesFilter(reading, filter)).toBe(false);
   });
 });

@@ -213,6 +213,8 @@ func TestDialogMethodsRequireStartup(t *testing.T) {
 	assert.ErrorIs(t, err, app.ErrNotReady)
 	_, err = service.RemoveBook("id")
 	assert.ErrorIs(t, err, app.ErrNotReady)
+	_, err = service.RemoveCollection(1)
+	assert.ErrorIs(t, err, app.ErrNotReady)
 }
 
 func TestListBooksServesCoverAndKeepsReadingPosition(t *testing.T) {

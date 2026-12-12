@@ -243,3 +243,15 @@ func toBookSearchResults(results []library.SegmentSearchResult) []BookSearchResu
 	}
 	return output
 }
+
+type Collection struct {
+	ID      int64    `json:"id"`
+	Name    string   `json:"name"`
+	BookIDs []string `json:"bookIds"`
+}
+
+// toCollection keeps BookIDs as the store gives them, which is never nil for
+// a listed or created collection.
+func toCollection(collection library.Collection) Collection {
+	return Collection{ID: collection.ID, Name: collection.Name, BookIDs: collection.BookIDs}
+}
