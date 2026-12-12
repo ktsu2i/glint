@@ -211,7 +211,7 @@ export function LibraryScreen({
             books={shownBooks}
             filtered={library.books.length > 0}
             loading={library.loading}
-            error={library.error}
+            error={library.error || collections.error}
             busyBookId={actions.busyBookId}
             opening={actions.opening}
             onImport={actions.importBook}

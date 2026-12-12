@@ -1,20 +1,22 @@
 import { useSyncExternalStore } from "react";
 
-export type SettingSnapshot<T> = {
+export type LoadedSnapshot<T> = {
   value: T;
   loading: boolean;
   /** Why the last load failed; undefined once a load or a new value succeeds. */
   loadFailure: unknown;
 };
 
-export type SettingStore<T> = {
+export type LoadedStore<T> = {
   subscribe: (listener: () => void) => () => void;
-  getSnapshot: () => SettingSnapshot<T>;
+  getSnapshot: () => LoadedSnapshot<T>;
   /** Shows a new value at once, and drops any load still on its way. */
   set: (value: T) => void;
+  /** Loads the value again while anything reads it; settles once the load has. */
+  reload: () => Promise<void>;
 };
 
-type SettingStoreOptions<T> = {
+type LoadedStoreOptions<T> = {
   initial: T;
   load: () => Promise<T>;
   /** Follows changes saved in other windows: `set` takes a new value, `reload` loads again. */
@@ -23,24 +25,25 @@ type SettingStoreOptions<T> = {
 };
 
 /**
- * One saved setting shared by everything on screen that reads it. The first reader loads it
+ * One loaded value, such as a saved setting or the books in the library, shared by everything
+ * on screen that reads it. The first reader loads it
  * and starts following changes; when the last one goes, the store forgets the value, so the
  * next reader loads it again.
  */
-export function createSettingStore<T>({
+export function createLoadedStore<T>({
   initial,
   load,
   follow,
   onLoadError,
-}: SettingStoreOptions<T>): SettingStore<T> {
-  const unloaded: SettingSnapshot<T> = { value: initial, loading: true, loadFailure: undefined };
+}: LoadedStoreOptions<T>): LoadedStore<T> {
+  const unloaded: LoadedSnapshot<T> = { value: initial, loading: true, loadFailure: undefined };
   const listeners = new Set<() => void>();
   let snapshot = unloaded;
   // Bumped by every new value, so a load that started before it does not overwrite it.
   let generation = 0;
   let stopFollowing: (() => void) | undefined;
 
-  function publish(next: SettingSnapshot<T>) {
+  function publish(next: LoadedSnapshot<T>) {
     snapshot = next;
     listeners.forEach((listener) => listener());
   }
@@ -51,6 +54,9 @@ export function createSettingStore<T>({
   }
 
   async function reload() {
+    if (listeners.size === 0) {
+      return;
+    }
     generation += 1;
     const started = generation;
     try {
@@ -86,9 +92,10 @@ export function createSettingStore<T>({
     },
     getSnapshot: () => snapshot,
     set,
+    reload,
   };
 }
 
-export function useSettingStore<T>(store: SettingStore<T>): SettingSnapshot<T> {
+export function useLoadedStore<T>(store: LoadedStore<T>): LoadedSnapshot<T> {
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }

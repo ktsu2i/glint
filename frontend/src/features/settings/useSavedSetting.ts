@@ -2,10 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import { errorMessage } from "../../shared/i18n/error";
-import { useSettingStore, type SettingStore } from "../../shared/lib/settingStore";
+import { useLoadedStore, type LoadedStore } from "../../shared/lib/loadedStore";
 
 type SavedSettingOptions<T> = {
-  store: SettingStore<T>;
+  store: LoadedStore<T>;
   /** Saves a value and returns what was saved. */
   save: (value: T) => Promise<T>;
   loadError: TranslationKey;
@@ -18,7 +18,7 @@ type SavedSettingOptions<T> = {
  */
 export function useSavedSetting<T>({ store, save, loadError, saveError }: SavedSettingOptions<T>) {
   const { t } = useTranslation();
-  const { value, loading, loadFailure } = useSettingStore(store);
+  const { value, loading, loadFailure } = useLoadedStore(store);
   const [saving, setSaving] = useState(false);
   const [saveFailure, setSaveFailure] = useState("");
 

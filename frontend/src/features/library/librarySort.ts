@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { getLibrarySettings, saveLibrarySettings } from "./api";
 import { onLibrarySettingsChanged } from "../../shared/api/events";
 import type { BookSummary } from "../../shared/api/books";
-import { createSettingStore, useSettingStore } from "../../shared/lib/settingStore";
+import { createLoadedStore, useLoadedStore } from "../../shared/lib/loadedStore";
 
 export const librarySortOrders = ["recent", "added", "title", "progress"] as const;
 
@@ -72,7 +72,7 @@ async function loadSortOrder(): Promise<LibrarySortOrder> {
   return isSortOrder(saved.sortOrder) ? saved.sortOrder : "recent";
 }
 
-const sortOrderStore = createSettingStore<LibrarySortOrder>({
+const sortOrderStore = createLoadedStore<LibrarySortOrder>({
   initial: "recent",
   load: loadSortOrder,
   // The settings window can change the order too.
@@ -81,7 +81,7 @@ const sortOrderStore = createSettingStore<LibrarySortOrder>({
 });
 
 export function useLibrarySortOrder(): [LibrarySortOrder, (order: LibrarySortOrder) => void] {
-  const order = useSettingStore(sortOrderStore).value;
+  const order = useLoadedStore(sortOrderStore).value;
 
   const changeOrder = useCallback((next: LibrarySortOrder) => {
     if (!isSortOrder(next)) {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isSpeechSupported, useSpeechVoices } from "../../../shared/lib/speech";
 import type { ReadAloudSettings } from "../../../shared/api/settings";
 import { readAloudStore } from "../../../shared/api/settingStores";
-import { useSettingStore } from "../../../shared/lib/settingStore";
+import { useLoadedStore } from "../../../shared/lib/loadedStore";
 
 const defaultPreferences: ReadAloudSettings = { voice: "", rate: 1 };
 
@@ -62,7 +62,7 @@ export function createUtterance(
 
 /** The saved voice and speed, kept current when the settings change them. */
 export function useReadAloudPreferences(): ReadAloudSettings {
-  return useSettingStore(readAloudStore).value;
+  return useLoadedStore(readAloudStore).value;
 }
 
 export function useReadAloud() {

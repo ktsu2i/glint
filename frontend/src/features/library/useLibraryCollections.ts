@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "../../shared/i18n/error";
+import { createLoadedStore, useLoadedStore } from "../../shared/lib/loadedStore";
 import {
   addBookToCollection,
   createCollection,
@@ -11,22 +11,12 @@ import {
   type Collection,
 } from "./api";
 
+const collectionsStore = createLoadedStore<Collection[]>({ initial: [], load: listCollections });
+
 export function useLibraryCollections(setError: (message: string) => void) {
   const { t } = useTranslation();
-  const [collections, setCollections] = useState<Collection[]>([]);
-
-  const refresh = useCallback(async () => {
-    try {
-      setCollections(await listCollections());
-    } catch (reason) {
-      setError(errorMessage(reason, t("error.loadCollections")));
-    }
-  }, [setError, t]);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- initial load; setState runs after await.
-    void refresh();
-  }, [refresh]);
+  const { value: collections, loadFailure } = useLoadedStore(collectionsStore);
+  const refresh = collectionsStore.reload;
 
   // Runs a change and reloads the collections, and reports whether it worked.
   async function change(action: () => Promise<unknown>): Promise<boolean> {
@@ -53,6 +43,8 @@ export function useLibraryCollections(setError: (message: string) => void) {
 
   return {
     collections,
+    /** Why the collections could not be loaded, for the library to show with its own errors. */
+    error: loadFailure === undefined ? "" : errorMessage(loadFailure, t("error.loadCollections")),
     refresh,
     create: (name: string) => change(() => createCollection(name)),
     rename: (id: number, name: string) => change(() => renameCollection(id, name)),

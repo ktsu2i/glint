@@ -1,42 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../../shared/api/books";
+import { createLoadedStore, useLoadedStore } from "../../shared/lib/loadedStore";
 import { listBooks } from "./api";
 import { errorMessage } from "../../shared/i18n/error";
 
+const booksStore = createLoadedStore<BookSummary[]>({ initial: [], load: listBooks });
+
 export function useLibraryBooks() {
   const { t } = useTranslation();
-  const [books, setBooks] = useState<BookSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  // A refresh clears only the error of a failed load, so an action's error
-  // stays visible while the library refreshes after it.
-  const loadError = useRef("");
-
-  const refresh = useCallback(async () => {
-    try {
-      setBooks(await listBooks());
-      const cleared = loadError.current;
-      loadError.current = "";
-      setError((current) => (current === cleared ? "" : current));
-    } catch (reason) {
-      loadError.current = errorMessage(reason, t("error.loadLibrary"));
-      setError(loadError.current);
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- initial load; setState runs after await.
-    void refresh();
-  }, [refresh]);
+  const { value: books, loading, loadFailure } = useLoadedStore(booksStore);
+  // An action's error stays visible while the library refreshes after it; a refresh clears
+  // only the error of a failed load.
+  const [actionError, setError] = useState("");
+  const error =
+    actionError ||
+    (loadFailure === undefined ? "" : errorMessage(loadFailure, t("error.loadLibrary")));
 
   const replaceBook = useCallback((updated: BookSummary) => {
-    setBooks((current) => current.map((entry) => (entry.id === updated.id ? updated : entry)));
+    booksStore.set(
+      booksStore.getSnapshot().value.map((entry) => (entry.id === updated.id ? updated : entry)),
+    );
   }, []);
 
-  return { books, loading, error, setError, refresh, replaceBook };
+  return { books, loading, error, setError, refresh: booksStore.reload, replaceBook };
 }
 
 export type LibraryBooks = ReturnType<typeof useLibraryBooks>;

@@ -228,7 +228,7 @@ const effectHooks = {
   importNames: ["useEffect", "useLayoutEffect", "useInsertionEffect"],
   message:
     "Effects are only for syncing with something outside React. Compute values while rendering, " +
-    "act in event handlers, or use useEventListener / useTimeout (src/shared/lib), useSettingStore " +
+    "act in event handlers, or use useEventListener / useTimeout (src/shared/lib), useLoadedStore " +
     "or useSyncExternalStore, use() with a promise started by an event, useEffectEvent, or a " +
     "callback ref. A real sync with an outside system goes in a file listed in effectFiles in " +
     "vite.config.ts.",
@@ -264,12 +264,9 @@ const effectFiles = [
   "src/features/reader/common/speech.ts",
   "src/features/reader/pdf/usePdfReadAloud.ts",
   "src/features/reader/epub/useEpubReadAloud.ts",
-  // Loads and focus not yet moved off effects.
-  "src/features/library/Library.tsx",
+  // Background indexing, started with the library and cancelled when it goes.
   "src/features/library/useBookPreparation.ts",
-  "src/features/library/useLibraryBooks.ts",
-  "src/features/library/useLibraryCollections.ts",
-  "src/features/library/useLibrarySearch.ts",
+  // Highlights and bookmarks: loaded per book, then changed in place while the book is open.
   "src/features/reader/common/useSavedList.ts",
 ];
 

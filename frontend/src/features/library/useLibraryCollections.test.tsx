@@ -55,7 +55,7 @@ describe("useLibraryCollections", () => {
     const setError = vi.fn();
     api.listCollections.mockRejectedValueOnce("offline");
     const { result } = renderHook(() => useLibraryCollections(setError), { wrapper });
-    await waitFor(() => expect(setError).toHaveBeenCalledWith("Could not load collections."));
+    await waitFor(() => expect(result.current.error).toBe("Could not load collections."));
 
     api.createCollection.mockRejectedValueOnce(
       new Error("A collection with this name already exists."),
@@ -70,5 +70,7 @@ describe("useLibraryCollections", () => {
     });
     expect(setError).toHaveBeenLastCalledWith("Could not update the collection.");
     expect(result.current.collections).toEqual([work]);
+    // Reloading after the change succeeded, so the load error is gone.
+    expect(result.current.error).toBe("");
   });
 });

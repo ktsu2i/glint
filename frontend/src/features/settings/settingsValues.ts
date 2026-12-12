@@ -11,7 +11,7 @@ import {
   type ThemePreference,
 } from "../../shared/api/settings";
 import type { PageLayout } from "../../shared/api/books";
-import { createSettingStore } from "../../shared/lib/settingStore";
+import { createLoadedStore } from "../../shared/lib/loadedStore";
 import {
   getEpubTextSettings,
   getLibrarySortOrder,
@@ -34,7 +34,7 @@ export async function saveIcon(icon: IconPreference): Promise<IconPreference> {
   return (await saveIconSettings(icon)).icon;
 }
 
-export const pageLayoutStore = createSettingStore<PageLayout>({
+export const pageLayoutStore = createLoadedStore<PageLayout>({
   initial: "single",
   load: async () => (await getPageLayoutSettings()).defaultLayout,
 });
@@ -43,7 +43,7 @@ export async function savePageLayout(layout: PageLayout): Promise<PageLayout> {
   return (await savePageLayoutSettings(layout)).defaultLayout;
 }
 
-export const showBarsStore = createSettingStore({
+export const showBarsStore = createLoadedStore({
   initial: true,
   load: async () => (await getReaderBarsSettings()).showOnOpen,
 });
@@ -52,7 +52,7 @@ export async function saveShowBars(show: boolean): Promise<boolean> {
   return (await saveReaderBarsSettings(show)).showOnOpen;
 }
 
-export const epubTextStore = createSettingStore<EpubTextSettings>({
+export const epubTextStore = createLoadedStore<EpubTextSettings>({
   initial: {
     epubFontScale: 100,
     epubFont: "original",
@@ -62,7 +62,7 @@ export const epubTextStore = createSettingStore<EpubTextSettings>({
   load: getEpubTextSettings,
 });
 
-export const librarySortStore = createSettingStore<LibrarySortOrder>({
+export const librarySortStore = createLoadedStore<LibrarySortOrder>({
   initial: "recent",
   load: getLibrarySortOrder,
 });

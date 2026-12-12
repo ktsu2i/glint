@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import {
   ArrowCounterClockwiseIcon,
@@ -59,14 +59,8 @@ export function Library({
   const { t } = useTranslation();
   const [editingId, setEditingId] = useState("");
   const [draftName, setDraftName] = useState("");
+  // The menu moves focus to the rename field as it closes, and the field selects the old name.
   const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (editingId && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
-    }
-  }, [editingId]);
 
   function startEdit(book: BookSummary) {
     setEditingId(book.id);
@@ -189,6 +183,7 @@ export function Library({
                             value={draftName}
                             maxLength={MAX_DISPLAY_NAME_LENGTH}
                             onChange={(event) => setDraftName(event.target.value)}
+                            onFocus={(event) => event.currentTarget.select()}
                             onBlur={() => commitEdit(book)}
                             onKeyDown={(event) => {
                               if (event.key === "Escape") {
