@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createSettingStore, useSettingStore } from "./settingStore";
+import { createLoadedStore, useLoadedStore } from "./loadedStore";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -12,13 +12,13 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-describe("createSettingStore", () => {
+describe("createLoadedStore", () => {
   it("loads once for every reader on screen and shares the value", async () => {
     const load = vi.fn(async () => "dark");
-    const store = createSettingStore({ initial: "system", load });
+    const store = createLoadedStore({ initial: "system", load });
 
-    const first = renderHook(() => useSettingStore(store));
-    const second = renderHook(() => useSettingStore(store));
+    const first = renderHook(() => useLoadedStore(store));
+    const second = renderHook(() => useLoadedStore(store));
     expect(first.result.current).toEqual({
       value: "system",
       loading: true,
@@ -37,8 +37,8 @@ describe("createSettingStore", () => {
 
   it("keeps a value set while the load was on its way", async () => {
     const loaded = deferred<string>();
-    const store = createSettingStore({ initial: "recent", load: () => loaded.promise });
-    const { result } = renderHook(() => useSettingStore(store));
+    const store = createLoadedStore({ initial: "recent", load: () => loaded.promise });
+    const { result } = renderHook(() => useLoadedStore(store));
 
     act(() => store.set("title"));
     await act(async () => loaded.resolve("added"));
@@ -49,12 +49,12 @@ describe("createSettingStore", () => {
   it("ignores a load that fails after a value was set", async () => {
     const loaded = deferred<string>();
     const onLoadError = vi.fn();
-    const store = createSettingStore({
+    const store = createLoadedStore({
       initial: "recent",
       load: () => loaded.promise,
       onLoadError,
     });
-    const { result } = renderHook(() => useSettingStore(store));
+    const { result } = renderHook(() => useLoadedStore(store));
 
     act(() => store.set("title"));
     await act(async () => loaded.reject(new Error("offline")));
@@ -67,7 +67,7 @@ describe("createSettingStore", () => {
     let changes!: { set: (value: string) => void; reload: () => void };
     const stop = vi.fn();
     const load = vi.fn().mockResolvedValueOnce("a").mockResolvedValueOnce("c");
-    const store = createSettingStore<string>({
+    const store = createLoadedStore<string>({
       initial: "",
       load,
       follow: (given) => {
@@ -75,7 +75,7 @@ describe("createSettingStore", () => {
         return stop;
       },
     });
-    const { result, unmount } = renderHook(() => useSettingStore(store));
+    const { result, unmount } = renderHook(() => useLoadedStore(store));
     await waitFor(() => expect(result.current.value).toBe("a"));
 
     act(() => changes.set("b"));
@@ -91,12 +91,12 @@ describe("createSettingStore", () => {
   it("keeps the value and reports why a load failed", async () => {
     const onLoadError = vi.fn();
     const failure = new Error("offline");
-    const store = createSettingStore({
+    const store = createLoadedStore({
       initial: "system",
       load: () => Promise.reject(failure),
       onLoadError,
     });
-    const { result } = renderHook(() => useSettingStore(store));
+    const { result } = renderHook(() => useLoadedStore(store));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current).toEqual({ value: "system", loading: false, loadFailure: failure });
@@ -107,11 +107,11 @@ describe("createSettingStore", () => {
   });
 
   it("reports a failed load without a handler too", async () => {
-    const store = createSettingStore({
+    const store = createLoadedStore({
       initial: 1,
       load: () => Promise.reject(new Error("offline")),
     });
-    const { result } = renderHook(() => useSettingStore(store));
+    const { result } = renderHook(() => useLoadedStore(store));
 
     await waitFor(() => expect(result.current.loadFailure).toBeInstanceOf(Error));
   });
@@ -122,9 +122,9 @@ describe("createSettingStore", () => {
       .fn<() => Promise<string>>()
       .mockReturnValueOnce(first.promise)
       .mockResolvedValueOnce("again");
-    const store = createSettingStore({ initial: "initial", load });
+    const store = createLoadedStore({ initial: "initial", load });
 
-    const before = renderHook(() => useSettingStore(store));
+    const before = renderHook(() => useLoadedStore(store));
     before.unmount();
     await act(async () => first.resolve("late"));
     expect(store.getSnapshot()).toEqual({
@@ -133,8 +133,24 @@ describe("createSettingStore", () => {
       loadFailure: undefined,
     });
 
-    const after = renderHook(() => useSettingStore(store));
+    const after = renderHook(() => useLoadedStore(store));
     await waitFor(() => expect(after.result.current.value).toBe("again"));
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads again only while something reads it", async () => {
+    const load = vi.fn<() => Promise<string>>().mockResolvedValue("loaded");
+    const store = createLoadedStore({ initial: "initial", load });
+
+    await store.reload();
+    expect(load).not.toHaveBeenCalled();
+
+    const { result } = renderHook(() => useLoadedStore(store));
+    await waitFor(() => expect(result.current.value).toBe("loaded"));
+    load.mockResolvedValue("again");
+    await act(() => store.reload());
+
+    expect(result.current.value).toBe("again");
     expect(load).toHaveBeenCalledTimes(2);
   });
 });

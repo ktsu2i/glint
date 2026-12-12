@@ -1,4 +1,4 @@
-import { createSettingStore } from "../lib/settingStore";
+import { createLoadedStore } from "../lib/loadedStore";
 import { onAccentChanged, onAppearanceChanged, onIconChanged, onReadAloudChanged } from "./events";
 import {
   getAccentSettings,
@@ -13,27 +13,27 @@ import {
 
 // Settings that several windows show and change. Each follows the changes saved in the others.
 
-export const themeStore = createSettingStore<ThemePreference>({
+export const themeStore = createLoadedStore<ThemePreference>({
   initial: "system",
   load: async () => (await getAppearanceSettings()).theme,
   follow: ({ set }) => onAppearanceChanged(set),
   onLoadError: (reason) => console.warn("Loading the appearance settings failed", reason),
 });
 
-export const accentStore = createSettingStore<AccentPreference>({
+export const accentStore = createLoadedStore<AccentPreference>({
   initial: "evergreen",
   load: async () => (await getAccentSettings()).accent,
   follow: ({ set }) => onAccentChanged(set),
   onLoadError: (reason) => console.warn("Loading the accent settings failed", reason),
 });
 
-export const iconStore = createSettingStore<IconPreference>({
+export const iconStore = createLoadedStore<IconPreference>({
   initial: "evergreen",
   load: async () => (await getIconSettings()).icon,
   follow: ({ set }) => onIconChanged(set),
 });
 
-export const readAloudStore = createSettingStore<ReadAloudSettings>({
+export const readAloudStore = createLoadedStore<ReadAloudSettings>({
   initial: { voice: "", rate: 1 },
   load: () => getReadAloudSettings(),
   follow: ({ set }) => onReadAloudChanged(set),

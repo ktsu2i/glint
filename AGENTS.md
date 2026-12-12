@@ -166,7 +166,7 @@ Every exported method of a bound struct is exposed to the frontend as a TypeScri
 ### Interfaces
 
 - Define interfaces in the consuming package, and only when needed. Do not create an interface per repository.
-- Limit them to things you want to fake in tests (native dialogs, external processes, clocks, etc.) or implementations that need to be swappable. Examples: `dialogs` in `internal/app`, `SettingStore` in `internal/settings`.
+- Limit them to things you want to fake in tests (native dialogs, external processes, clocks, etc.) or implementations that need to be swappable. Examples: `dialogs` in `internal/app`, `LoadedStore` in `internal/settings`.
 - If LLM providers, embedding providers, or vector stores are introduced, use them through interfaces, never coupled to a concrete implementation or to the UI.
 
 ### Long-running work
@@ -192,7 +192,7 @@ src/main.tsx ─→ src/app ─→ src/features/* (library, reader, settings) �
 - Import modules directly; do not add barrel `index.ts` files.
 - The reader is split into `features/reader/pdf`, `features/reader/epub`, and `features/reader/common`. UI and hooks both readers share (bars, side sheet, lists, highlight toolbars, view menu, search, saved bookmarks and highlights, read aloud) live in `common`; change them there rather than in one reader. `pdf` and `epub` must not import each other, and `common` imports neither.
 - Keep components focused on wiring and markup. Put stateful logic (loading, saving, timers, DOM listeners) in `use*` hooks next to the component, and test hooks with generic logic directly.
-- Effects (`useEffect`, `useLayoutEffect`, `useInsertionEffect`) are only for syncing with something outside React, and lint allows them only in the files listed in `effectFiles` in `frontend/vite.config.ts`. Reach first for computing during render, event handlers, `useEventListener` / `useTimeout` (`src/shared/lib`), `useSettingStore` or `useSyncExternalStore`, `use()` with a promise started by an event, `useEffectEvent`, or a callback ref. Add a file to `effectFiles` only for a real outside sync, under the comment that fits it.
+- Effects (`useEffect`, `useLayoutEffect`, `useInsertionEffect`) are only for syncing with something outside React, and lint allows them only in the files listed in `effectFiles` in `frontend/vite.config.ts`. Reach first for computing during render, event handlers, `useEventListener` / `useTimeout` (`src/shared/lib`), `useLoadedStore` or `useSyncExternalStore`, `use()` with a promise started by an event, `useEffectEvent`, or a callback ref. Add a file to `effectFiles` only for a real outside sync, under the comment that fits it.
 - Translations live in `src/shared/i18n/locales` (`en.ts` defines the keys, `ja.ts` must cover all of them).
 - Styles are plain CSS next to what they style: tokens, base elements, and glass surfaces in `src/app/global.css` (imported first in `main.tsx`), and one stylesheet per feature (`library.css`, `reader.css`, `settings.css`) imported by its screen. Later stylesheets build on earlier ones, so keep `global.css` first.
 

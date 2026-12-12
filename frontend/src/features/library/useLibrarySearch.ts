@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { searchLibrary, type LibrarySearchHit } from "./api";
 import type { LibrarySearchStatus } from "./LibrarySearch";
 import { errorMessage } from "../../shared/i18n/error";
+import { useTimeout } from "../../shared/lib/useTimeout";
 
 const LIBRARY_SEARCH_DEBOUNCE_MS = 250;
 
@@ -14,6 +15,7 @@ export function useLibrarySearch(active: boolean) {
   const [status, setStatus] = useState<LibrarySearchStatus>("idle");
   const [error, setError] = useState("");
   const requestRef = useRef(0);
+  const { start: debounce, clear: cancelPending } = useTimeout();
 
   const run = useCallback(
     async (value: string) => {
@@ -45,39 +47,36 @@ export function useLibrarySearch(active: boolean) {
     [t],
   );
 
-  const submit = useCallback(() => run(input), [run, input]);
+  const submit = useCallback(() => {
+    cancelPending();
+    return run(input);
+  }, [cancelPending, run, input]);
 
   const clear = useCallback(() => {
+    cancelPending();
     requestRef.current += 1;
     setInput("");
     setQuery("");
     setResults([]);
     setStatus("idle");
     setError("");
-  }, []);
+  }, [cancelPending]);
 
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    const trimmed = input.trim();
-    if (!trimmed || trimmed === query) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void run(trimmed);
-    }, LIBRARY_SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [active, input, query, run]);
-
+  // Searches once typing pauses, while the search is open.
   const changeInput = useCallback(
     (value: string) => {
-      if (!value.trim()) {
+      const trimmed = value.trim();
+      if (!trimmed) {
         clear();
       }
       setInput(value);
+      if (active && trimmed && trimmed !== query) {
+        debounce(() => void run(trimmed), LIBRARY_SEARCH_DEBOUNCE_MS);
+      } else {
+        cancelPending();
+      }
     },
-    [clear],
+    [active, cancelPending, clear, debounce, query, run],
   );
 
   return { input, query, results, status, error, changeInput, submit, clear };
