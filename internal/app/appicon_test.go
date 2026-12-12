@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -195,7 +196,7 @@ func (f *fakeIconApplier) Apply(accent string) {
 func TestSettingsServiceRepaintsTheAppIconOnlyWhenTheIconIsSaved(t *testing.T) {
 	h := newHarness(t)
 	icon := &fakeIconApplier{}
-	service := app.NewSettingsService(h.settings, nil, icon)
+	service := app.NewSettingsService(h.settings, nil, icon, nil)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
 	saved, err := service.GetIconSettings()
@@ -212,8 +213,60 @@ func TestSettingsServiceRepaintsTheAppIconOnlyWhenTheIconIsSaved(t *testing.T) {
 	saved, err = service.SaveIconSettings(app.SaveIconSettingsRequest{Icon: "violet-light"})
 	require.NoError(t, err)
 	assert.Equal(t, "violet-light", saved.Icon)
+	saved, err = service.SaveIconSettings(app.SaveIconSettingsRequest{Icon: "gold-foil"})
+	require.NoError(t, err)
+	assert.Equal(t, "gold-foil", saved.Icon)
 	_, err = service.SaveIconSettings(app.SaveIconSettingsRequest{Icon: "teal"})
-	assert.EqualError(t, err, "Icon must be evergreen, violet, ember, cobalt, coral, or graphite, optionally followed by -light.")
+	assert.EqualError(t, err, "Choose an icon from the gallery.")
 
-	assert.Equal(t, []string{"coral", "violet-light"}, icon.accents)
+	assert.Equal(t, []string{"coral", "violet-light", "gold-foil"}, icon.accents)
+}
+
+func TestSettingsServiceAnnouncesASavedIcon(t *testing.T) {
+	h := newHarness(t)
+	emitter := &fakeEmitter{}
+	service := app.NewSettingsService(h.settings, emitter, nil, nil)
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+
+	_, err := service.SaveIconSettings(app.SaveIconSettingsRequest{Icon: "neon-ember"})
+	require.NoError(t, err)
+	_, err = service.SaveIconSettings(app.SaveIconSettingsRequest{Icon: "../neon-ember"})
+	require.Error(t, err)
+
+	assert.Equal(t, []emittedEvent{
+		{name: "settings:icon-changed", data: app.IconSettings{Icon: "neon-ember"}},
+	}, emitter.events)
+}
+
+func TestSettingsServiceOpensTheIconGallery(t *testing.T) {
+	opened := 0
+	service := app.NewSettingsService(newHarness(t).settings, nil, nil, func() { opened++ })
+
+	service.OpenIconGallery()
+	service.OpenIconGallery()
+	app.NewSettingsService(newHarness(t).settings, nil, nil, nil).OpenIconGallery()
+
+	assert.Equal(t, 2, opened)
+}
+
+// heicBrand is where an HEIC file names its brand, after the size of its
+// first box.
+var heicBrand = []byte("ftypheic")
+
+func TestAccentAppIconHasAnImageForEveryEmbeddedIcon(t *testing.T) {
+	files, err := os.ReadDir("appicons")
+	require.NoError(t, err)
+	gallery := 0
+	for _, file := range files {
+		name := strings.TrimSuffix(strings.TrimSuffix(file.Name(), ".png"), ".heic")
+		surface := &fakeIconSurface{}
+		app.NewAccentAppIconOn(surface, "").Apply(name)
+		require.Len(t, surface.calls, 1, name)
+		require.NotEmpty(t, surface.calls[0].png, name)
+		if strings.HasSuffix(file.Name(), ".heic") {
+			gallery++
+			assert.Equal(t, heicBrand, surface.calls[0].png[4:12], name)
+		}
+	}
+	assert.Equal(t, 39, gallery)
 }

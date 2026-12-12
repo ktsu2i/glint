@@ -67,6 +67,7 @@ type ReadAloudSettings struct {
 const (
 	appearanceChangedEvent = "settings:appearance-changed"
 	accentChangedEvent     = "settings:accent-changed"
+	iconChangedEvent       = "settings:icon-changed"
 	languageChangedEvent   = "settings:language-changed"
 	readerChangedEvent     = "settings:reader-changed"
 	readAloudChangedEvent  = "settings:read-aloud-changed"
@@ -87,20 +88,24 @@ var _ accentIconApplier = (*AccentAppIcon)(nil)
 
 type SettingsService struct {
 	base
-	settings   *settings.Manager
-	icon       accentIconApplier
-	text       localizer
-	events     eventEmitter
-	executable func() (string, error)
+	settings        *settings.Manager
+	icon            accentIconApplier
+	openIconGallery func()
+	text            localizer
+	events          eventEmitter
+	executable      func() (string, error)
 }
 
-func NewSettingsService(manager *settings.Manager, events eventEmitter, icon accentIconApplier) *SettingsService {
+// NewSettingsService serves the settings. openIconGallery shows the window of
+// app icons; nil leaves OpenIconGallery doing nothing.
+func NewSettingsService(manager *settings.Manager, events eventEmitter, icon accentIconApplier, openIconGallery func()) *SettingsService {
 	return &SettingsService{
-		settings:   manager,
-		icon:       icon,
-		text:       localizer{settings: manager},
-		events:     events,
-		executable: defaultExecutable,
+		settings:        manager,
+		icon:            icon,
+		openIconGallery: openIconGallery,
+		text:            localizer{settings: manager},
+		events:          events,
+		executable:      defaultExecutable,
 	}
 }
 
@@ -194,8 +199,8 @@ func (s *SettingsService) SaveIconSettings(request SaveIconSettingsRequest) (Ico
 	})
 	if errors.Is(err, settings.ErrInvalidIcon) {
 		return IconSettings{}, s.text.error(s.ctx,
-			"Icon must be evergreen, violet, ember, cobalt, coral, or graphite, optionally followed by -light.",
-			"アイコンは evergreen、violet、ember、cobalt、coral、graphite のいずれか（末尾に -light を付けても可）を指定してください。",
+			"Choose an icon from the gallery.",
+			"ギャラリーにあるアイコンを選んでください。",
 		)
 	}
 	if err != nil {
@@ -205,7 +210,15 @@ func (s *SettingsService) SaveIconSettings(request SaveIconSettingsRequest) (Ico
 	if s.icon != nil {
 		s.icon.Apply(result.Icon)
 	}
+	s.emit(iconChangedEvent, result)
 	return result, nil
+}
+
+// OpenIconGallery shows the gallery of app icons, or brings it to the front.
+func (s *SettingsService) OpenIconGallery() {
+	if s.openIconGallery != nil {
+		s.openIconGallery()
+	}
 }
 
 func (s *SettingsService) GetLanguageSettings() (LanguageSettings, error) {

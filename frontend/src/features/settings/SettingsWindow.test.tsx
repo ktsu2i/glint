@@ -33,9 +33,11 @@ const feature = vi.hoisted(() => ({
     args: ["mcp"],
   }),
   copyText: async () => {},
+  openIconGallery: vi.fn(),
 }));
 const settingsEvents = vi.hoisted(() => ({
   appearance: [] as Array<(theme: string) => void>,
+  icon: [] as Array<(icon: string) => void>,
 }));
 
 vi.mock("../../shared/api/settings", () => backend);
@@ -43,6 +45,10 @@ vi.mock("./api", () => feature);
 vi.mock("../../shared/api/events", () => ({
   onAppearanceChanged: (callback: (theme: string) => void) => {
     settingsEvents.appearance.push(callback);
+    return () => {};
+  },
+  onIconChanged: (callback: (icon: string) => void) => {
+    settingsEvents.icon.push(callback);
     return () => {};
   },
   onLanguageChanged: () => () => {},
@@ -61,6 +67,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   Reflect.deleteProperty(window, "speechSynthesis");
   settingsEvents.appearance = [];
+  settingsEvents.icon = [];
   delete document.documentElement.dataset.theme;
   delete document.documentElement.dataset.accent;
   backend.getAppearanceSettings.mockResolvedValue({ theme: "dark" });
@@ -352,6 +359,29 @@ describe("SettingsWindow", () => {
     );
     expect(document.documentElement.dataset.accent).toBe("violet");
     expect(backend.saveAccentSettings).not.toHaveBeenCalled();
+  });
+
+  it("opens the gallery and names an icon chosen there", async () => {
+    feature.openIconGallery.mockResolvedValue(undefined);
+    render(<SettingsWindowApp />);
+    await openTab("表示");
+
+    const icons = within(await screen.findByRole("group", { name: "アイコン" }));
+    await whenEnabled(icons.getByRole("button", { name: "エバーグリーン" }));
+    expect(screen.queryByText(/使用中/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "ギャラリーを見る…" }));
+    expect(feature.openIconGallery).toHaveBeenCalledOnce();
+
+    act(() => settingsEvents.icon.forEach((callback) => callback("gold-foil")));
+    expect(await screen.findByText("使用中：ゴールド")).toBeTruthy();
+    expect(icons.getByRole("button", { name: "エバーグリーン" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    act(() => settingsEvents.icon.forEach((callback) => callback("cobalt-light")));
+    expect(screen.queryByText(/使用中/)).toBeNull();
+    expect(icons.getByRole("button", { name: "コバルト（白）" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 
   it("explains a failed icon save", async () => {

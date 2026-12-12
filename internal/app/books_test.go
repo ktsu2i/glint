@@ -499,7 +499,7 @@ func TestOpenBookRestoresPageLayout(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "spread", opened.PageLayout)
 
-	settingsService := app.NewSettingsService(h.settings, nil, nil)
+	settingsService := app.NewSettingsService(h.settings, nil, nil, nil)
 	require.NoError(t, settingsService.ServiceStartup(t.Context(), application.ServiceOptions{}))
 	_, err = settingsService.SavePageLayoutSettings(app.PageLayoutSettings{DefaultLayout: "single"})
 	require.NoError(t, err)

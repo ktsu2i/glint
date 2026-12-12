@@ -14,7 +14,7 @@ import (
 
 func TestSettingsServiceReturnsTheMCPCommandOfTheRunningBinary(t *testing.T) {
 	h := newHarness(t)
-	service := app.NewSettingsService(h.settings, nil, nil)
+	service := app.NewSettingsService(h.settings, nil, nil, nil)
 	dir := t.TempDir()
 	binary := filepath.Join(dir, "Glint.app", "Contents", "MacOS", "Glint")
 	require.NoError(t, os.MkdirAll(filepath.Dir(binary), 0o700))
@@ -41,7 +41,7 @@ func TestSettingsServiceReturnsTheMCPCommandOfTheRunningBinary(t *testing.T) {
 }
 
 func TestSettingsServiceFindsItsOwnExecutableByDefault(t *testing.T) {
-	command, err := app.NewSettingsService(newHarness(t).settings, nil, nil).GetMCPCommand()
+	command, err := app.NewSettingsService(newHarness(t).settings, nil, nil, nil).GetMCPCommand()
 	require.NoError(t, err)
 	assert.True(t, filepath.IsAbs(command.Path))
 	assert.Equal(t, []string{"mcp"}, command.Args)

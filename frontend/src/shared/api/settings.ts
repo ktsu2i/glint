@@ -29,8 +29,53 @@ type AccentSettings = {
   accent: AccentPreference;
 };
 
-/** The app icon, named after its accent: the dark tile, or the white tile with -light. */
-export type IconPreference = AccentPreference | `${AccentPreference}-light`;
+/** An app icon from the gallery beyond the basic ones. */
+type GalleryIcon =
+  | "aurora"
+  | "clay-cobalt"
+  | "clay-coral"
+  | "clay-ember"
+  | "clay-evergreen"
+  | "clay-graphite"
+  | "clay-violet"
+  | "copper-foil"
+  | "diamond"
+  | "emerald"
+  | "glass-cobalt"
+  | "glass-coral"
+  | "glass-ember"
+  | "glass-evergreen"
+  | "glass-graphite"
+  | "glass-violet"
+  | "gold-foil"
+  | "gradient-cobalt"
+  | "gradient-coral"
+  | "gradient-ember"
+  | "gradient-evergreen"
+  | "gradient-graphite"
+  | "gradient-violet"
+  | "holo"
+  | "jelly"
+  | "marble"
+  | "neon-cobalt"
+  | "neon-coral"
+  | "neon-ember"
+  | "neon-evergreen"
+  | "neon-graphite"
+  | "neon-violet"
+  | "obsidian"
+  | "pixel"
+  | "riso"
+  | "ruby"
+  | "silver-foil"
+  | "sunset"
+  | "walnut";
+
+/**
+ * The app icon. The basic ones are named after their accent: the dark tile, or the white
+ * tile with -light. The rest come from the gallery.
+ */
+export type IconPreference = AccentPreference | `${AccentPreference}-light` | GalleryIcon;
 
 type IconSettings = {
   icon: IconPreference;

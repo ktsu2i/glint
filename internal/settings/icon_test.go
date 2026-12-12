@@ -27,6 +27,7 @@ func TestIconPersistsEveryArtwork(t *testing.T) {
 	for _, icon := range []settings.Icon{
 		"evergreen", "violet", "ember", "cobalt", "coral", "graphite",
 		"evergreen-light", "violet-light", "ember-light", "cobalt-light", "coral-light", "graphite-light",
+		"gradient-violet", "neon-ember", "glass-cobalt", "clay-coral", "gold-foil", "diamond", "pixel", "walnut",
 	} {
 		t.Run(string(icon), func(t *testing.T) {
 			manager, store := newTestManager()
@@ -87,7 +88,7 @@ func TestSavingAThemeReportsAFailedThemeWrite(t *testing.T) {
 }
 
 func TestIconRejectsUnsupportedIcon(t *testing.T) {
-	for _, icon := range []settings.Icon{"theme", "teal-light", "violet-dark", "-light", "violet-light-light"} {
+	for _, icon := range []settings.Icon{"theme", "teal-light", "violet-dark", "-light", "violet-light-light", "gold-foil-light", "../gold-foil", "Gold-Foil", "gallery"} {
 		t.Run(string(icon), func(t *testing.T) {
 			manager, store := newTestManager()
 

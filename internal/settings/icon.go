@@ -13,13 +13,30 @@ const appearanceIconSettingKey = "appearance.icon"
 // white tile instead of on the accent's dark tile.
 const lightIconSuffix = "-light"
 
-var ErrInvalidIcon = errors.New("icon must be evergreen, violet, ember, cobalt, coral or graphite, optionally with -light")
+var ErrInvalidIcon = errors.New("icon must be an accent, optionally with -light, or an icon from the gallery")
 
-// Icon names an app icon artwork after its accent: the accent alone for the
-// dark tile, or the accent followed by -light for the white tile.
+// Icon names an app icon artwork. The basic icons are named after their
+// accent: the accent alone for the dark tile, or the accent followed by -light
+// for the white tile. Every other icon comes from the gallery.
 type Icon string
 
+// galleryIcons lists the icons of the gallery beyond the basic ones.
+var galleryIcons = map[Icon]struct{}{
+	"aurora": {}, "clay-cobalt": {}, "clay-coral": {}, "clay-ember": {}, "clay-evergreen": {},
+	"clay-graphite": {}, "clay-violet": {}, "copper-foil": {}, "diamond": {}, "emerald": {},
+	"glass-cobalt": {}, "glass-coral": {}, "glass-ember": {}, "glass-evergreen": {},
+	"glass-graphite": {}, "glass-violet": {}, "gold-foil": {}, "gradient-cobalt": {},
+	"gradient-coral": {}, "gradient-ember": {}, "gradient-evergreen": {}, "gradient-graphite": {},
+	"gradient-violet": {}, "holo": {}, "jelly": {}, "marble": {}, "neon-cobalt": {},
+	"neon-coral": {}, "neon-ember": {}, "neon-evergreen": {}, "neon-graphite": {},
+	"neon-violet": {}, "obsidian": {}, "pixel": {}, "riso": {}, "ruby": {}, "silver-foil": {},
+	"sunset": {}, "walnut": {},
+}
+
 func (icon Icon) Valid() bool {
+	if _, ok := galleryIcons[icon]; ok {
+		return true
+	}
 	return Accent(strings.TrimSuffix(string(icon), lightIconSuffix)).Valid()
 }
 

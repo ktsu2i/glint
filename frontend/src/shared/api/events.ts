@@ -1,6 +1,7 @@
 import { Events } from "@wailsio/runtime";
 import type {
   AccentPreference,
+  IconPreference,
   LanguagePreference,
   ReadAloudSettings,
   ThemePreference,
@@ -8,6 +9,7 @@ import type {
 
 const appearanceChangedEvent = "settings:appearance-changed";
 const accentChangedEvent = "settings:accent-changed";
+const iconChangedEvent = "settings:icon-changed";
 const languageChangedEvent = "settings:language-changed";
 const readAloudChangedEvent = "settings:read-aloud-changed";
 const readerChangedEvent = "settings:reader-changed";
@@ -48,6 +50,16 @@ export function onAccentChanged(callback: (accent: AccentPreference) => void): (
     const accent = field(event.data, "accent");
     if (isAccent(accent)) {
       callback(accent);
+    }
+  });
+}
+
+/** Calls back with the app icon saved in any window; the backend checks the name. */
+export function onIconChanged(callback: (icon: IconPreference) => void): () => void {
+  return Events.On(iconChangedEvent, (event) => {
+    const icon = field(event.data, "icon");
+    if (typeof icon === "string" && icon !== "") {
+      callback(icon as IconPreference);
     }
   });
 }

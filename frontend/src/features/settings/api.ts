@@ -3,6 +3,7 @@ import {
   GetLibrarySettings,
   GetMCPCommand,
   GetReaderSettings,
+  OpenIconGallery,
   SaveLibrarySettings,
   SaveReaderSettings,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice";
@@ -17,6 +18,11 @@ import type { McpCommand } from "./mcpSnippets";
 export async function getMcpCommand(): Promise<McpCommand> {
   const command = await GetMCPCommand();
   return { path: command.path, args: command.args ?? [] };
+}
+
+/** Shows the window of app icons, or brings it to the front. */
+export async function openIconGallery(): Promise<void> {
+  await OpenIconGallery();
 }
 
 export async function copyText(text: string): Promise<void> {
