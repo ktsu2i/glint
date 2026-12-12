@@ -138,6 +138,169 @@ function contentSecurityPolicyPlugin(): Plugin {
   };
 }
 
+const bindingsImports = {
+  group: ["**/bindings/**"],
+  message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
+};
+
+const appImports = {
+  group: ["**/app/App", "../../app/**", "../../../app/**"],
+  message: "A feature must not import src/app.",
+};
+
+function otherFeatures(...features: string[]) {
+  return {
+    group: features.flatMap((feature) => [
+      `../${feature}`,
+      `../${feature}/**`,
+      `../../${feature}`,
+      `../../${feature}/**`,
+      `**/features/${feature}`,
+      `**/features/${feature}/**`,
+    ]),
+    message: "A feature must not import another feature; move what they share to src/shared.",
+  };
+}
+
+type ImportPattern = { group: string[]; message: string };
+
+const readerImports = [bindingsImports, otherFeatures("library", "settings"), appImports];
+
+// Where each import rule applies; a later, narrower scope replaces an earlier one.
+type ImportScope = { prefix: string; patterns: ImportPattern[] };
+
+const baseScope: ImportScope = { prefix: "src/", patterns: [bindingsImports] };
+
+const importScopes: ImportScope[] = [
+  {
+    prefix: "src/shared/",
+    patterns: [
+      bindingsImports,
+      {
+        group: ["**/features/**", "../app/**", "../../app/**", "../../../app/**"],
+        message: "src/shared must not import src/features or src/app.",
+      },
+    ],
+  },
+  {
+    prefix: "src/features/library/",
+    patterns: [bindingsImports, otherFeatures("reader", "settings"), appImports],
+  },
+  { prefix: "src/features/reader/", patterns: readerImports },
+  {
+    prefix: "src/features/settings/",
+    patterns: [bindingsImports, otherFeatures("library", "reader"), appImports],
+  },
+  {
+    prefix: "src/features/reader/common/",
+    patterns: [
+      ...readerImports,
+      {
+        group: ["../pdf", "../pdf/**", "../epub", "../epub/**"],
+        message: "reader/common is shared by both readers and must not import pdf or epub.",
+      },
+    ],
+  },
+  {
+    prefix: "src/features/reader/pdf/",
+    patterns: [
+      ...readerImports,
+      {
+        group: ["../epub", "../epub/**"],
+        message: "The PDF reader must not import the EPUB reader; share through reader/common.",
+      },
+    ],
+  },
+  {
+    prefix: "src/features/reader/epub/",
+    patterns: [
+      ...readerImports,
+      {
+        group: ["../pdf", "../pdf/**"],
+        message: "The EPUB reader must not import the PDF reader; share through reader/common.",
+      },
+    ],
+  },
+];
+
+const effectHooks = {
+  name: "react",
+  importNames: ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+  message:
+    "Effects are only for syncing with something outside React. Compute values while rendering, " +
+    "act in event handlers, or use useEventListener / useTimeout (src/shared/lib), useSettingStore " +
+    "or useSyncExternalStore, use() with a promise started by an event, useEffectEvent, or a " +
+    "callback ref. A real sync with an outside system goes in a file listed in effectFiles in " +
+    "vite.config.ts.",
+};
+
+// The only files that may use effects. Each syncs with something outside React; new code should
+// reach for the alternatives in effectHooks.message first.
+const effectFiles = [
+  // Wrappers for listeners and timers.
+  "src/shared/lib/useEventListener.ts",
+  "src/shared/lib/useTimeout.ts",
+  // The document, the window, and layout measured before paint.
+  "src/app/useAppTheme.ts",
+  "src/features/settings/SettingsWindow.tsx",
+  "src/features/settings/useIconGallery.ts",
+  "src/features/reader/common/ReaderBottomBar.tsx",
+  "src/features/reader/common/useReaderChrome.ts",
+  "src/shared/i18n/i18n.tsx",
+  // PDF.js and foliate-js documents, renders, and views.
+  "src/features/reader/pdf/PdfLinkPreview.tsx",
+  "src/features/reader/pdf/usePdfDocument.ts",
+  "src/features/reader/pdf/usePdfLinks.ts",
+  "src/features/reader/pdf/usePdfOutline.ts",
+  "src/features/reader/pdf/usePdfPagePreview.ts",
+  "src/features/reader/pdf/usePdfPageRender.ts",
+  "src/features/reader/pdf/usePdfStage.ts",
+  "src/features/reader/epub/EpubReader.tsx",
+  "src/features/reader/epub/useEpubAnnotations.ts",
+  "src/features/reader/epub/useEpubSettings.ts",
+  "src/features/reader/epub/useFoliateView.ts",
+  "src/features/reader/epub/usePlaceLabels.ts",
+  // Speech synthesis.
+  "src/features/reader/common/speech.ts",
+  "src/features/reader/pdf/usePdfReadAloud.ts",
+  "src/features/reader/epub/useEpubReadAloud.ts",
+  // Loads and focus not yet moved off effects.
+  "src/features/library/Library.tsx",
+  "src/features/library/useBookPreparation.ts",
+  "src/features/library/useLibraryBooks.ts",
+  "src/features/library/useLibraryCollections.ts",
+  "src/features/library/useLibrarySearch.ts",
+  "src/features/reader/common/useSavedList.ts",
+];
+
+function restrictImports(
+  patterns: ImportPattern[],
+  allowEffects = false,
+): ["error", { paths: Array<typeof effectHooks>; patterns: ImportPattern[] }] {
+  return ["error", { paths: allowEffects ? [] : [effectHooks], patterns }];
+}
+
+function scopeOf(file: string): ImportScope {
+  let found = baseScope;
+  for (const scope of importScopes) {
+    if (file.startsWith(scope.prefix)) {
+      found = scope;
+    }
+  }
+  return found;
+}
+
+const importOverrides = [
+  ...importScopes.map((scope) => ({
+    files: [`${scope.prefix}**`],
+    rules: { "eslint/no-restricted-imports": restrictImports(scope.patterns) },
+  })),
+  ...effectFiles.map((file) => ({
+    files: [file],
+    rules: { "eslint/no-restricted-imports": restrictImports(scopeOf(file).patterns, true) },
+  })),
+];
+
 export default defineConfig({
   fmt: {
     printWidth: 100,
@@ -206,16 +369,14 @@ export default defineConfig({
       "import/no-duplicates": "error",
       "import/no-self-import": "error",
       "import/first": "error",
-      "eslint/no-restricted-imports": [
+      "eslint/no-restricted-imports": restrictImports(baseScope.patterns),
+      "eslint/no-restricted-properties": [
         "error",
-        {
-          patterns: [
-            {
-              group: ["**/bindings/**"],
-              message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
-            },
-          ],
-        },
+        ...effectHooks.importNames.map((property) => ({
+          object: "React",
+          property,
+          message: effectHooks.message,
+        })),
       ],
       "import/no-unassigned-import": [
         "error",
@@ -267,269 +428,7 @@ export default defineConfig({
           "unicorn/consistent-function-scoping": "off",
         },
       },
-      {
-        files: ["src/shared/**"],
-        rules: {
-          "eslint/no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                {
-                  group: ["**/bindings/**"],
-                  message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
-                },
-                {
-                  group: ["**/features/**", "../app/**", "../../app/**", "../../../app/**"],
-                  message: "src/shared must not import src/features or src/app.",
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ["src/features/library/**"],
-        rules: {
-          "eslint/no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                {
-                  group: ["**/bindings/**"],
-                  message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
-                },
-                {
-                  group: [
-                    "../reader",
-                    "../reader/**",
-                    "../../reader",
-                    "../../reader/**",
-                    "**/features/reader",
-                    "**/features/reader/**",
-                    "../settings",
-                    "../settings/**",
-                    "../../settings",
-                    "../../settings/**",
-                    "**/features/settings",
-                    "**/features/settings/**",
-                  ],
-                  message:
-                    "A feature must not import another feature; move what they share to src/shared.",
-                },
-                {
-                  group: ["**/app/App", "../../app/**", "../../../app/**"],
-                  message: "A feature must not import src/app.",
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ["src/features/reader/**"],
-        rules: {
-          "eslint/no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                {
-                  group: ["**/bindings/**"],
-                  message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
-                },
-                {
-                  group: [
-                    "../library",
-                    "../library/**",
-                    "../../library",
-                    "../../library/**",
-                    "**/features/library",
-                    "**/features/library/**",
-                    "../settings",
-                    "../settings/**",
-                    "../../settings",
-                    "../../settings/**",
-                    "**/features/settings",
-                    "**/features/settings/**",
-                  ],
-                  message:
-                    "A feature must not import another feature; move what they share to src/shared.",
-                },
-                {
-                  group: ["**/app/App", "../../app/**", "../../../app/**"],
-                  message: "A feature must not import src/app.",
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ["src/features/settings/**"],
-        rules: {
-          "eslint/no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                {
-                  group: ["**/bindings/**"],
-                  message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
-                },
-                {
-                  group: [
-                    "../library",
-                    "../library/**",
-                    "../../library",
-                    "../../library/**",
-                    "**/features/library",
-                    "**/features/library/**",
-                    "../reader",
-                    "../reader/**",
-                    "../../reader",
-                    "../../reader/**",
-                    "**/features/reader",
-                    "**/features/reader/**",
-                  ],
-                  message:
-                    "A feature must not import another feature; move what they share to src/shared.",
-                },
-                {
-                  group: ["**/app/App", "../../app/**", "../../../app/**"],
-                  message: "A feature must not import src/app.",
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ["src/features/reader/common/**"],
-        rules: {
-          "eslint/no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                {
-                  group: ["**/bindings/**"],
-                  message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
-                },
-                {
-                  group: [
-                    "../library",
-                    "../library/**",
-                    "../../library",
-                    "../../library/**",
-                    "**/features/library",
-                    "**/features/library/**",
-                    "../settings",
-                    "../settings/**",
-                    "../../settings",
-                    "../../settings/**",
-                    "**/features/settings",
-                    "**/features/settings/**",
-                  ],
-                  message:
-                    "A feature must not import another feature; move what they share to src/shared.",
-                },
-                {
-                  group: ["**/app/App", "../../app/**", "../../../app/**"],
-                  message: "A feature must not import src/app.",
-                },
-                {
-                  group: ["../pdf", "../pdf/**", "../epub", "../epub/**"],
-                  message:
-                    "reader/common is shared by both readers and must not import pdf or epub.",
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ["src/features/reader/pdf/**"],
-        rules: {
-          "eslint/no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                {
-                  group: ["**/bindings/**"],
-                  message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
-                },
-                {
-                  group: [
-                    "../library",
-                    "../library/**",
-                    "../../library",
-                    "../../library/**",
-                    "**/features/library",
-                    "**/features/library/**",
-                    "../settings",
-                    "../settings/**",
-                    "../../settings",
-                    "../../settings/**",
-                    "**/features/settings",
-                    "**/features/settings/**",
-                  ],
-                  message:
-                    "A feature must not import another feature; move what they share to src/shared.",
-                },
-                {
-                  group: ["**/app/App", "../../app/**", "../../../app/**"],
-                  message: "A feature must not import src/app.",
-                },
-                {
-                  group: ["../epub", "../epub/**"],
-                  message:
-                    "The PDF reader must not import the EPUB reader; share through reader/common.",
-                },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        files: ["src/features/reader/epub/**"],
-        rules: {
-          "eslint/no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                {
-                  group: ["**/bindings/**"],
-                  message: "Call Wails bindings through the api.ts of a feature or src/shared/api.",
-                },
-                {
-                  group: [
-                    "../library",
-                    "../library/**",
-                    "../../library",
-                    "../../library/**",
-                    "**/features/library",
-                    "**/features/library/**",
-                    "../settings",
-                    "../settings/**",
-                    "../../settings",
-                    "../../settings/**",
-                    "**/features/settings",
-                    "**/features/settings/**",
-                  ],
-                  message:
-                    "A feature must not import another feature; move what they share to src/shared.",
-                },
-                {
-                  group: ["**/app/App", "../../app/**", "../../../app/**"],
-                  message: "A feature must not import src/app.",
-                },
-                {
-                  group: ["../pdf", "../pdf/**"],
-                  message:
-                    "The EPUB reader must not import the PDF reader; share through reader/common.",
-                },
-              ],
-            },
-          ],
-        },
-      },
+      ...importOverrides,
       {
         files: ["src/features/*/api.ts", "src/shared/api/*.ts"],
         rules: {
