@@ -6,8 +6,6 @@
 <p align="center">
   <strong>A minimal ebook reader for macOS, with your AI agent reading along.</strong>
   <br>
-  A local shelf for PDFs and EPUBs, with a built-in MCP server.
-  <br>
   <br>
   <a href="#features">Features</a>
   ·
