@@ -4,9 +4,9 @@
 </h1>
 
 <p align="center">
-  <strong>A minimal ebook reader for macOS.</strong>
+  <strong>A minimal ebook reader for macOS, with your AI agent reading along.</strong>
   <br>
-  Open PDFs and EPUBs, keep them on a local shelf, and search across everything you've read.
+  Keep PDFs and EPUBs on a local shelf. A built-in MCP server lets AI search and read them.
   <br>
   <br>
   <a href="#features">Features</a>
@@ -21,6 +21,7 @@
   <a href="https://github.com/ktsu2i/glint/actions/workflows/test.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/glint/test.yaml?branch=main&style=for-the-badge&label=Test" alt="Test status"></a>
   <a href="https://github.com/ktsu2i/glint/actions/workflows/e2e.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/glint/e2e.yaml?branch=main&style=for-the-badge&label=E2E" alt="E2E status"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2013%2B-lightgrey?style=for-the-badge&logo=apple" alt="macOS 13 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ktsu2i/glint?style=for-the-badge&label=License" alt="MIT License"></a>
 </p>
 
 <p align="center"><strong>English</strong> | <a href="README.ja.md">日本語</a></p>

@@ -4,9 +4,9 @@
 </h1>
 
 <p align="center">
-  <strong>macOS 向けのミニマルな電子書籍リーダー</strong>
+  <strong>AI エージェントと一緒に読める、macOS 向けのミニマルな電子書籍リーダー</strong>
   <br>
-  PDF と EPUB を手元の本棚に並べて読み、読んだ本をまとめて全文検索できます。
+  PDF と EPUB を手元の本棚に。MCP サーバーを内蔵していて、AI が本を検索して読めます。
   <br>
   <br>
   <a href="#主な機能">主な機能</a>
@@ -21,6 +21,7 @@
   <a href="https://github.com/ktsu2i/glint/actions/workflows/test.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/glint/test.yaml?branch=main&style=for-the-badge&label=Test" alt="Test status"></a>
   <a href="https://github.com/ktsu2i/glint/actions/workflows/e2e.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/glint/e2e.yaml?branch=main&style=for-the-badge&label=E2E" alt="E2E status"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2013%2B-lightgrey?style=for-the-badge&logo=apple" alt="macOS 13 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ktsu2i/glint?style=for-the-badge&label=License" alt="MIT License"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> | <strong>日本語</strong></p>
