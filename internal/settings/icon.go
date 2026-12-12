@@ -9,16 +9,27 @@ import (
 
 const appearanceIconSettingKey = "appearance.icon"
 
-var ErrInvalidIcon = errors.New("icon must be evergreen, violet, ember, cobalt, coral or graphite")
+// lightIconSuffix marks the icons that draw the mark in the accent color on a
+// white tile instead of on the accent's dark tile.
+const lightIconSuffix = "-light"
 
-// IconSettings holds the app icon, named after the accent of its artwork. It
-// is picked apart from the theme.
+var ErrInvalidIcon = errors.New("icon must be evergreen, violet, ember, cobalt, coral or graphite, optionally with -light")
+
+// Icon names an app icon artwork after its accent: the accent alone for the
+// dark tile, or the accent followed by -light for the white tile.
+type Icon string
+
+func (icon Icon) Valid() bool {
+	return Accent(strings.TrimSuffix(string(icon), lightIconSuffix)).Valid()
+}
+
+// IconSettings holds the app icon. It is picked apart from the theme.
 type IconSettings struct {
-	Icon Accent `json:"icon"`
+	Icon Icon `json:"icon"`
 }
 
 type SaveIconSettingsRequest struct {
-	Icon Accent `json:"icon"`
+	Icon Icon `json:"icon"`
 }
 
 // GetIcon returns the saved icon. Until one is saved, the icon is the theme's:
@@ -33,9 +44,9 @@ func (manager *Manager) GetIcon(ctx context.Context) (IconSettings, error) {
 		if err != nil {
 			return IconSettings{}, err
 		}
-		return IconSettings{Icon: theme.Accent}, nil
+		return IconSettings{Icon: Icon(theme.Accent)}, nil
 	}
-	icon := Accent(value)
+	icon := Icon(value)
 	if !icon.Valid() {
 		return IconSettings{}, fmt.Errorf("invalid saved icon %q", value)
 	}

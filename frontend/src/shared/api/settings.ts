@@ -29,9 +29,11 @@ type AccentSettings = {
   accent: AccentPreference;
 };
 
+/** The app icon, named after its accent: the dark tile, or the white tile with -light. */
+export type IconPreference = AccentPreference | `${AccentPreference}-light`;
+
 type IconSettings = {
-  /** The app icon, named after the accent of its artwork. */
-  icon: AccentPreference;
+  icon: IconPreference;
 };
 
 export type LanguagePreference = "en" | "ja";
@@ -60,7 +62,7 @@ export async function getIconSettings(): Promise<IconSettings> {
   return (await GetIconSettings()) as IconSettings;
 }
 
-export async function saveIconSettings(icon: AccentPreference): Promise<IconSettings> {
+export async function saveIconSettings(icon: IconPreference): Promise<IconSettings> {
   return (await SaveIconSettings({ icon })) as IconSettings;
 }
 

@@ -62,7 +62,7 @@ func TestSettingsPropagateStoreErrors(t *testing.T) {
 	assert.ErrorIs(t, err, store.err)
 	_, err = manager.GetIcon(ctx)
 	assert.ErrorIs(t, err, store.err)
-	_, err = manager.SaveIcon(ctx, settings.SaveIconSettingsRequest{Icon: settings.AccentCoral})
+	_, err = manager.SaveIcon(ctx, settings.SaveIconSettingsRequest{Icon: "coral"})
 	assert.ErrorIs(t, err, store.err)
 	_, err = manager.GetLanguage(ctx)
 	assert.ErrorIs(t, err, store.err)

@@ -15,22 +15,18 @@ func TestIconDefaultsToTheThemeUntilOneIsSaved(t *testing.T) {
 
 	got, err := manager.GetIcon(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, settings.AccentEvergreen, got.Icon)
+	assert.Equal(t, settings.Icon(settings.AccentEvergreen), got.Icon)
 
 	store.values[settings.AppearanceAccentSettingKey] = "violet"
 	got, err = manager.GetIcon(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, settings.AccentViolet, got.Icon)
+	assert.Equal(t, settings.Icon(settings.AccentViolet), got.Icon)
 }
 
 func TestIconPersistsEveryArtwork(t *testing.T) {
-	for _, icon := range []settings.Accent{
-		settings.AccentEvergreen,
-		settings.AccentViolet,
-		settings.AccentEmber,
-		settings.AccentCobalt,
-		settings.AccentCoral,
-		settings.AccentGraphite,
+	for _, icon := range []settings.Icon{
+		"evergreen", "violet", "ember", "cobalt", "coral", "graphite",
+		"evergreen-light", "violet-light", "ember-light", "cobalt-light", "coral-light", "graphite-light",
 	} {
 		t.Run(string(icon), func(t *testing.T) {
 			manager, store := newTestManager()
@@ -56,7 +52,7 @@ func TestSavingAThemeKeepsTheIconItShowedBefore(t *testing.T) {
 
 	got, err := manager.GetIcon(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, settings.AccentEmber, got.Icon)
+	assert.Equal(t, settings.Icon(settings.AccentEmber), got.Icon)
 }
 
 func TestSavingAThemeLeavesASavedIconAlone(t *testing.T) {
@@ -91,12 +87,16 @@ func TestSavingAThemeReportsAFailedThemeWrite(t *testing.T) {
 }
 
 func TestIconRejectsUnsupportedIcon(t *testing.T) {
-	manager, store := newTestManager()
+	for _, icon := range []settings.Icon{"theme", "teal-light", "violet-dark", "-light", "violet-light-light"} {
+		t.Run(string(icon), func(t *testing.T) {
+			manager, store := newTestManager()
 
-	_, err := manager.SaveIcon(t.Context(), settings.SaveIconSettingsRequest{Icon: "theme"})
+			_, err := manager.SaveIcon(t.Context(), settings.SaveIconSettingsRequest{Icon: icon})
 
-	assert.ErrorIs(t, err, settings.ErrInvalidIcon)
-	assert.NotContains(t, store.values, settings.AppearanceIconSettingKey)
+			assert.ErrorIs(t, err, settings.ErrInvalidIcon)
+			assert.NotContains(t, store.values, settings.AppearanceIconSettingKey)
+		})
+	}
 }
 
 func TestIconRejectsInvalidPersistedIcon(t *testing.T) {

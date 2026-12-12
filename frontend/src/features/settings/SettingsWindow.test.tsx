@@ -320,7 +320,7 @@ describe("SettingsWindow", () => {
     expect(document.documentElement.dataset.accent).toBe("evergreen");
   });
 
-  it("shows the six app icons and saves the chosen one apart from the theme", async () => {
+  it("shows the dark and white app icons and saves the chosen one apart from the theme", async () => {
     backend.getAccentSettings.mockResolvedValue({ accent: "violet" });
     backend.getIconSettings.mockResolvedValue({ icon: "ember" });
     render(<SettingsWindowApp />);
@@ -328,7 +328,7 @@ describe("SettingsWindow", () => {
 
     const group = await screen.findByRole("group", { name: "アイコン" });
     const icons = within(group);
-    expect(group.querySelectorAll("button img")).toHaveLength(6);
+    expect(group.querySelectorAll("button img")).toHaveLength(12);
     const ember = await whenEnabled(icons.getByRole("button", { name: "エンバー" }));
     expect(ember.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(icons.getByRole("button", { name: "コーラル" }));
@@ -338,6 +338,17 @@ describe("SettingsWindow", () => {
       expect(icons.getByRole("button", { name: "コーラル" }).getAttribute("aria-pressed")).toBe(
         "true",
       ),
+    );
+    fireEvent.click(icons.getByRole("button", { name: "コーラル（白）" }));
+
+    await waitFor(() => expect(backend.saveIconSettings).toHaveBeenCalledWith("coral-light"));
+    await waitFor(() =>
+      expect(
+        icons.getByRole("button", { name: "コーラル（白）" }).getAttribute("aria-pressed"),
+      ).toBe("true"),
+    );
+    expect(icons.getByRole("button", { name: "コーラル" }).getAttribute("aria-pressed")).toBe(
+      "false",
     );
     expect(document.documentElement.dataset.accent).toBe("violet");
     expect(backend.saveAccentSettings).not.toHaveBeenCalled();

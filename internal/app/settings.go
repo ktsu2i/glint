@@ -190,12 +190,12 @@ func (s *SettingsService) SaveIconSettings(request SaveIconSettingsRequest) (Ico
 		return IconSettings{}, errNotReady
 	}
 	saved, err := s.settings.SaveIcon(s.ctx, settings.SaveIconSettingsRequest{
-		Icon: settings.Accent(request.Icon),
+		Icon: settings.Icon(request.Icon),
 	})
 	if errors.Is(err, settings.ErrInvalidIcon) {
 		return IconSettings{}, s.text.error(s.ctx,
-			"Icon must be evergreen, violet, ember, cobalt, coral, or graphite.",
-			"アイコンは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
+			"Icon must be evergreen, violet, ember, cobalt, coral, or graphite, optionally followed by -light.",
+			"アイコンは evergreen、violet、ember、cobalt、coral、graphite のいずれか（末尾に -light を付けても可）を指定してください。",
 		)
 	}
 	if err != nil {

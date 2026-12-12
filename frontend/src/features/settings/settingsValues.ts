@@ -10,6 +10,7 @@ import {
   saveAccentSettings,
   saveIconSettings,
   type AccentPreference,
+  type IconPreference,
   type ThemePreference,
 } from "../../shared/api/settings";
 import type { PageLayout } from "../../shared/api/books";
@@ -32,11 +33,11 @@ export async function saveAccent(accent: AccentPreference): Promise<AccentPrefer
   return (await saveAccentSettings(accent)).accent;
 }
 
-export async function loadIcon(): Promise<AccentPreference> {
+export async function loadIcon(): Promise<IconPreference> {
   return (await getIconSettings()).icon;
 }
 
-export async function saveIcon(icon: AccentPreference): Promise<AccentPreference> {
+export async function saveIcon(icon: IconPreference): Promise<IconPreference> {
   return (await saveIconSettings(icon)).icon;
 }
 
