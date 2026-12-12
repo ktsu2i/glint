@@ -82,12 +82,12 @@ export function AppearancePanel({ theme }: { theme: ThemeSetting }) {
               key={id}
               type="button"
               className="settings-app-icon"
+              aria-label={iconLabels[id]}
               aria-pressed={appIcon.value === id}
               disabled={appIcon.busy}
               onClick={() => void appIcon.change(id)}
             >
               <img src={image} alt="" width={56} height={56} />
-              <span>{iconLabels[id]}</span>
             </button>
           ))}
         </div>
