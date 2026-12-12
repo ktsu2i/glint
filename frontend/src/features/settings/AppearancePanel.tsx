@@ -78,7 +78,7 @@ export function AppearancePanel({
       <SettingsError message={theme.error} />
 
       <SettingsSection title={t("settings.color")} note={t("settings.tintNote")}>
-        <SettingsRow label={t("settings.accent")} description={t("settings.accentDescription")}>
+        <SettingsRow label={t("settings.accent")}>
           <div className="settings-swatches" role="group" aria-label={t("settings.accent")}>
             {accentOptions.map((option) => {
               const selected = accent.accent === option;

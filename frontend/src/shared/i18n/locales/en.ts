@@ -131,7 +131,6 @@ export const en = {
   "settings.themeSystem": "System",
   "settings.color": "Color",
   "settings.accent": "Theme color",
-  "settings.accentDescription": "Selections, reading progress, and bookmarks",
   "settings.accentEvergreen": "Evergreen",
   "settings.accentViolet": "Violet",
   "settings.accentEmber": "Ember",

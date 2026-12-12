@@ -134,7 +134,6 @@ export const ja: Record<TranslationKey, string> = {
   "settings.themeSystem": "システム",
   "settings.color": "カラー",
   "settings.accent": "テーマカラー",
-  "settings.accentDescription": "選択中の項目、読書の進み具合、しおりに使う色です",
   "settings.accentEvergreen": "エバーグリーン",
   "settings.accentViolet": "バイオレット",
   "settings.accentEmber": "エンバー",
