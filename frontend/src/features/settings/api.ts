@@ -2,10 +2,8 @@ import { Clipboard } from "@wailsio/runtime";
 import {
   GetLibrarySettings,
   GetMCPCommand,
-  GetMCPSettings,
   GetReaderSettings,
   SaveLibrarySettings,
-  SaveMCPSettings,
   SaveReaderSettings,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice";
 import {
@@ -15,18 +13,6 @@ import {
   ShowDataDirectory,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/systemservice";
 import type { McpCommand } from "./mcpSnippets";
-
-type McpSettings = {
-  enabled: boolean;
-};
-
-export async function getMcpSettings(): Promise<McpSettings> {
-  return GetMCPSettings();
-}
-
-export async function saveMcpSettings(enabled: boolean): Promise<McpSettings> {
-  return SaveMCPSettings({ enabled });
-}
 
 export async function getMcpCommand(): Promise<McpCommand> {
   const command = await GetMCPCommand();

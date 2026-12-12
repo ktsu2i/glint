@@ -1,10 +1,10 @@
 # Settings
 
-The settings window: a sidebar with four tabs, General, Appearance, Reading, and Integrations, each a list of grouped rows. The app stays on near-neutral grays colored by one theme (`--accent`, evergreen by default), which faintly tints the main window background and marks switches that are on, selections, and reading progress. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
+The settings window: a sidebar with four tabs, General, Appearance, Reading, and AI, each a list of grouped rows. The app stays on near-neutral grays colored by one theme (`--accent`, evergreen by default), which faintly tints the main window background and marks switches that are on, selections, and reading progress. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
 
 ## Sub-features
 
-- tabs: "General", "Appearance", "Reading", and "Integrations" in the "Settings sections" navigation (a vertical tab list). The window opens on General, and the `h1` names the current tab
+- tabs: "General", "Appearance", "Reading", and "AI" in the "Settings sections" navigation (a vertical tab list). The window opens on General, and the `h1` names the current tab
 - language: the "Interface language" select under "Language" in General ("English" or "日本語"); stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
 - library-sort: the "Sort books by" select under "Library" in General ("Recently Opened", "Date Added", "Title", "Reading Progress"); stored as `library.sortOrder`, the same setting as the sort menu in the library. Saving it emits `settings:library-changed`, and the library follows
 - library-data: "Library data" in General shows the data folder shortened with `~`, and "Show in Finder" opens it (`SystemService.ShowDataDirectory`, through Wails `Browser.OpenFile`)
@@ -18,8 +18,7 @@ The settings window: a sidebar with four tabs, General, Appearance, Reading, and
 - reader-bars: the "Show toolbars" switch under "Opening a book"; stored as `reader.showBarsOnOpen` (shown when unset). Off opens PDFs and EPUBs with the top and bottom bars hidden; clicking the page or `Escape` still toggles them
 - epub-text: under "EPUB text" in Reading, the "Font" select, "Text size" stepper ("Smaller text" / "Larger text", 80–200% in steps of 10), and "Line spacing" and "Margins" segmented controls; stored as `reader.epubFont`, `reader.epubFontScale`, `reader.epubLineHeight`, `reader.epubMargin`, the same settings as the EPUB reader's view menu. Saving emits `settings:reader-changed`, and an open EPUB reloads them
 - read-aloud: under "Read aloud" in Reading, the "Voice" select ("Match the book's language" plus the system voices) and the "Speed" segmented control (0.8×, 1×, 1.25×, 1.5×); stored as `readAloud.voice` (a `voiceURI`, empty for automatic) and `readAloud.rate`. A chosen voice reads only text in its own language; other text still gets a voice for its language. Saving emits `settings:read-aloud-changed`, and the readers pick it up
-- mcp-access: the "Let AI agents read your library" switch under "AI agents (MCP)" in Integrations; stored as `mcp.enabled` (on when unset). Off makes every MCP tool answer with an error; the MCP server reads it on each call
-- mcp-setup: "Add to an AI agent" in Integrations shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
+- mcp-setup: the "MCP" section in the AI tab shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
 - persistence: all settings survive restarts and apply to every window
 
 ## How to get to it (user POV)
@@ -68,11 +67,9 @@ go tool verify click button "Larger text"
 go tool verify click button "1.25×"
 go tool verify sql "select key, value from app_settings where key like 'readAloud.%' or key like 'reader.epub%'"
 
-# Integrations
-go tool verify click tab "Integrations"
+# AI
+go tool verify click tab "AI"
 go tool verify wait "pre"
-go tool verify click switch "Let AI agents read your library"
-go tool verify sql "select value from app_settings where key = 'mcp.enabled'"   # false
 go tool verify click button "Copy the Codex setting"
 
 # the main window follows after a reload (it is a separate window in the app)
@@ -97,6 +94,6 @@ To check translated errors, switch to Japanese and run the error paths in [libra
 - "Wide" and "Narrow" appear in both "Line spacing" and "Margins"; `click button "Wide"` hits the first (line spacing).
 - The voice list comes from `speechSynthesis.getVoices()`, which may be empty in the driver's WebKit; then only "Match the book's language" is listed.
 - Updates (the switch and "Check Now") exist only in Sparkle builds, which the driver cannot run.
-- Once the UI is in Japanese, every label changes (tabs "一般", "表示", "読書", "連携"). Use the Japanese names, or switch back to English before running other feature files.
+- Once the UI is in Japanese, every label changes (tabs "一般", "表示", "読書", "AI"). Use the Japanese names, or switch back to English before running other feature files.
 - The driver's emulated OS appearance starts as light. It only matters while the theme is "System".
 - The application menu and ⌘, are native and out of reach.

@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const bindings = vi.hoisted(() => ({
   getMCPCommand: vi.fn(),
-  getMCPSettings: vi.fn(),
-  saveMCPSettings: vi.fn(),
   setText: vi.fn(),
   getLibrarySettings: vi.fn(),
   saveLibrarySettings: vi.fn(),
@@ -17,8 +15,6 @@ const bindings = vi.hoisted(() => ({
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
   GetMCPCommand: bindings.getMCPCommand,
-  GetMCPSettings: bindings.getMCPSettings,
-  SaveMCPSettings: bindings.saveMCPSettings,
   GetLibrarySettings: bindings.getLibrarySettings,
   SaveLibrarySettings: bindings.saveLibrarySettings,
   GetReaderSettings: bindings.getReaderSettings,
@@ -39,11 +35,9 @@ import {
   getEpubTextSettings,
   getLibrarySortOrder,
   getMcpCommand,
-  getMcpSettings,
   saveAutomaticUpdateChecks,
   saveEpubTextSettings,
   saveLibrarySortOrder,
-  saveMcpSettings,
   showDataDirectory,
 } from "./api";
 
@@ -52,15 +46,6 @@ beforeEach(() => {
 });
 
 describe("settings feature api", () => {
-  it("loads and saves the MCP access setting", async () => {
-    bindings.getMCPSettings.mockResolvedValue({ enabled: false });
-    bindings.saveMCPSettings.mockResolvedValue({ enabled: true });
-
-    await expect(getMcpSettings()).resolves.toEqual({ enabled: false });
-    await expect(saveMcpSettings(true)).resolves.toEqual({ enabled: true });
-    expect(bindings.saveMCPSettings).toHaveBeenCalledWith({ enabled: true });
-  });
-
   it("loads the MCP command and turns null args into an empty list", async () => {
     bindings.getMCPCommand.mockResolvedValueOnce({ path: "/Glint", args: ["mcp"] });
     await expect(getMcpCommand()).resolves.toEqual({ path: "/Glint", args: ["mcp"] });

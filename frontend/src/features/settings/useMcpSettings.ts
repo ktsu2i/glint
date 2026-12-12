@@ -1,35 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "../../shared/i18n/error";
-import { copyText, getMcpCommand, getMcpSettings, saveMcpSettings } from "./api";
+import { copyText, getMcpCommand } from "./api";
 import type { McpCommand } from "./mcpSnippets";
 
-export function useMcpSettings() {
+export function useMcpCommand() {
   const { t } = useTranslation();
-  const [enabled, setEnabled] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [command, setCommand] = useState<McpCommand | null>(null);
-  const [commandError, setCommandError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const loaded = await getMcpSettings();
-        if (active) setEnabled(loaded.enabled);
-      } catch (reason) {
-        if (active) setError(errorMessage(reason, t("error.loadMcp")));
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [t]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -38,7 +16,7 @@ export function useMcpSettings() {
         const loaded = await getMcpCommand();
         if (active) setCommand(loaded);
       } catch (reason) {
-        if (active) setCommandError(errorMessage(reason, t("error.loadMcpCommand")));
+        if (active) setError(errorMessage(reason, t("error.loadMcpCommand")));
       }
     };
     void load();
@@ -47,23 +25,7 @@ export function useMcpSettings() {
     };
   }, [t]);
 
-  async function changeEnabled(next: boolean) {
-    const previous = enabled;
-    setEnabled(next);
-    setError("");
-    setSaving(true);
-    try {
-      const saved = await saveMcpSettings(next);
-      setEnabled(saved.enabled);
-    } catch (reason) {
-      setEnabled(previous);
-      setError(errorMessage(reason, t("error.saveMcp")));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return { enabled, loading, saving, error, command, commandError, changeEnabled };
+  return { command, error };
 }
 
 const copiedFor = 2000;
