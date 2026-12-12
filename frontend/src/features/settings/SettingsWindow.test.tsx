@@ -116,7 +116,7 @@ describe("SettingsWindow", () => {
     expect(screen.getByRole("tab", { name: "一般" }).getAttribute("aria-selected")).toBe("true");
     await openTab("表示");
     expect(screen.getByRole("heading", { name: "表示", level: 1 })).toBeTruthy();
-    expect(await screen.findByRole("heading", { name: "テーマ", level: 2 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "モード", level: 2 })).toBeTruthy();
     await openTab("読書");
     expect(screen.getByRole("heading", { name: "読書", level: 1 })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "本を開いたとき", level: 2 })).toBeTruthy();
@@ -293,7 +293,7 @@ describe("SettingsWindow", () => {
     render(<SettingsWindowApp />);
     await openTab("表示");
 
-    const group = await screen.findByRole("group", { name: "アクセントカラー" });
+    const group = await screen.findByRole("group", { name: "テーマカラー" });
     expect(group.querySelectorAll("button")).toHaveLength(6);
     const ember = await whenEnabled(screen.getByRole("button", { name: "エンバー" }));
     fireEvent.click(ember);
@@ -321,7 +321,7 @@ describe("SettingsWindow", () => {
     await openTab("表示");
 
     const tint = await whenEnabled(
-      screen.findByRole("switch", { name: "背景にもアクセントカラーを付ける" }),
+      screen.findByRole("switch", { name: "背景にもテーマカラーを付ける" }),
     );
     expect(tint.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(tint);

@@ -32,7 +32,7 @@
 ## Features
 
 - **Local library** — Add PDFs and EPUBs, several at once if you like, group them into collections by dragging, and pick up where you left off.
-- **Comfortable reading** — Single pages or two-page spreads, left or right binding, zoom, light / dark mode, and six accent colors.
+- **Comfortable reading** — Single pages or two-page spreads, left or right binding, zoom, light / dark mode, and six theme colors.
 - **Full-text search** — Search inside a book or across your whole library with `⌘F`.
 - **Highlights and bookmarks** — Highlight text in four colors, add notes to highlights, and bookmark pages to come back to.
 - **Read aloud** — Have the page read to you, turning pages automatically.

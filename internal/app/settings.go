@@ -127,8 +127,8 @@ func (s *SettingsService) SaveAppearanceSettings(request SaveAppearanceSettingsR
 	})
 	if errors.Is(err, settings.ErrInvalidTheme) {
 		return AppearanceSettings{}, s.text.error(s.ctx,
-			"Theme must be light, dark, or system.",
-			"テーマは light、dark、system のいずれかを指定してください。",
+			"Mode must be light, dark, or system.",
+			"モードは light、dark、system のいずれかを指定してください。",
 		)
 	}
 	if err != nil {
@@ -159,8 +159,8 @@ func (s *SettingsService) SaveAccentSettings(request SaveAccentSettingsRequest) 
 	})
 	if errors.Is(err, settings.ErrInvalidAccent) {
 		return AccentSettings{}, s.text.error(s.ctx,
-			"Accent color must be evergreen, violet, ember, cobalt, coral, or graphite.",
-			"アクセントカラーは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
+			"Theme color must be evergreen, violet, ember, cobalt, coral, or graphite.",
+			"テーマカラーは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
 		)
 	}
 	if err != nil {

@@ -45,7 +45,7 @@ test("keeps the background neutral until the accent is asked to tint it", async 
   await page.goto(new URL("#settings", home).href);
   await page.reload();
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  const tint = page.getByRole("switch", { name: "Tint the background with the accent" });
+  const tint = page.getByRole("switch", { name: "Tint the background with the theme color" });
   await expect(tint).toHaveAttribute("aria-checked", "false");
   await tint.click();
   await expect(tint).toHaveAttribute("aria-checked", "true");

@@ -1,6 +1,6 @@
 # Settings
 
-The settings window: a sidebar with four tabs, General, Appearance, Reading, and Integrations, each a list of grouped rows. The window stays on neutral grays; the accent color marks only switches that are on and the chosen theme and swatch. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
+The settings window: a sidebar with four tabs, General, Appearance, Reading, and Integrations, each a list of grouped rows. The window stays on neutral grays; the theme color (the accent, `--accent`) marks only switches that are on and the chosen mode and swatch. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
 
 ## Sub-features
 
@@ -9,11 +9,11 @@ The settings window: a sidebar with four tabs, General, Appearance, Reading, and
 - library-sort: the "Sort books by" select under "Library" in General ("Recently Opened", "Date Added", "Title", "Reading Progress"); stored as `library.sortOrder`, the same setting as the sort menu in the library. Saving it emits `settings:library-changed`, and the library follows
 - library-data: "Library data" in General shows the data folder shortened with `~`, and "Show in Finder" opens it (`SystemService.ShowDataDirectory`, through Wails `Browser.OpenFile`)
 - updates: under "Updates" in General. With Sparkle (`darwin && sparkle` builds), a "Check for updates automatically" switch (Sparkle's `automaticallyChecksForUpdates`) and "Check Now" (Sparkle's own window). Other builds show only "Glint <version>" and "This build doesn't update itself."
-- theme: "Light", "Dark", or "System" under "Theme" in Appearance; stored as `appearance.theme`. The library and reader chrome follow it, and EPUB text is recolored; PDF pages keep their own colors
+- theme: "Light", "Dark", or "System" under "Mode" in Appearance; stored as `appearance.theme`. The library and reader chrome follow it, and EPUB text is recolored; PDF pages keep their own colors
 - system-theme: "System" follows the OS appearance (`prefers-color-scheme`) and switches live when it changes
-- accent: six swatch buttons ("Evergreen", "Violet", "Ember", "Cobalt", "Coral", "Graphite") in the "Accent color" row; stored as `appearance.accent` (evergreen when unset). It sets `data-accent` on `<html>`, which swaps `--accent` and `--signal-deep`
+- accent: six swatch buttons ("Evergreen", "Violet", "Ember", "Cobalt", "Coral", "Graphite") in the "Theme color" row; stored as `appearance.accent` (evergreen when unset). It sets `data-accent` on `<html>`, which swaps `--accent` and `--signal-deep`
 - accent-app-icon: in a macOS build, saving an accent also repaints the Dock tile and gives the .app bundle a custom Finder icon (`Icon\r` plus a FinderInfo xattr); Evergreen removes it, and launch puts it back when an update replaced the bundle. The server-mode build has no AppKit, so check it with a `task build DEV=true` bundle launched with a temporary `HOME`
-- tint: the "Tint the background with the accent" switch; stored as `appearance.tint` (`true` / `false`, off when unset). It sets `data-tint="on"` or `"off"` on the main window's `<html>`. Off overrides `--ambient-tint`, `--ambient-glow`, and `--ambient-base` with neutral grays for light and dark; on keeps the accent's own ambient colors. Saving it emits `settings:tint-changed`
+- tint: the "Tint the background with the theme color" switch; stored as `appearance.tint` (`true` / `false`, off when unset). It sets `data-tint="on"` or `"off"` on the main window's `<html>`. Off overrides `--ambient-tint`, `--ambient-glow`, and `--ambient-base` with neutral grays for light and dark; on keeps the accent's own ambient colors. Saving it emits `settings:tint-changed`
 - page-layout: the "Page layout" segmented control ("Single page" / "Spread") under "Opening a book" in Reading, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book; picking the value already selected saves nothing
 - reader-bars: the "Show toolbars" switch under "Opening a book"; stored as `reader.showBarsOnOpen` (shown when unset). Off opens PDFs and EPUBs with the top and bottom bars hidden; clicking the page or `Escape` still toggles them
 - epub-text: under "EPUB text" in Reading, the "Font" select, "Text size" stepper ("Smaller text" / "Larger text", 80–200% in steps of 10), and "Line spacing" and "Margins" segmented controls; stored as `reader.epubFont`, `reader.epubFontScale`, `reader.epubLineHeight`, `reader.epubMargin`, the same settings as the EPUB reader's view menu. Saving emits `settings:reader-changed`, and an open EPUB reloads them
@@ -48,7 +48,7 @@ go tool verify click button "Dark"
 go tool verify sql "select value from app_settings where key = 'appearance.theme'"    # dark
 go tool verify click button "Ember"
 go tool verify eval "({ accent: document.documentElement.dataset.accent, color: getComputedStyle(document.documentElement).getPropertyValue('--accent') })"   # ember, #c2410c
-go tool verify click switch "Tint the background with the accent"
+go tool verify click switch "Tint the background with the theme color"
 go tool verify sql "select value from app_settings where key = 'appearance.tint'"     # true
 
 # System follows the OS appearance, which the driver can emulate

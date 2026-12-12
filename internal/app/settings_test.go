@@ -25,7 +25,7 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "dark", appearance.Theme)
 	_, err = service.SaveAppearanceSettings(app.SaveAppearanceSettingsRequest{Theme: "sepia"})
-	assert.EqualError(t, err, "Theme must be light, dark, or system.")
+	assert.EqualError(t, err, "Mode must be light, dark, or system.")
 
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
@@ -41,7 +41,7 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "ember", accent.Accent)
 	_, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "teal"})
-	assert.EqualError(t, err, "Accent color must be evergreen, violet, ember, cobalt, coral, or graphite.")
+	assert.EqualError(t, err, "Theme color must be evergreen, violet, ember, cobalt, coral, or graphite.")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
 		{name: "settings:accent-changed", data: app.AccentSettings{Accent: "ember"}},
