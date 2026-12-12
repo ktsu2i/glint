@@ -11,6 +11,7 @@ const bindings = vi.hoisted(() => ({
   saveUpdateSettings: vi.fn(),
   checkForUpdates: vi.fn(),
   showDataDirectory: vi.fn(),
+  openIconGallery: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
@@ -19,6 +20,7 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
   SaveLibrarySettings: bindings.saveLibrarySettings,
   GetReaderSettings: bindings.getReaderSettings,
   SaveReaderSettings: bindings.saveReaderSettings,
+  OpenIconGallery: bindings.openIconGallery,
 }));
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/systemservice", () => ({
   GetAppInfo: bindings.getAppInfo,
@@ -35,6 +37,7 @@ import {
   getEpubTextSettings,
   getLibrarySortOrder,
   getMcpCommand,
+  openIconGallery,
   saveAutomaticUpdateChecks,
   saveEpubTextSettings,
   saveLibrarySortOrder,
@@ -97,5 +100,13 @@ describe("settings feature api", () => {
     await expect(getEpubTextSettings()).resolves.toEqual(text);
     await expect(saveEpubTextSettings(text as never)).resolves.toEqual(text);
     expect(bindings.saveReaderSettings).toHaveBeenCalledWith(text);
+  });
+
+  it("opens the icon gallery", async () => {
+    bindings.openIconGallery.mockResolvedValue(undefined);
+
+    await openIconGallery();
+
+    expect(bindings.openIconGallery).toHaveBeenCalledOnce();
   });
 });

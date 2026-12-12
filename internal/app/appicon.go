@@ -12,9 +12,11 @@ import (
 
 // accentIconFiles holds every app icon except evergreen, which is the icon
 // built into the app bundle: the dark tile of each accent and the white tile
-// (-light) of all six.
+// (-light) of all six as PNG, and the icons of the gallery as HEIC, which
+// keeps their textures small. scripts/generate-app-icons.mjs renders the
+// gallery icons.
 //
-//go:embed appicons/*.png
+//go:embed appicons/*.png appicons/*.heic
 var accentIconFiles embed.FS
 
 // bundleCustomIconFile is the file Finder writes into a folder, an app
@@ -57,8 +59,11 @@ func accentIcon(accent string) []byte {
 	if accent == string(settings.AccentEvergreen) || !settings.Icon(accent).Valid() {
 		return nil
 	}
-	// Every valid icon but evergreen has an embedded image.
-	data, _ := accentIconFiles.ReadFile("appicons/" + accent + ".png")
+	// Every valid icon but evergreen has an embedded image in one of the formats.
+	data, err := accentIconFiles.ReadFile("appicons/" + accent + ".png")
+	if err != nil {
+		data, _ = accentIconFiles.ReadFile("appicons/" + accent + ".heic")
+	}
 	return data
 }
 

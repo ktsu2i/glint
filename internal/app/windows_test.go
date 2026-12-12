@@ -15,10 +15,11 @@ import (
 func TestSettingsWindowReusesOpenWindowAndReopensAfterClose(t *testing.T) {
 	desktop := application.New(application.Options{Name: "Glint tests"})
 	settings := app.NewSettingsWindow(desktop)
-	menu := app.ApplicationMenu("Glint", settings.Show)
+	menu := app.ApplicationMenu("Glint", settings.Show, nil)
 	item := menu.FindByLabel("Settings…")
 	require.NotNil(t, item)
 	assert.NotEmpty(t, item.GetAccelerator())
+	require.NotNil(t, menu.FindByLabel("App Icons…"))
 
 	settings.Show(nil)
 	first := settings.Window()
@@ -51,4 +52,19 @@ func TestWindowAdaptersWithoutNativeHandle(t *testing.T) {
 		window.HandleWindowEvent(uint(events.Mac.WindowWillExitFullScreen))
 		synctest.Wait()
 	})
+}
+
+func TestIconGalleryWindowIsASingleWindow(t *testing.T) {
+	desktop := application.New(application.Options{Name: "Glint tests"})
+	gallery := app.NewIconGalleryWindow(desktop)
+
+	gallery.Show(nil)
+	first := gallery.Window()
+	require.NotNil(t, first)
+	assert.Equal(t, "icons", first.Name())
+	gallery.Show(nil)
+	assert.Same(t, first, gallery.Window())
+
+	gallery.OnClose(first)(nil)
+	assert.Nil(t, gallery.Window())
 }

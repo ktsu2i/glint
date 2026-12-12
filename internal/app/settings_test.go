@@ -13,7 +13,7 @@ import (
 func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	h := newHarness(t)
 	emitter := &fakeEmitter{}
-	service := app.NewSettingsService(h.settings, emitter, nil)
+	service := app.NewSettingsService(h.settings, emitter, nil, nil)
 	_, err := service.GetLanguageSettings()
 	require.ErrorIs(t, err, app.ErrNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
@@ -64,7 +64,7 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 
 func TestSettingsServiceSavesWithoutAnEmitter(t *testing.T) {
 	h := newHarness(t)
-	service := app.NewSettingsService(h.settings, nil, nil)
+	service := app.NewSettingsService(h.settings, nil, nil, nil)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
 	appearance, err := service.SaveAppearanceSettings(app.SaveAppearanceSettingsRequest{Theme: "light"})
@@ -74,7 +74,7 @@ func TestSettingsServiceSavesWithoutAnEmitter(t *testing.T) {
 
 func TestSettingsServiceRoundTripsReaderSettings(t *testing.T) {
 	h := newHarness(t)
-	service := app.NewSettingsService(h.settings, nil, nil)
+	service := app.NewSettingsService(h.settings, nil, nil, nil)
 	_, err := service.GetReaderSettings()
 	require.ErrorIs(t, err, app.ErrNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
@@ -102,7 +102,7 @@ func TestSettingsServiceRoundTripsReaderSettings(t *testing.T) {
 
 func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
 	h := newHarness(t)
-	service := app.NewSettingsService(h.settings, nil, nil)
+	service := app.NewSettingsService(h.settings, nil, nil, nil)
 	_, err := service.GetLibrarySettings()
 	require.ErrorIs(t, err, app.ErrNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
@@ -125,7 +125,7 @@ func TestSettingsServiceRoundTripsLibrarySettings(t *testing.T) {
 
 func TestSettingsServiceRoundTripsReaderBarsSettings(t *testing.T) {
 	h := newHarness(t)
-	service := app.NewSettingsService(h.settings, nil, nil)
+	service := app.NewSettingsService(h.settings, nil, nil, nil)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
 	bars, err := service.GetReaderBarsSettings()
@@ -142,7 +142,7 @@ func TestSettingsServiceRoundTripsReaderBarsSettings(t *testing.T) {
 
 func TestSettingsServiceRoundTripsPageLayoutSettings(t *testing.T) {
 	h := newHarness(t)
-	service := app.NewSettingsService(h.settings, nil, nil)
+	service := app.NewSettingsService(h.settings, nil, nil, nil)
 	_, err := service.GetPageLayoutSettings()
 	require.ErrorIs(t, err, app.ErrNotReady)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
@@ -183,7 +183,7 @@ func (f *fakeEmitter) Emit(name string, data ...any) bool {
 
 func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 	h := newHarness(t)
-	service := app.NewSettingsService(h.settings, nil, nil)
+	service := app.NewSettingsService(h.settings, nil, nil, nil)
 	tests := []struct {
 		name string
 		call func() error
@@ -255,7 +255,7 @@ func TestLocalizerWithoutSettingsUsesEnglish(t *testing.T) {
 func TestSettingsServiceRoundTripsReadAloudAndAnnouncesIt(t *testing.T) {
 	h := newHarness(t)
 	emitter := &fakeEmitter{}
-	service := app.NewSettingsService(h.settings, emitter, nil)
+	service := app.NewSettingsService(h.settings, emitter, nil, nil)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
 	readAloud, err := service.GetReadAloudSettings()
@@ -282,7 +282,7 @@ func TestSettingsServiceRoundTripsReadAloudAndAnnouncesIt(t *testing.T) {
 func TestSettingsServiceAnnouncesReaderAndLibraryChanges(t *testing.T) {
 	h := newHarness(t)
 	emitter := &fakeEmitter{}
-	service := app.NewSettingsService(h.settings, emitter, nil)
+	service := app.NewSettingsService(h.settings, emitter, nil, nil)
 	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
 
 	reader := app.ReaderSettings{EPUBFontScale: 120, EPUBFont: "serif", EPUBLineHeight: "wide", EPUBMargin: "narrow"}

@@ -10,6 +10,9 @@ vi.mock("./app/App", () => ({ default: () => <div>app</div> }));
 vi.mock("./features/settings/SettingsWindow", () => ({
   SettingsWindowApp: () => <div>settings</div>,
 }));
+vi.mock("./features/settings/IconGalleryWindow", () => ({
+  IconGalleryWindowApp: () => <div>icons</div>,
+}));
 
 beforeEach(() => {
   vi.resetModules();
@@ -40,6 +43,18 @@ describe("frontend entrypoint", () => {
       const element = reactRoot.render.mock.calls[0]?.[0] as { props: { children: unknown } };
       const child = element.props.children as { type: { name: string } };
       expect(child.type.name).toBe("SettingsWindowApp");
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
+  it("renders the icon gallery when opened with the icons hash", async () => {
+    window.location.hash = "#icons";
+    try {
+      await import("./main");
+      const element = reactRoot.render.mock.calls[0]?.[0] as { props: { children: unknown } };
+      const child = element.props.children as { type: { name: string } };
+      expect(child.type.name).toBe("IconGalleryWindowApp");
     } finally {
       window.location.hash = "";
     }

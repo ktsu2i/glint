@@ -13,13 +13,37 @@ const appearanceIconSettingKey = "appearance.icon"
 // white tile instead of on the accent's dark tile.
 const lightIconSuffix = "-light"
 
-var ErrInvalidIcon = errors.New("icon must be evergreen, violet, ember, cobalt, coral or graphite, optionally with -light")
+var ErrInvalidIcon = errors.New("icon must be an accent, optionally with -light, or an icon from the gallery")
 
-// Icon names an app icon artwork after its accent: the accent alone for the
-// dark tile, or the accent followed by -light for the white tile.
+// Icon names an app icon artwork. The basic icons are named after their
+// accent: the accent alone for the dark tile, or the accent followed by -light
+// for the white tile. Every other icon comes from the gallery.
 type Icon string
 
+// galleryIcons lists the icons of the gallery beyond the basic ones.
+var galleryIcons = map[Icon]struct{}{
+	"ajisai": {}, "aurora": {}, "autumn": {}, "candlelight": {}, "chocolate": {}, "clay-cobalt": {},
+	"clay-coral": {}, "clay-ember": {}, "clay-evergreen": {}, "clay-graphite": {}, "clay-violet": {},
+	"concrete": {}, "copper-foil": {}, "cork": {}, "cross-stitch": {}, "diamond": {}, "e-ink": {},
+	"emerald": {}, "forest": {}, "frost": {}, "gift": {}, "ginkgo": {}, "glass-cobalt": {},
+	"glass-coral": {}, "glass-ember": {}, "glass-evergreen": {}, "glass-graphite": {},
+	"glass-violet": {}, "glitch": {}, "gold-foil": {}, "gradient-cobalt": {}, "gradient-coral": {},
+	"gradient-ember": {}, "gradient-evergreen": {}, "gradient-graphite": {}, "gradient-violet": {},
+	"halftone": {}, "halloween": {}, "hanabi": {}, "holo": {}, "honey": {}, "isometric": {},
+	"jelly": {}, "knit": {}, "koinobori": {}, "lava": {}, "lcd": {}, "leather": {}, "letterpress": {},
+	"linocut": {}, "liquid-chrome": {}, "marble": {}, "matcha": {}, "mosaic": {}, "neon-cobalt": {},
+	"neon-coral": {}, "neon-ember": {}, "neon-evergreen": {}, "neon-graphite": {}, "neon-violet": {},
+	"new-leaves": {}, "new-year": {}, "obsidian": {}, "ocean": {}, "origami": {}, "outline": {},
+	"papercut": {}, "pixel": {}, "pop": {}, "porcelain": {}, "riso": {}, "ruby": {}, "sakura": {},
+	"sea-glass": {}, "silver-foil": {}, "snow": {}, "stained-glass": {}, "stitched": {}, "sumi": {},
+	"sunset": {}, "terminal": {}, "terrazzo": {}, "tsukimi": {}, "ume": {}, "vaporwave": {},
+	"velvet": {}, "walnut": {}, "watermelon": {}, "wireframe": {},
+}
+
 func (icon Icon) Valid() bool {
+	if _, ok := galleryIcons[icon]; ok {
+		return true
+	}
 	return Accent(strings.TrimSuffix(string(icon), lightIconSuffix)).Valid()
 }
 

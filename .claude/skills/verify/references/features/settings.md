@@ -13,6 +13,7 @@ The settings window: a sidebar with four tabs, General, Appearance, Reading, and
 - system-theme: "System" follows the OS appearance (`prefers-color-scheme`) and switches live when it changes
 - color-theme: six unlabeled swatch buttons, named "Evergreen", "Violet", "Ember", "Cobalt", "Coral", and "Graphite" for assistive tech, in the "Theme" group in Appearance; stored as `appearance.accent` (evergreen when unset). It sets `<html data-accent>` in every window, which changes `--accent` and the faint background tint (`--ambient-*`). Saving emits `settings:accent-changed`, and the main window follows without a reload. The main window opens on the theme's light background (`MainWindowBackground`)
 - app-icon: twelve icon buttons in the "Icon" group in Appearance, in two rows: the dark tiles with the same names as the themes, then the white tiles named "Evergreen on white" and so on (「エバーグリーン（白）」 in Japanese), stored with a `-light` suffix (`coral-light`); stored as `appearance.icon`. Until an icon is saved it is the theme's (installs from before kept the icon in `appearance.accent`), and the first theme change saves that icon, so changing the theme never changes the icon. The icon never changes the colors of the app
+- icon-gallery: "Browse Gallery…" under the twelve tiles in Appearance (and Glint menu → App Icons…) opens the "App Icons" window at `/#icons`, a single window like Settings. It lists 101 icons in ten groups in the "Icon groups" navigation (with "All"), with a "Search icons" searchbox that filters by name. Clicking an icon only previews it in the "Selected icon" panel (Dock mock and 64 / 32 / 16 px); "Use This Icon" saves it as `appearance.icon` (gallery names such as `gold-foil`) and the button turns into a disabled "In Use". Saving emits `settings:icon-changed`, and the settings window then shows "In use: <name>" next to the button when the icon is not one of the twelve tiles. The gallery artwork is SVG (`frontend/src/features/settings/appicons/gallery`); the Dock and Finder get HEIC renders of it (`internal/app/appicons`, `scripts/generate-app-icons.mjs`)
 - app-icon-surface: in a macOS build, saving an icon repaints the Dock tile and gives the .app bundle a custom Finder icon (`Icon\r` plus a FinderInfo xattr); Evergreen removes it, and launch puts it back when an update replaced the bundle. The server-mode build has no AppKit, so check it with a `task build DEV=true` bundle launched with a temporary `HOME`
 - page-layout: the "Page layout" segmented control ("Single page" / "Spread") under "Opening a book" in Reading, one default for PDFs and EPUBs alike; stored as `reader.pageLayout` (single page when unset). A book opens in it unless it was switched in the reader (see [PDF reader](pdf-reader.md) and [EPUB reader](epub-reader.md)). Changing it clears `book_reading_states.page_layout` for every book; picking the value already selected saves nothing
 - reader-bars: the "Show toolbars" switch under "Opening a book"; stored as `reader.showBarsOnOpen` (shown when unset). Off opens PDFs and EPUBs with the top and bottom bars hidden; clicking the page or `Escape` still toggles them
@@ -23,7 +24,7 @@ The settings window: a sidebar with four tabs, General, Appearance, Reading, and
 
 ## How to get to it (user POV)
 
-Glint menu → Settings… (⌘,) opens a separate settings window.
+Glint menu → Settings… (⌘,) opens a separate settings window. The icon gallery opens from Glint menu → App Icons… or "Browse Gallery…" in Appearance.
 
 ## Driving it with go tool verify
 
@@ -51,6 +52,14 @@ go tool verify eval "({ accent: document.documentElement.dataset.accent ?? null,
 go tool verify sql "select value from app_settings where key = 'appearance.icon'"     # evergreen, the icon before the theme changed
 go tool verify click-css "[aria-label='Icon'] [aria-label='Coral']"
 go tool verify sql "select value from app_settings where key = 'appearance.icon'"     # coral; appearance.accent stays ember
+
+# Icon gallery, the window behind "Browse Gallery…"
+go tool verify open "/#icons"
+go tool verify reload
+go tool verify wait "text=101 icons"
+go tool verify click button "Gold foil"                  # previews only; nothing is saved yet
+go tool verify click button "Use This Icon"
+go tool verify sql "select value from app_settings where key = 'appearance.icon'"     # gold-foil
 
 # System follows the OS appearance, which the driver can emulate
 go tool verify click button "System"
@@ -97,3 +106,4 @@ To check translated errors, switch to Japanese and run the error paths in [libra
 - Once the UI is in Japanese, every label changes (tabs "一般", "表示", "読書", "AI"). Use the Japanese names, or switch back to English before running other feature files.
 - The driver's emulated OS appearance starts as light. It only matters while the theme is "System".
 - The application menu and ⌘, are native and out of reach.
+- The gallery is the same app at `/#icons`: `open "/#icons"`, then `reload`. "Browse Gallery…" opens a native window, which the driver cannot see; clicking it only shows that no alert appears.

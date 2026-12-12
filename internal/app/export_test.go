@@ -95,9 +95,9 @@ func (s *BooksService) BookError(err error) error { return s.bookError(err) }
 
 func (s *MainWindowState) HasState() bool { return s.hasState }
 
-func (w *SettingsWindow) Window() *application.WebviewWindow { return w.window }
+func (w *SingleWindow) Window() *application.WebviewWindow { return w.window }
 
-func (w *SettingsWindow) OnClose(window *application.WebviewWindow) func(*application.WindowEvent) {
+func (w *SingleWindow) OnClose(window *application.WebviewWindow) func(*application.WindowEvent) {
 	return w.onClose(window)
 }
 

@@ -1,50 +1,14 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccentPreference, IconPreference, ThemePreference } from "../../shared/api/settings";
-import cobaltLight from "./appicons/cobalt-light.png";
-import cobalt from "./appicons/cobalt.png";
-import coralLight from "./appicons/coral-light.png";
-import coral from "./appicons/coral.png";
-import emberLight from "./appicons/ember-light.png";
-import ember from "./appicons/ember.png";
-import evergreenLight from "./appicons/evergreen-light.png";
-import evergreen from "./appicons/evergreen.png";
-import graphiteLight from "./appicons/graphite-light.png";
-import graphite from "./appicons/graphite.png";
-import violetLight from "./appicons/violet-light.png";
-import violet from "./appicons/violet.png";
+import { onIconChanged } from "../../shared/api/events";
+import { openIconGallery } from "./api";
 import { SettingsError, SettingsSection } from "./controls";
+import { accentOptions, basicIcons, iconArt, iconName } from "./iconCatalog";
 import { loadIcon, saveIcon } from "./settingsValues";
 import { useSavedSetting } from "./useSavedSetting";
 
 const themeOptions: ThemePreference[] = ["light", "dark", "system"];
-const accentOptions: AccentPreference[] = [
-  "evergreen",
-  "violet",
-  "ember",
-  "cobalt",
-  "coral",
-  "graphite",
-];
-// The dark tiles fill the first row and the white tiles the second.
-const iconOptions: { icon: IconPreference; accent: AccentPreference; white: boolean }[] = [
-  ...accentOptions.map((accent) => ({ icon: accent, accent, white: false })),
-  ...accentOptions.map((accent) => ({ icon: `${accent}-light` as const, accent, white: true })),
-];
-const iconImages: Record<IconPreference, string> = {
-  evergreen,
-  violet,
-  ember,
-  cobalt,
-  coral,
-  graphite,
-  "evergreen-light": evergreenLight,
-  "violet-light": violetLight,
-  "ember-light": emberLight,
-  "cobalt-light": cobaltLight,
-  "coral-light": coralLight,
-  "graphite-light": graphiteLight,
-};
-
 type SavedChoice<T> = {
   value: T;
   busy: boolean;
@@ -67,6 +31,9 @@ export function AppearancePanel({
     loadError: "error.loadAppearance",
     saveError: "error.saveAppearance",
   });
+  const { setValue: setIcon } = icon;
+  useEffect(() => onIconChanged(setIcon), [setIcon]);
+  const fromGallery = !basicIcons.includes(icon.value);
 
   const themeLabels: Record<ThemePreference, string> = {
     light: t("settings.themeLight"),
@@ -127,23 +94,36 @@ export function AppearancePanel({
 
       <SettingsSection title={t("settings.appIcon")} note={t("settings.appIconNote")}>
         <div className="settings-app-icons" role="group" aria-label={t("settings.appIcon")}>
-          {iconOptions.map((option) => (
+          {basicIcons.map((option) => (
             <button
-              key={option.icon}
+              key={option}
               type="button"
               className="settings-app-icon"
-              aria-label={
-                option.white
-                  ? t("settings.appIconLight", { color: accentLabels[option.accent] })
-                  : accentLabels[option.accent]
-              }
-              aria-pressed={icon.value === option.icon}
+              aria-label={iconName(option, t)}
+              aria-pressed={icon.value === option}
               disabled={icon.busy}
-              onClick={() => void icon.change(option.icon)}
+              onClick={() => void icon.change(option)}
             >
-              <img src={iconImages[option.icon]} alt="" width={56} height={56} />
+              <img src={iconArt(option).src} alt="" width={56} height={56} />
             </button>
           ))}
+        </div>
+        <div className="settings-app-icon-more">
+          {fromGallery ? (
+            <>
+              <img
+                src={iconArt(icon.value).src}
+                alt=""
+                width={28}
+                height={28}
+                className="is-padded"
+              />
+              <span>{t("settings.appIconInUse", { name: iconName(icon.value, t) })}</span>
+            </>
+          ) : null}
+          <button type="button" className="settings-button" onClick={() => void openIconGallery()}>
+            {t("settings.browseIcons")}
+          </button>
         </div>
       </SettingsSection>
       <SettingsError message={icon.error} />

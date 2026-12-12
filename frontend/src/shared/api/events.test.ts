@@ -17,6 +17,7 @@ vi.mock("@wailsio/runtime", () => ({
 import {
   onAccentChanged,
   onAppearanceChanged,
+  onIconChanged,
   onLanguageChanged,
   onLibrarySettingsChanged,
   onReadAloudChanged,
@@ -53,6 +54,19 @@ describe("settings events", () => {
     handler({ data: undefined });
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith("ember");
+  });
+
+  it("passes saved app icons and ignores malformed ones", () => {
+    const callback = vi.fn();
+    onIconChanged(callback);
+    const handler = runtime.handlers.get("settings:icon-changed")!;
+
+    handler({ data: { icon: "gold-foil" } });
+    handler({ data: { icon: "" } });
+    handler({ data: { icon: 3 } });
+    handler({ data: null });
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith("gold-foil");
   });
 
   it("passes valid language changes and ignores malformed ones", () => {

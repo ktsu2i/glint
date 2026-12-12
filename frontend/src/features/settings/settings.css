@@ -448,6 +448,275 @@ body:has(.settings-window) {
   background: var(--settings-selected);
 }
 
+.settings-app-icon-more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--settings-rule);
+}
+
+.settings-app-icon-more span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-app-icon-more .settings-button {
+  margin-left: auto;
+}
+
+/* The gallery SVGs fill their image, so they shrink to the tile of the PNGs, which
+   are drawn on the macOS icon grid (824 of 1024 px). */
+.settings-app-icon-more img,
+.icon-art {
+  display: block;
+  flex-shrink: 0;
+}
+
+.settings-app-icon-more img.is-padded,
+.icon-art.is-padded {
+  transform: scale(0.8047);
+}
+
+/* The gallery of app icons: its own window on the settings surfaces. */
+.icon-gallery {
+  flex-direction: column;
+}
+
+.icon-gallery-header {
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px 0 88px;
+  border-bottom: 1px solid var(--settings-rule);
+  --wails-draggable: drag;
+}
+
+.icon-gallery-header h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.icon-gallery-count {
+  color: var(--settings-muted);
+  font-size: 12px;
+}
+
+.icon-gallery-search {
+  margin-left: auto;
+  width: 220px;
+  height: 28px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--settings-field);
+  color: var(--settings-muted);
+  --wails-draggable: no-drag;
+}
+
+.icon-gallery-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--settings-ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.icon-gallery-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.icon-gallery-groups {
+  width: 190px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px;
+  overflow-y: auto;
+  background: var(--settings-sidebar);
+  border-right: 1px solid var(--settings-rule);
+}
+
+.icon-gallery-groups button {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--settings-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.icon-gallery-groups button span {
+  flex: 1;
+}
+
+.icon-gallery-groups small {
+  color: var(--settings-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-gallery-groups button[aria-pressed="true"] {
+  background: var(--settings-selected);
+  font-weight: 600;
+}
+
+.icon-gallery-grid {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 18px 20px 28px;
+}
+
+.icon-gallery-grid h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.icon-gallery-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 12px 8px;
+}
+
+.icon-gallery-items button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--settings-ink);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.icon-gallery-items button[aria-pressed="true"] {
+  background: var(--settings-selected);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.icon-gallery-empty {
+  margin: 40px 0;
+  color: var(--settings-muted);
+  text-align: center;
+}
+
+.icon-gallery-detail {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 22px;
+  border-left: 1px solid var(--settings-rule);
+  overflow-y: auto;
+}
+
+.icon-gallery-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.icon-gallery-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.icon-gallery-title span,
+.icon-gallery-detail figcaption {
+  color: var(--settings-muted);
+  font-size: 11.5px;
+}
+
+.icon-gallery-detail figure {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-gallery-dock > div {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #b9c3d6, #8e9bb5);
+}
+
+.icon-gallery-dock span {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 55%);
+}
+
+.icon-gallery-sizes > div {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.icon-gallery-use {
+  width: 100%;
+  height: 32px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.icon-gallery-use:disabled {
+  background: var(--settings-field);
+  color: var(--settings-muted);
+  cursor: default;
+}
+
 .settings-snippet pre {
   margin: 0 14px 12px;
   padding: 9px 12px;
