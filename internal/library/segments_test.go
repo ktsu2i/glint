@@ -387,3 +387,40 @@ func TestSearchExcerptUsesRuneOffsets(t *testing.T) {
 func pageLocation(pageNumber int) string {
 	return "page:" + strconv.Itoa(pageNumber)
 }
+
+func TestSearchLibraryKeepsTheBestRankedSegmentsPastTheRowCeiling(t *testing.T) {
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	ctx := t.Context()
+	now := time.Now()
+	filler := strings.Repeat("padding words around it ", 20)
+
+	// More long, weakly matching pages than the ceiling, imported before the one strong match.
+	pages := library.LibraryMatchRowCeiling + 10
+	_, err = store.Import(ctx, "weak", "/tmp/Weak.pdf", "hash-weak", "pdf", 1, now)
+	require.NoError(t, err)
+	for first := 1; first <= pages; first += 50 {
+		batch := make([]library.BookSegment, 0, 50)
+		for page := first; page < first+50 && page <= pages; page++ {
+			batch = append(batch, pageSegment(page, filler+"zettelkasten"+filler))
+		}
+		_, err = store.SaveBookSegments(ctx, "weak", batch, pages, now)
+		require.NoError(t, err)
+	}
+	_, err = store.Import(ctx, "strong", "/tmp/Strong.pdf", "hash-strong", "pdf", 1, now)
+	require.NoError(t, err)
+	_, err = store.SaveBookSegments(ctx, "strong", []library.BookSegment{
+		pageSegment(1, "zettelkasten zettelkasten zettelkasten"),
+	}, 1, now)
+	require.NoError(t, err)
+
+	hits, err := store.SearchLibrarySegments(ctx, "zettelkasten", 3, 10)
+	require.NoError(t, err)
+	require.Len(t, hits, 2)
+	assert.Equal(t, "weak", hits[0].BookID)
+	assert.Equal(t, library.LibraryMatchRowCeiling-1, hits[0].TotalMatches)
+	assert.Equal(t, "strong", hits[1].BookID)
+	assert.Equal(t, 3, hits[1].TotalMatches)
+	assert.Equal(t, "zettelkasten zettelkasten zettelkasten", hits[1].Segments[0].Excerpt)
+}

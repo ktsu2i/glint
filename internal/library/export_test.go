@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	LibraryMatchRowCeiling = libraryMatchRowCeiling
 	MaxBookSearchTerms     = maxBookSearchTerms
 	RectTolerance          = rectTolerance
 	SearchExcerptRunes     = searchExcerptRunes
@@ -17,6 +18,7 @@ const (
 
 var (
 	CaseVariants             = caseVariants
+	CompactSpaces            = compactSpaces
 	EscapeLikeTerm           = escapeLikeTerm
 	FoldCase                 = foldCase
 	KeyOfBookmark            = keyOfBookmark

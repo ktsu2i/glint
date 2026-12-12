@@ -163,3 +163,11 @@ func TestPropertySearchExcerptKeepsTheMatch(t *testing.T) {
 		require.Contains(t, body, string(text[match:min(len(text), match+100)]))
 	})
 }
+
+func TestPropertyCompactSpacesMatchesFields(t *testing.T) {
+	runes := []rune("ab漢 \t\n\r 　 ")
+	rapid.Check(t, func(t *rapid.T) {
+		text := rapid.StringOfN(rapid.SampledFrom(runes), 0, 40, -1).Draw(t, "text")
+		require.Equal(t, strings.Join(strings.Fields(text), " "), library.CompactSpaces(text))
+	})
+}

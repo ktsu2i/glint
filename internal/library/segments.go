@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -195,7 +196,7 @@ func (store *Store) SearchBookSegments(
 	}
 	results := make([]SegmentSearchResult, len(ranked))
 	for i := range ranked {
-		results[i] = ranked[i].SegmentSearchResult
+		results[i] = ranked[i].result()
 	}
 	return results, nil
 }
@@ -237,8 +238,10 @@ func (store *Store) SearchLibrarySegments(
 	}
 
 	type rankedHit struct {
-		LibrarySearchHit
-		score int
+		bookID       string
+		totalMatches int
+		top          []rankedSegmentResult
+		score        int
 	}
 	hits := make([]rankedHit, 0, len(bookOrder))
 	for _, bookID := range bookOrder {
@@ -261,14 +264,10 @@ func (store *Store) SearchLibrarySegments(
 		if len(ranked) > segmentsPerBook {
 			ranked = ranked[:segmentsPerBook]
 		}
-		segments := make([]SegmentSearchResult, len(ranked))
-		for i := range ranked {
-			segments[i] = ranked[i].SegmentSearchResult
-		}
 		hits = append(hits, rankedHit{
-			BookID:       bookID,
-			TotalMatches: totalMatches,
-			Segments:     segments,
+			bookID:       bookID,
+			totalMatches: totalMatches,
+			top:          ranked,
 			score:        bookScore,
 		})
 	}
@@ -276,26 +275,60 @@ func (store *Store) SearchLibrarySegments(
 		if hits[i].score != hits[j].score {
 			return hits[i].score > hits[j].score
 		}
-		if hits[i].TotalMatches != hits[j].TotalMatches {
-			return hits[i].TotalMatches > hits[j].TotalMatches
+		if hits[i].totalMatches != hits[j].totalMatches {
+			return hits[i].totalMatches > hits[j].totalMatches
 		}
-		return hits[i].BookID < hits[j].BookID
+		return hits[i].bookID < hits[j].bookID
 	})
 	if len(hits) > bookLimit {
 		hits = hits[:bookLimit]
 	}
 	results := make([]LibrarySearchHit, len(hits))
-	for i := range hits {
-		results[i] = hits[i].LibrarySearchHit
+	for i, hit := range hits {
+		segments := make([]SegmentSearchResult, len(hit.top))
+		for j := range hit.top {
+			segments[j] = hit.top[j].result()
+		}
+		results[i] = LibrarySearchHit{BookID: hit.bookID, TotalMatches: hit.totalMatches, Segments: segments}
 	}
 	return results, nil
 }
 
-// matchingSegments stays hand-written because the number of LIKE conditions depends on the query.
 func (store *Store) matchingSegments(ctx context.Context, bookID string, terms []string, limit int) ([]segmentMatch, error) {
+	query, args := matchingSegmentsQuery(bookID, terms, limit)
+	rows, err := store.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var matches []segmentMatch
+	for rows.Next() {
+		var match segmentMatch
+		if err := rows.Scan(&match.BookID, &match.Ordinal, &match.Location, &match.HeadingPath, &match.Text); err != nil {
+			return nil, err
+		}
+		matches = append(matches, match)
+	}
+	return matches, rows.Err()
+}
+
+// matchingSegmentsQuery stays hand-written because the number of LIKE conditions depends on the query.
+func matchingSegmentsQuery(bookID string, terms []string, limit int) (string, []any) {
+	match := ftsMatchExpression(terms)
+	if match != "" && bookID == "" && limit > 0 && !hasShortTerm(terms) {
+		// Rank in the FTS index alone and read the text of the top rows only:
+		// joining first would read and sort the text of every match.
+		return `SELECT ` + segmentSearchColumns + `
+          FROM (SELECT f.rowid AS id, f.rank AS rank
+                  FROM book_segments_fts f
+                 WHERE book_segments_fts MATCH ?
+                 ORDER BY f.rank
+                 LIMIT ?) m
+          JOIN book_segments s ON s.id = m.id
+         ORDER BY m.rank, s.book_id, s.ordinal`, []any{match, limit}
+	}
 	var query strings.Builder
 	var args []any
-	match := ftsMatchExpression(terms)
 	if match != "" {
 		query.WriteString(`SELECT ` + segmentSearchColumns + `
           FROM book_segments_fts
@@ -336,23 +369,16 @@ func (store *Store) matchingSegments(ctx context.Context, bookID string, terms [
 		query.WriteString(" LIMIT ?")
 		args = append(args, limit)
 	}
-	rows, err := store.db.QueryContext(ctx, query.String(), args...)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var matches []segmentMatch
-	for rows.Next() {
-		var match segmentMatch
-		if err := rows.Scan(&match.BookID, &match.Ordinal, &match.Location, &match.HeadingPath, &match.Text); err != nil {
-			return nil, err
-		}
-		matches = append(matches, match)
-	}
-	return matches, rows.Err()
+	return query.String(), args
 }
 
 const trigramLength = 3
+
+func hasShortTerm(terms []string) bool {
+	return slices.ContainsFunc(terms, func(term string) bool {
+		return utf8.RuneCountInString(term) < trigramLength
+	})
+}
 
 const segmentSearchColumns = "s.book_id, s.ordinal, s.location, s.heading_path, s.text"
 
@@ -367,15 +393,25 @@ func ftsMatchExpression(terms []string) string {
 	return strings.Join(quoted, " AND ")
 }
 
+// rankedSegmentResult holds what its excerpt is cut from, so that only the
+// segments a search returns pay for building one.
 type rankedSegmentResult struct {
 	SegmentSearchResult
-	score int
+	score      int
+	compact    string
+	firstMatch int
+}
+
+func (r rankedSegmentResult) result() SegmentSearchResult {
+	result := r.SegmentSearchResult
+	result.Excerpt = searchExcerpt(r.compact, r.firstMatch)
+	return result
 }
 
 func rankSegmentMatches(records []segmentMatch, phrase string, terms []string) []rankedSegmentResult {
 	ranked := make([]rankedSegmentResult, 0, len(records))
 	for _, record := range records {
-		compact := strings.Join(strings.Fields(record.Text), " ")
+		compact := compactSpaces(record.Text)
 		folded := foldCase(compact)
 		firstMatch := -1
 		matchCount := 0
@@ -403,12 +439,30 @@ func rankSegmentMatches(records []segmentMatch, phrase string, terms []string) [
 			Ordinal:     record.Ordinal,
 			Location:    record.Location,
 			HeadingPath: record.HeadingPath,
-			Excerpt:     searchExcerpt(compact, firstMatch),
 			MatchCount:  matchCount,
 			score:       score,
+			compact:     compact,
+			firstMatch:  firstMatch,
 		})
 	}
 	return ranked
+}
+
+// compactSpaces is strings.Join(strings.Fields(text), " "), returning text
+// itself when it is already compact, as stored segment text usually is.
+func compactSpaces(text string) string {
+	previousSpace := true
+	for _, r := range text {
+		space := unicode.IsSpace(r)
+		if space && (previousSpace || r != ' ') {
+			return strings.Join(strings.Fields(text), " ")
+		}
+		previousSpace = space
+	}
+	if previousSpace && text != "" {
+		return strings.Join(strings.Fields(text), " ")
+	}
+	return text
 }
 
 func normalizeBookSearchQuery(query string) (string, []string, error) {
