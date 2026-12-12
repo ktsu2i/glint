@@ -132,7 +132,7 @@ export const en = {
   "settings.accent": "Theme",
   "settings.accentNote": "Changes the colors of the library, reader, and settings.",
   "settings.appIcon": "Icon",
-  "settings.appIconNote": "Changes the icon shown in the Dock and Finder.",
+  "settings.appIconNote": "The gallery has many more icons to choose from.",
   "settings.appIconLight": "{color} on white",
   "settings.accentEvergreen": "Evergreen",
   "settings.accentViolet": "Violet",

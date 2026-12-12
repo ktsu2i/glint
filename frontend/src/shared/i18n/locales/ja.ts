@@ -135,7 +135,7 @@ export const ja: Record<TranslationKey, string> = {
   "settings.accent": "テーマ",
   "settings.accentNote": "本棚、リーダー、設定の色が変わります。",
   "settings.appIcon": "アイコン",
-  "settings.appIconNote": "DockとFinderに表示されるアイコンが変わります。",
+  "settings.appIconNote": "ギャラリーには、ほかにもさまざまなアイコンがあります。",
   "settings.appIconLight": "{color}（白）",
   "settings.accentEvergreen": "エバーグリーン",
   "settings.accentViolet": "バイオレット",
