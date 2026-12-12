@@ -80,24 +80,24 @@ describe("IconGalleryWindow", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("previews a picked icon, switches its color and backdrop, then uses it", async () => {
-    const { container } = render(<IconGalleryWindowApp />);
+  it("previews a picked icon, switches its color, then uses it", async () => {
+    render(<IconGalleryWindowApp />);
     await waitFor(() => expect(icon("Violet").getAttribute("aria-current")).toBe("true"));
 
     fireEvent.click(icon("Glass · Cobalt"));
-    expect(panel().getByRole("heading", { name: "Glass · Cobalt" })).toBeTruthy();
+    expect(panel().getByRole("heading", { name: "Cobalt" })).toBeTruthy();
+    expect(panel().getByText("Glass")).toBeTruthy();
     expect(panel().getByText("A frosted ribbon over soft, blurred color.")).toBeTruthy();
     const colors = within(panel().getByRole("group", { name: "Color" }));
     expect(colors.getByRole("button", { name: "Cobalt" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
     fireEvent.click(colors.getByRole("button", { name: "Ember" }));
-    expect(panel().getByRole("heading", { name: "Glass · Ember" })).toBeTruthy();
+    expect(panel().getByRole("heading", { name: "Ember" })).toBeTruthy();
     expect(icon("Glass · Ember").getAttribute("aria-pressed")).toBe("true");
 
-    expect(container.querySelector(".icon-gallery-preview.is-light")).not.toBeNull();
-    fireEvent.click(panel().getByRole("button", { name: "Dark" }));
-    expect(container.querySelector(".icon-gallery-preview.is-dark")).not.toBeNull();
+    fireEvent.click(icon("Violet on white"));
+    expect(panel().getByRole("heading", { name: "Violet on white" })).toBeTruthy();
 
     fireEvent.click(icon("Gold foil"));
     expect(panel().getByText("Gilt stamped into oxblood leather, like an old spine.")).toBeTruthy();

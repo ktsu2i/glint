@@ -48,7 +48,6 @@ export function useIconGallery() {
   const [filter, setFilter] = useState<IconFilter>("all");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<IconPreference | null>(null);
-  const [backdrop, setBackdrop] = useState<"light" | "dark">("light");
   const selected = picked ?? icon.value;
 
   const groups = useMemo(() => {
@@ -74,8 +73,6 @@ export function useIconGallery() {
     /** The icon on show in the panel: the one picked in the grid, or the one in use. */
     selected,
     select: setPicked,
-    backdrop,
-    setBackdrop,
     inUse: icon.value,
     busy: icon.busy,
     error: icon.error,

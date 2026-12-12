@@ -323,6 +323,17 @@ function kindOf(icon: string): Kind | null {
   return icon.endsWith("-light") ? "white" : "dark";
 }
 
+/**
+ * The heading of an icon shown under its group: a finish in six colors goes by its color
+ * alone, since the group names the finish.
+ */
+export function iconTitle(icon: string, t: TFunction): string {
+  const kind = kindOf(icon);
+  if (kind === null || kind === "white") return iconName(icon, t);
+  const dash = icon.indexOf("-");
+  return t(accentNameKeys[accentOf(dash < 0 ? icon : icon.slice(dash + 1))]);
+}
+
 /** A sentence about an icon in the current language. */
 export function iconAbout(icon: string, t: TFunction): string {
   const own = aboutKeys[icon];

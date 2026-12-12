@@ -3,7 +3,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { IconPreference } from "../../shared/api/settings";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import { I18nProvider } from "../../shared/i18n/i18n";
-import { Segmented, SettingsError } from "./controls";
+import { SettingsError } from "./controls";
 import {
   accentNameKeys,
   iconAbout,
@@ -12,6 +12,7 @@ import {
   iconGroupOf,
   iconGroups,
   iconName,
+  iconTitle,
   type IconGroupId,
 } from "./iconCatalog";
 import { useIconGallery, type IconFilter } from "./useIconGallery";
@@ -118,20 +119,11 @@ export function IconGalleryWindow() {
           )}
         </div>
         <aside className="icon-gallery-detail" aria-label={t("icons.selected")}>
-          <div className={`icon-gallery-preview is-${gallery.backdrop}`}>
+          <div className="icon-gallery-preview">
             <IconArt icon={gallery.selected} size={150} />
           </div>
-          <Segmented
-            label={t("icons.backdrop")}
-            options={[
-              { value: "light", label: t("icons.backdropLight") },
-              { value: "dark", label: t("icons.backdropDark") },
-            ]}
-            value={gallery.backdrop}
-            onChange={gallery.setBackdrop}
-          />
           <div className="icon-gallery-title">
-            <h2>{iconName(gallery.selected, t)}</h2>
+            <h2>{iconTitle(gallery.selected, t)}</h2>
             <span>{t(groupNameKeys[iconGroupOf(gallery.selected)])}</span>
             <p>{iconAbout(gallery.selected, t)}</p>
           </div>

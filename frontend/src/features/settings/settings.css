@@ -635,18 +635,13 @@ body:has(.settings-window) {
   border-left: 1px solid var(--settings-rule);
 }
 
-/* A stand-in for the desktop, so an icon can be judged on light and dark wallpaper. */
 .icon-gallery-preview {
   width: 100%;
   height: 220px;
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: linear-gradient(160deg, #e7ecf4, #c3ccdd);
-}
-
-.icon-gallery-preview.is-dark {
-  background: linear-gradient(160deg, #2b2f3a, #14161c);
+  background: var(--settings-field);
 }
 
 .icon-gallery-preview .icon-art {

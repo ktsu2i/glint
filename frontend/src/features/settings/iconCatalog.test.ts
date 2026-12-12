@@ -1,7 +1,15 @@
 import { createInstance } from "i18next";
 import { describe, expect, it } from "vite-plus/test";
 import { resources } from "../../shared/i18n/i18n";
-import { iconAbout, iconArt, iconColors, iconGroupOf, iconGroups, iconName } from "./iconCatalog";
+import {
+  iconAbout,
+  iconArt,
+  iconColors,
+  iconGroupOf,
+  iconGroups,
+  iconName,
+  iconTitle,
+} from "./iconCatalog";
 
 function translator(language: "en" | "ja") {
   const instance = createInstance();
@@ -53,8 +61,16 @@ describe("icon catalog", () => {
     expect(iconArt("teal")).toEqual({ src: "", padded: true });
     expect(iconName("teal", t)).toBe("Evergreen");
     expect(iconAbout("teal", t)).toBe("");
+    expect(iconTitle("teal", t)).toBe("Evergreen");
     expect(iconColors("teal")).toEqual([]);
     expect(iconGroupOf("teal")).toBe("basic");
+  });
+
+  it("heads a finish in six colors with its color alone", () => {
+    expect(iconTitle("neon-coral", t)).toBe("Coral");
+    expect(iconTitle("ember", t)).toBe("Ember");
+    expect(iconTitle("ember-light", t)).toBe("Ember on white");
+    expect(iconTitle("gold-foil", t)).toBe("Gold foil");
   });
 
   it("tells about an icon and offers its other colors", () => {
