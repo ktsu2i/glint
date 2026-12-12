@@ -2,7 +2,17 @@ import type { TFunction } from "i18next";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import type { AccentPreference, IconPreference } from "../../shared/api/settings";
 
-export type IconGroupId = "basic" | "gradient" | "neon" | "glass" | "clay" | "specials";
+export type IconGroupId =
+  | "basic"
+  | "gradient"
+  | "neon"
+  | "glass"
+  | "clay"
+  | "foil"
+  | "gems"
+  | "materials"
+  | "light"
+  | "specials";
 
 type IconGroup = { id: IconGroupId; items: IconPreference[] };
 
@@ -43,26 +53,11 @@ export const iconGroups: IconGroup[] = [
   { id: "neon", items: finishInEveryColor("neon") },
   { id: "glass", items: finishInEveryColor("glass") },
   { id: "clay", items: finishInEveryColor("clay") },
-  {
-    id: "specials",
-    items: [
-      "gold-foil",
-      "silver-foil",
-      "copper-foil",
-      "diamond",
-      "emerald",
-      "ruby",
-      "holo",
-      "aurora",
-      "riso",
-      "obsidian",
-      "pixel",
-      "marble",
-      "walnut",
-      "sunset",
-      "jelly",
-    ],
-  },
+  { id: "foil", items: ["gold-foil", "silver-foil", "copper-foil"] },
+  { id: "gems", items: ["diamond", "emerald", "ruby"] },
+  { id: "materials", items: ["marble", "walnut", "obsidian"] },
+  { id: "light", items: ["holo", "aurora", "sunset"] },
+  { id: "specials", items: ["riso", "pixel", "jelly"] },
 ];
 
 export const accentNameKeys: Record<AccentPreference, TranslationKey> = {
