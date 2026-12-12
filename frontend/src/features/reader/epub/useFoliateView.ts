@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { FoliateLinkDetail, FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
 import type { EpubHighlight, ReaderSettings } from "../api";
@@ -58,10 +58,10 @@ export function useFoliateView({
   const [toc, setToc] = useState<EpubTocLine[]>([]);
   const [location, setLocation] = useState<ReaderLocation | null>(null);
   const [error, setError] = useState("");
-  const latest = useRef({ t, onSettingsLoaded, onRelocate, onLink });
-  useEffect(() => {
-    latest.current = { t, onSettingsLoaded, onRelocate, onLink };
-  });
+  const settingsLoaded = useEffectEvent(onSettingsLoaded);
+  const relocated = useEffectEvent(onRelocate);
+  const linkClicked = useEffectEvent(onLink);
+  const openFailed = useEffectEvent(() => setError(t("error.openEpub")));
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -81,7 +81,7 @@ export function useFoliateView({
       if (!active) {
         return;
       }
-      latest.current.onSettingsLoaded(settings);
+      settingsLoaded(settings);
       opened = foliate;
       foliate.className = "epub-view";
       foliate.style.setProperty("--overlayer-highlight-opacity", "0.32");
@@ -97,7 +97,7 @@ export function useFoliateView({
           tocLabel: (detail.tocItem?.label ?? "").trim(),
         };
         setLocation(next);
-        latest.current.onRelocate(next, detail.range ?? null);
+        relocated(next, detail.range ?? null);
       });
       foliate.addEventListener("load", ({ detail: { doc, index } }) => {
         doc.addEventListener("keydown", (event) => handlersRef.current?.handleKeyDown(event));
@@ -131,7 +131,7 @@ export function useFoliateView({
       );
       // foliate-js follows a link inside the book after this event unless it is cancelled.
       foliate.addEventListener("link", (event) => {
-        if (latest.current.onLink(event.detail, foliate)) {
+        if (linkClicked(event.detail, foliate)) {
           event.preventDefault();
         }
       });
@@ -176,7 +176,7 @@ export function useFoliateView({
     open().catch((reason: unknown) => {
       if (active) {
         console.warn("Opening the EPUB failed", reason);
-        setError(latest.current.t("error.openEpub"));
+        openFailed();
       }
     });
 

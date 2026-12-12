@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useEffect, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { createUtterance, type useReadAloud } from "../common/speech";
@@ -18,12 +18,6 @@ export function usePdfReadAloud({
   setPageNumber: Dispatch<SetStateAction<number>>;
 }) {
   const { i18n } = useTranslation();
-  const activeRef = useRef(false);
-
-  useEffect(() => {
-    activeRef.current = active;
-  }, [active]);
-
   useEffect(() => {
     if (!supported || !active || !document) {
       return;
@@ -33,8 +27,9 @@ export function usePdfReadAloud({
     }
     const utterance = createUtterance(readableText.text, i18n.language, voices, preferences);
     const numPages = document.numPages;
+    let cancelled = false;
     utterance.addEventListener("end", () => {
-      if (!activeRef.current) {
+      if (cancelled) {
         return;
       }
       if (pageNumber >= numPages) {
@@ -49,6 +44,7 @@ export function usePdfReadAloud({
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
     return () => {
+      cancelled = true;
       window.speechSynthesis.cancel();
     };
   }, [

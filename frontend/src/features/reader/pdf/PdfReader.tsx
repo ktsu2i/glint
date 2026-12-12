@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { BookOpenIcon, CornersInIcon, FileIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { saveBindingDirection, type BookHighlight, type HighlightColor } from "../api";
@@ -23,6 +23,7 @@ import { usePageLayout } from "../common/usePageLayout";
 import { useReaderChrome } from "../common/useReaderChrome";
 import { useSearchShortcut } from "../common/useSearchShortcut";
 import { openBookLink } from "../common/links";
+import { useEventListener } from "../../../shared/lib/useEventListener";
 import { rectContainsPoint, selectionToPageSelections, type PageSelection } from "./highlights";
 import { OutlineList } from "./OutlineList";
 import { isEditableTarget } from "../common/editableTarget";
@@ -70,11 +71,6 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   const textLayerLeftRef = useRef<HTMLDivElement>(null);
   const textLayerRightRef = useRef<HTMLDivElement>(null);
   const readerRef = useRef<HTMLElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const pageChangeCallbackRef = useRef(onPageChange);
-  useEffect(() => {
-    pageChangeCallbackRef.current = onPageChange;
-  }, [onPageChange]);
 
   const [pageNumber, setPageNumber] = useState(() => Math.max(1, initialPage));
   const { layout: viewMode, changeLayout: changeViewMode } = usePageLayout(book);
@@ -133,7 +129,7 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
     canvases: [canvasLeftRef, canvasRightRef],
     textLayers: [textLayerLeftRef, textLayerRightRef],
     onDrawn: setEffectiveScale,
-    onTextReady: (pageCount) => pageChangeCallbackRef.current(pageNumber, pageCount),
+    onTextReady: (pageCount) => onPageChange(pageNumber, pageCount),
     onError: setError,
   });
   const { renderedPages } = render;
@@ -182,101 +178,68 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
   const hoveredLink = shownLink?.layout === placedLayout ? shownLink : null;
   const hoveredAnchor = hoveredLink?.anchor ?? null;
 
-  useEffect(() => {
-    const handleSelectionChange = () => {
-      const selection = window.getSelection();
-      if (!selection || selection.isCollapsed) {
-        setPendingSelection(null);
-      }
-    };
-    globalThis.document.addEventListener("selectionchange", handleSelectionChange);
-    return () => globalThis.document.removeEventListener("selectionchange", handleSelectionChange);
-  }, []);
+  useEventListener(globalThis.document, "selectionchange", () => {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed) {
+      setPendingSelection(null);
+    }
+  });
 
-  const handleSearchShortcut = useSearchShortcut(openPanel, togglePanel, searchInputRef);
+  const handleSearchShortcut = useSearchShortcut(togglePanel);
 
   const { setChromeVisible } = chrome;
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (!document) {
-        return;
+  useEventListener(window, "keydown", (event) => {
+    if (!document) {
+      return;
+    }
+    const pageCount = document.numPages;
+    const step = viewMode === "spread" ? 2 : 1;
+    if (handleSearchShortcut(event)) {
+      return;
+    }
+    const travel = historyKey(event);
+    if (travel) {
+      event.preventDefault();
+      if (travel === "back") {
+        history.goBack();
+      } else {
+        history.goForward();
       }
-      const pageCount = document.numPages;
-      const step = viewMode === "spread" ? 2 : 1;
-      if (handleSearchShortcut(event)) {
-        return;
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+    if (isEditableTarget(event.target)) {
+      return;
+    }
+    const forwardKeys =
+      bindingDirection === "rtl" ? ["ArrowLeft", "PageDown"] : ["ArrowRight", "PageDown"];
+    const backwardKeys =
+      bindingDirection === "rtl" ? ["ArrowRight", "PageUp"] : ["ArrowLeft", "PageUp"];
+    if (forwardKeys.includes(event.key)) {
+      event.preventDefault();
+      setPageNumber((current) => Math.min(pageCount, current + step));
+      setChromeVisible(false);
+    } else if (backwardKeys.includes(event.key)) {
+      event.preventDefault();
+      setPageNumber((current) => Math.max(1, current - step));
+      setChromeVisible(false);
+    } else if (event.key === "Escape") {
+      if (hoveredAnchor) {
+        closeLinkPreview();
+      } else if (pendingSelection || activeHighlight) {
+        setPendingSelection(null);
+        setActiveHighlight(null);
+        window.getSelection()?.removeAllRanges();
+      } else if (openPanel || isViewMenuOpen) {
+        setOpenPanel(null);
+        setIsViewMenuOpen(false);
+      } else {
+        setChromeVisible((current) => !current);
       }
-      const travel = historyKey(event);
-      if (travel) {
-        event.preventDefault();
-        if (travel === "back") {
-          history.goBack();
-        } else {
-          history.goForward();
-        }
-        return;
-      }
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-      if (isEditableTarget(event.target)) {
-        return;
-      }
-      const forwardKeys =
-        bindingDirection === "rtl" ? ["ArrowLeft", "PageDown"] : ["ArrowRight", "PageDown"];
-      const backwardKeys =
-        bindingDirection === "rtl" ? ["ArrowRight", "PageUp"] : ["ArrowLeft", "PageUp"];
-      if (forwardKeys.includes(event.key)) {
-        event.preventDefault();
-        setPageNumber((current) => Math.min(pageCount, current + step));
-        setChromeVisible(false);
-      } else if (backwardKeys.includes(event.key)) {
-        event.preventDefault();
-        setPageNumber((current) => Math.max(1, current - step));
-        setChromeVisible(false);
-      } else if (event.key === "Escape") {
-        if (hoveredAnchor) {
-          closeLinkPreview();
-        } else if (pendingSelection || activeHighlight) {
-          setPendingSelection(null);
-          setActiveHighlight(null);
-          window.getSelection()?.removeAllRanges();
-        } else if (openPanel || isViewMenuOpen) {
-          setOpenPanel(null);
-          setIsViewMenuOpen(false);
-        } else {
-          setChromeVisible((current) => !current);
-        }
-      }
-    },
-    [
-      document,
-      viewMode,
-      bindingDirection,
-      isViewMenuOpen,
-      openPanel,
-      pendingSelection,
-      activeHighlight,
-      hoveredAnchor,
-      closeLinkPreview,
-      setOpenPanel,
-      setIsViewMenuOpen,
-      setChromeVisible,
-      handleSearchShortcut,
-      history,
-    ],
-  );
-
-  const keyDownRef = useRef(handleKeyDown);
-  useLayoutEffect(() => {
-    keyDownRef.current = handleKeyDown;
-  }, [handleKeyDown]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => keyDownRef.current(event);
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    }
+  });
 
   function highlightAt(
     stage: HTMLElement,
@@ -721,7 +684,6 @@ export function PdfReader({ book, initialPage = 1, onPageChange, onBack }: PdfRe
           )}
           {openPanel === "search" && (
             <BookSearchPanel
-              inputRef={searchInputRef}
               query={search.query}
               onQueryChange={search.setQuery}
               onSubmit={() => void search.submit()}

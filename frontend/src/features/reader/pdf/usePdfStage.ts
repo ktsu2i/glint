@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useEventListener } from "../../../shared/lib/useEventListener";
 
 export const minScale = 0.4;
 export const maxScale = 3;
@@ -12,34 +13,17 @@ type StageOptions = {
   onScroll: () => void;
 };
 
-export function usePdfStage({ scrollResetKey, ...handlers }: StageOptions) {
+export function usePdfStage({ scrollResetKey, onClick, onMouseUp, onScroll }: StageOptions) {
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [zoomMode, setZoomMode] = useState<ZoomMode>({ kind: "fit-page" });
   const [effectiveScale, setEffectiveScale] = useState(1);
   const stageNodeRef = useRef<HTMLDivElement | null>(null);
-  const observerRef = useRef<ResizeObserver | null>(null);
-  const cleanupRef = useRef<(() => void) | null>(null);
-  const effectiveScaleRef = useRef(1);
-  const handlersRef = useRef(handlers);
 
-  useEffect(() => {
-    handlersRef.current = handlers;
-  });
-
-  useEffect(() => {
-    effectiveScaleRef.current = effectiveScale;
-  }, [effectiveScale]);
-
-  const stageRef = useCallback((node: HTMLDivElement | null) => {
-    observerRef.current?.disconnect();
-    observerRef.current = null;
-    cleanupRef.current?.();
-    cleanupRef.current = null;
+  // React calls the cleanup instead of passing null, so the node is always there.
+  const stageRef = useCallback((node: HTMLDivElement) => {
     stageNodeRef.current = node;
-    if (!node) {
-      setStageSize({ width: 0, height: 0 });
-      return;
-    }
+    setStage(node);
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const { width, height } = entry.contentRect;
@@ -49,42 +33,34 @@ export function usePdfStage({ scrollResetKey, ...handlers }: StageOptions) {
       }
     });
     observer.observe(node);
-    observerRef.current = observer;
+    return () => {
+      observer.disconnect();
+      stageNodeRef.current = null;
+      setStage(null);
+      setStageSize({ width: 0, height: 0 });
+    };
+  }, []);
 
-    const handleWheel = (event: WheelEvent) => {
+  useEventListener(
+    stage,
+    "wheel",
+    (event) => {
       if (!event.ctrlKey) {
         return;
       }
       event.preventDefault();
       setZoomMode((current) => {
-        const base = current.kind === "manual" ? current.value : effectiveScaleRef.current;
+        const base = current.kind === "manual" ? current.value : effectiveScale;
         const factor = Math.exp(-event.deltaY * 0.01);
         const next = Math.min(maxScale, Math.max(minScale, base * factor));
         return { kind: "manual", value: next };
       });
-    };
-    const handleClick = (event: MouseEvent) => handlersRef.current.onClick(event, node);
-    const handleMouseUp = () => handlersRef.current.onMouseUp(node);
-    const handleScroll = () => handlersRef.current.onScroll();
-    node.addEventListener("wheel", handleWheel, { passive: false });
-    node.addEventListener("click", handleClick);
-    node.addEventListener("mouseup", handleMouseUp);
-    node.addEventListener("scroll", handleScroll);
-    cleanupRef.current = () => {
-      node.removeEventListener("wheel", handleWheel);
-      node.removeEventListener("click", handleClick);
-      node.removeEventListener("mouseup", handleMouseUp);
-      node.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
-
-  useEffect(
-    () => () => {
-      observerRef.current?.disconnect();
-      cleanupRef.current?.();
     },
-    [],
+    { passive: false },
   );
+  useEventListener(stage, "click", (event, node) => onClick(event, node));
+  useEventListener(stage, "mouseup", (_event, node) => onMouseUp(node));
+  useEventListener(stage, "scroll", () => onScroll());
 
   useEffect(() => {
     const node = stageNodeRef.current;

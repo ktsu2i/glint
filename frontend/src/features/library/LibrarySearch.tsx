@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { BookOpenTextIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../../shared/api/books";
@@ -33,6 +32,12 @@ type LibrarySearchFieldProps = {
   onClose: () => void;
 };
 
+// The field appears when the search opens, with the last query selected to type over.
+function selectInput(input: HTMLInputElement | null) {
+  input?.focus();
+  input?.select();
+}
+
 export function LibrarySearchField({
   searchInput,
   searchStatus,
@@ -42,12 +47,6 @@ export function LibrarySearchField({
   onClose,
 }: LibrarySearchFieldProps) {
   const { t } = useTranslation();
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
 
   const isSearching = searchStatus === "loading";
   const canSubmit = searchInput.trim().length > 0 && !isSearching;
@@ -71,7 +70,7 @@ export function LibrarySearchField({
     >
       <MagnifyingGlassIcon size={14} aria-hidden="true" />
       <input
-        ref={inputRef}
+        ref={selectInput}
         type="search"
         aria-label={t("librarySearch.inputAria")}
         placeholder={t("librarySearch.placeholder")}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { normalizePageText } from "../../../shared/lib/text";
@@ -40,10 +40,9 @@ export function usePdfPageRender({
   const { t } = useTranslation();
   const [renderedPages, setRenderedPages] = useState<number[]>([]);
   const [readableText, setReadableText] = useState<ReadableText>(noText);
-  const callbacksRef = useRef({ onDrawn, onTextReady, onError });
-  useEffect(() => {
-    callbacksRef.current = { onDrawn, onTextReady, onError };
-  });
+  const drawn = useEffectEvent(onDrawn);
+  const textReady = useEffectEvent(onTextReady);
+  const failed = useEffectEvent(onError);
 
   useEffect(() => {
     if (!document) {
@@ -140,7 +139,7 @@ export function usePdfPageRender({
         canvas.style.height = `${Math.floor(source.viewport.height)}px`;
         context.drawImage(source.canvas, 0, 0);
       }
-      callbacksRef.current.onDrawn(scale);
+      drawn(scale);
       setRenderedPages(pageNumbers);
 
       const textContents = await Promise.all(pages.map((page) => page.getTextContent()));
@@ -158,7 +157,7 @@ export function usePdfPageRender({
         )
         .join("\n\n");
       setReadableText({ pageNumber, text });
-      callbacksRef.current.onTextReady(pdfDocument.numPages);
+      textReady(pdfDocument.numPages);
 
       for (const [index, textContent] of textContents.entries()) {
         const container = textLayerContainers[index];
@@ -206,7 +205,7 @@ export function usePdfPageRender({
 
     renderPages().catch((reason: unknown) => {
       if (active && !(reason instanceof Error && reason.name === "RenderingCancelledException")) {
-        callbacksRef.current.onError(errorMessage(reason, t("error.renderPage")));
+        failed(errorMessage(reason, t("error.renderPage")));
       }
     });
 

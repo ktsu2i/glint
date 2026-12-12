@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { TextAaIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
@@ -38,6 +38,7 @@ import { useEpubNote } from "./useEpubNote";
 import { useEpubSettings } from "./useEpubSettings";
 import { useFoliateView, type FoliateHandlers } from "./useFoliateView";
 import { usePlaceLabels } from "./usePlaceLabels";
+import { useEventListener } from "../../../shared/lib/useEventListener";
 import "../common/reader.css";
 import "./epub.css";
 
@@ -90,10 +91,6 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const pageRangeRef = useRef<Range | null>(null);
   // foliate-js reports the same place again when the layout settles; only a move closes a note.
   const placeRef = useRef("");
-  const pageChangeCallbackRef = useRef(onPageChange);
-  useEffect(() => {
-    pageChangeCallbackRef.current = onPageChange;
-  }, [onPageChange]);
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight | null>(null);
   const readerRef = useRef<HTMLElement>(null);
@@ -118,7 +115,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
       placeRef.current = next.cfi;
       pageRangeRef.current = pageRange;
       if (next.sectionCount > 0) {
-        pageChangeCallbackRef.current(next.section, next.sectionCount, next.cfi);
+        onPageChange(next.section, next.sectionCount, next.cfi);
       }
     },
     onLink: (detail, foliateView) => {
@@ -152,8 +149,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
   const readAloud = useReadAloud();
 
   const annotationHitRef = useRef(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const handleSearchShortcut = useSearchShortcut(openPanel, togglePanel, searchInputRef);
+  const handleSearchShortcut = useSearchShortcut(togglePanel);
 
   useEpubReadAloud({ readAloud, view, pageCFI: location?.cfi ?? "", pageRangeRef });
 
@@ -341,17 +337,7 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     };
   }, [handleKeyDown, handleWheel, handleClick, handleSelection, handleAnnotation, clearSelection]);
 
-  useEffect(() => {
-    const stage = stageRef.current;
-    const onKeyDown = (event: KeyboardEvent) => handlersRef.current?.handleKeyDown(event);
-    const onWheel = (event: WheelEvent) => handlersRef.current?.handleWheel(event);
-    window.addEventListener("keydown", onKeyDown);
-    stage?.addEventListener("wheel", onWheel, { passive: true });
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      stage?.removeEventListener("wheel", onWheel);
-    };
-  }, []);
+  useEventListener(window, "keydown", handleKeyDown);
 
   /** Moves by a jump rather than a page turn, so the history can return. */
   function jumpTo(target: string, group?: string) {
@@ -424,7 +410,11 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
     >
       <div className="reader-drag-region" aria-hidden="true" />
 
-      <div className={`epub-stage${isReady ? "" : " is-loading"}`} ref={stageRef} />
+      <div
+        className={`epub-stage${isReady ? "" : " is-loading"}`}
+        ref={stageRef}
+        onWheel={(event) => handleWheel(event.nativeEvent)}
+      />
       {error && (
         <div className="reader-error" role="alert">
           {error}
@@ -636,7 +626,6 @@ export function EpubReader({ book, initialSection = 1, onPageChange, onBack }: E
           )}
           {openPanel === "search" && (
             <BookSearchPanel
-              inputRef={searchInputRef}
               query={search.query}
               onQueryChange={search.setQuery}
               onSubmit={() => {
