@@ -53,7 +53,7 @@ export function AppearancePanel({ theme }: { theme: ThemeSetting }) {
 
   return (
     <>
-      <SettingsSection title={t("settings.theme")}>
+      <SettingsSection title={t("settings.theme")} note={t("settings.themeNote")}>
         <div className="settings-themes" role="group" aria-label={t("settings.theme")}>
           {themeOptions.map((option) => (
             <button
@@ -75,7 +75,7 @@ export function AppearancePanel({ theme }: { theme: ThemeSetting }) {
       </SettingsSection>
       <SettingsError message={theme.error} />
 
-      <SettingsSection title={t("settings.appIcon")}>
+      <SettingsSection title={t("settings.appIcon")} note={t("settings.appIconNote")}>
         <div className="settings-app-icons" role="group" aria-label={t("settings.appIcon")}>
           {appIcons.map(({ id, image }) => (
             <button

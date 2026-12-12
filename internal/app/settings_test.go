@@ -41,7 +41,7 @@ func TestSettingsServiceRoundTripsAndLocalizesErrors(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "ember", accent.Accent)
 	_, err = service.SaveAccentSettings(app.SaveAccentSettingsRequest{Accent: "teal"})
-	assert.EqualError(t, err, "App icon must be evergreen, violet, ember, cobalt, coral, or graphite.")
+	assert.EqualError(t, err, "Icon must be evergreen, violet, ember, cobalt, coral, or graphite.")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:appearance-changed", data: app.AppearanceSettings{Theme: "dark"}},
 	}, emitter.events)

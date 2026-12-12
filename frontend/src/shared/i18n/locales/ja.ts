@@ -132,7 +132,10 @@ export const ja: Record<TranslationKey, string> = {
   "settings.themeLight": "ライト",
   "settings.themeDark": "ダーク",
   "settings.themeSystem": "システム",
-  "settings.appIcon": "アプリアイコン",
+  "settings.themeNote":
+    "本棚とリーダーの明るさを切り替えます。PDFのページは元の色のまま表示されます。",
+  "settings.appIcon": "アイコン",
+  "settings.appIconNote": "DockとFinderに表示されるアイコンが変わります。",
   "settings.accentEvergreen": "エバーグリーン",
   "settings.accentViolet": "バイオレット",
   "settings.accentEmber": "エンバー",

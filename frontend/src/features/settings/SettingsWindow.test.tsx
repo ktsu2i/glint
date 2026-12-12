@@ -288,7 +288,7 @@ describe("SettingsWindow", () => {
     render(<SettingsWindowApp />);
     await openTab("表示");
 
-    const group = await screen.findByRole("group", { name: "アプリアイコン" });
+    const group = await screen.findByRole("group", { name: "アイコン" });
     expect(group.querySelectorAll("button img")).toHaveLength(6);
     const evergreen = screen.getByRole("button", { name: "エバーグリーン" });
     await waitFor(() => expect(evergreen.getAttribute("aria-pressed")).toBe("true"));

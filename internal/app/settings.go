@@ -153,8 +153,8 @@ func (s *SettingsService) SaveAccentSettings(request SaveAccentSettingsRequest) 
 	})
 	if errors.Is(err, settings.ErrInvalidAccent) {
 		return AccentSettings{}, s.text.error(s.ctx,
-			"App icon must be evergreen, violet, ember, cobalt, coral, or graphite.",
-			"アプリアイコンは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
+			"Icon must be evergreen, violet, ember, cobalt, coral, or graphite.",
+			"アイコンは evergreen、violet、ember、cobalt、coral、graphite のいずれかを指定してください。",
 		)
 	}
 	if err != nil {
