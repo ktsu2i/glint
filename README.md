@@ -4,22 +4,27 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/ktsu2i/glint/releases/latest"><img src="https://img.shields.io/github/v/release/ktsu2i/glint?style=flat&label=release" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-lightgrey?style=flat&logo=apple" alt="macOS 13 or later">
+  <strong>A minimal ebook reader for macOS, with your AI agent reading along.</strong>
+  <br>
+  Keep PDFs and EPUBs on a local shelf. A built-in MCP server lets AI search and read them.
+  <br>
+  <br>
+  <a href="#features">Features</a>
+  ·
+  <a href="#installation">Installation</a>
+  ·
+  <a href="https://github.com/ktsu2i/glint/releases/latest">Download</a>
 </p>
 
 <p align="center">
-  <sub><strong>English</strong> · <a href="README.ja.md">日本語</a></sub>
+  <a href="https://github.com/ktsu2i/glint/releases/latest"><img src="https://img.shields.io/github/v/release/ktsu2i/glint?style=for-the-badge&label=Release" alt="Latest release"></a>
+  <a href="https://github.com/ktsu2i/glint/actions/workflows/test.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/glint/test.yaml?branch=main&style=for-the-badge&label=Test" alt="Test status"></a>
+  <a href="https://github.com/ktsu2i/glint/actions/workflows/e2e.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/glint/e2e.yaml?branch=main&style=for-the-badge&label=E2E" alt="E2E status"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%2013%2B-lightgrey?style=for-the-badge&logo=apple" alt="macOS 13 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ktsu2i/glint?style=for-the-badge&label=License" alt="MIT License"></a>
 </p>
 
-<h2 align="center">A minimal ebook reader, with your AI reading along.</h2>
-
-<p align="center">
-  Open source. Keep PDFs and EPUBs on a local shelf on your Mac. A built-in MCP server lets AI search and read them.
-</p>
-
-<h3 align="center"><a href="https://github.com/ktsu2i/glint/releases/latest"><ins>Download Glint</ins></a> &nbsp;·&nbsp; <a href="#install"><ins>Install with Homebrew →</ins></a></h3>
+<p align="center"><strong>English</strong> | <a href="README.ja.md">日本語</a></p>
 
 <p align="center">
   <img src="assets/demo.gif" alt="Opening and reading a book in Glint" width="100%">
@@ -36,7 +41,7 @@ No account, no telemetry, no Electron.
 - **Read aloud** — Listen to the page as it turns by itself.
 - **MCP server** — Let AI agents read your library, read-only.
 
-## Install
+## Installation
 
 On macOS 13 or later:
 

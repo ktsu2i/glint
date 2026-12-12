@@ -1,25 +1,30 @@
 <h1 align="center">
-  <img src="assets/logo.png" alt="Glint のロゴ" width="128">
+  <img src="assets/logo.png" alt="Glint logo" width="128">
   <br>Glint
 </h1>
 
 <p align="center">
-  <a href="https://github.com/ktsu2i/glint/releases/latest"><img src="https://img.shields.io/github/v/release/ktsu2i/glint?style=flat&label=release" alt="最新リリース"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat" alt="ライセンス: MIT"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-lightgrey?style=flat&logo=apple" alt="macOS 13 以降">
+  <strong>AI エージェントと一緒に読める、macOS 向けのミニマルな電子書籍リーダー</strong>
+  <br>
+  PDF と EPUB を手元の本棚に。MCP サーバーを内蔵していて、AI が本を検索して読めます。
+  <br>
+  <br>
+  <a href="#主な機能">主な機能</a>
+  ·
+  <a href="#インストール">インストール</a>
+  ·
+  <a href="https://github.com/ktsu2i/glint/releases/latest">ダウンロード</a>
 </p>
 
 <p align="center">
-  <sub><a href="README.md">English</a> · <strong>日本語</strong></sub>
+  <a href="https://github.com/ktsu2i/glint/releases/latest"><img src="https://img.shields.io/github/v/release/ktsu2i/glint?style=for-the-badge&label=Release" alt="Latest release"></a>
+  <a href="https://github.com/ktsu2i/glint/actions/workflows/test.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/glint/test.yaml?branch=main&style=for-the-badge&label=Test" alt="Test status"></a>
+  <a href="https://github.com/ktsu2i/glint/actions/workflows/e2e.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/glint/e2e.yaml?branch=main&style=for-the-badge&label=E2E" alt="E2E status"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%2013%2B-lightgrey?style=for-the-badge&logo=apple" alt="macOS 13 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ktsu2i/glint?style=for-the-badge&label=License" alt="MIT License"></a>
 </p>
 
-<h2 align="center">AI と一緒に読める、ミニマルな電子書籍リーダー。</h2>
-
-<p align="center">
-  オープンソース。PDF と EPUB を Mac の中の本棚に。MCP サーバーを内蔵していて、AI が本を検索して読めます。
-</p>
-
-<h3 align="center"><a href="https://github.com/ktsu2i/glint/releases/latest"><ins>Glint をダウンロード</ins></a> &nbsp;·&nbsp; <a href="#インストール"><ins>Homebrew でインストール →</ins></a></h3>
+<p align="center"><a href="README.md">English</a> | <strong>日本語</strong></p>
 
 <p align="center">
   <img src="assets/demo.gif" alt="Glint で本を開いて読む様子" width="100%">
