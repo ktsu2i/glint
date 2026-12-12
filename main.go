@@ -101,12 +101,14 @@ func run() error {
 		OnShutdown: saveAndClose(mainWindowState, store),
 	})
 	booksSvc := app.NewBooksService(books.New(store, dataDirectory), assetSrv, settingsManager, desktop)
-	settingsSvc := app.NewSettingsService(settingsManager, desktop.Event)
+	appIcon := app.NewAccentAppIcon()
+	settingsSvc := app.NewSettingsService(settingsManager, desktop.Event, appIcon)
 	settingsWindow := app.NewSettingsWindow(desktop)
 	desktop.Menu.SetApplicationMenu(app.ApplicationMenu("Glint", settingsWindow.Show))
 	desktop.RegisterService(application.NewService(booksSvc))
 	desktop.RegisterService(application.NewService(settingsSvc))
 	desktop.Event.OnApplicationEvent(events.Common.ApplicationStarted, startUpdater)
+	desktop.Event.OnApplicationEvent(events.Common.ApplicationStarted, restoreAppIcon(settingsManager, appIcon))
 	mainWindow := desktop.Window.NewWithOptions(mainWindowState.Options(context.Background(), application.WebviewWindowOptions{
 		Title:            "Glint",
 		Width:            1440,
@@ -134,6 +136,12 @@ func saveAndClose(mainWindowState *app.MainWindowState, store *library.Store) fu
 
 func startUpdater(*application.ApplicationEvent) {
 	update.Start()
+}
+
+func restoreAppIcon(manager *settings.Manager, icon *app.AccentAppIcon) func(*application.ApplicationEvent) {
+	return func(*application.ApplicationEvent) {
+		app.RestoreAccentAppIcon(context.Background(), manager, icon)
+	}
 }
 
 func resolveDataDirectory() (string, error) {

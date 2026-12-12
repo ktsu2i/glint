@@ -78,3 +78,11 @@ func TestShutdownSavesWindowStateAndClosesLibrary(t *testing.T) {
 func TestApplicationStartedCallsUpdater(t *testing.T) {
 	assert.NotPanics(t, func() { glint.StartUpdater(nil) })
 }
+
+func TestApplicationStartedRestoresTheAppIcon(t *testing.T) {
+	store := library.New(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, store.Connect())
+	t.Cleanup(func() { _ = store.Close() })
+
+	assert.NotPanics(t, func() { glint.RestoreAppIcon(settings.NewManager(store), app.NewAccentAppIcon())(nil) })
+}

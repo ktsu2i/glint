@@ -63,17 +63,25 @@ type eventEmitter interface {
 
 var _ eventEmitter = (*application.EventManager)(nil)
 
+type accentIconApplier interface {
+	Apply(accent string)
+}
+
+var _ accentIconApplier = (*AccentAppIcon)(nil)
+
 type SettingsService struct {
 	base
 	settings   *settings.Manager
+	icon       accentIconApplier
 	text       localizer
 	events     eventEmitter
 	executable func() (string, error)
 }
 
-func NewSettingsService(manager *settings.Manager, events eventEmitter) *SettingsService {
+func NewSettingsService(manager *settings.Manager, events eventEmitter, icon accentIconApplier) *SettingsService {
 	return &SettingsService{
 		settings:   manager,
+		icon:       icon,
 		text:       localizer{settings: manager},
 		events:     events,
 		executable: defaultExecutable,
@@ -146,6 +154,9 @@ func (s *SettingsService) SaveAccentSettings(request SaveAccentSettingsRequest) 
 		return AccentSettings{}, err
 	}
 	result := AccentSettings{Accent: string(saved.Accent)}
+	if s.icon != nil {
+		s.icon.Apply(result.Accent)
+	}
 	s.emit(accentChangedEvent, result)
 	return result, nil
 }
