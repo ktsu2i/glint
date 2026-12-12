@@ -237,6 +237,21 @@ func TestEPUBIndexBatchesAndUnavailableSections(t *testing.T) {
 	}), "index_failure")
 }
 
+func TestEPUBIndexSavesASpineOfExactlyOneBatch(t *testing.T) {
+	h := newHarness(t)
+	path := newSampleEPUB(t, func(files map[string]string) {
+		files["OEBPS/content.opf"] = strings.Replace(
+			files["OEBPS/content.opf"],
+			`<itemref idref="chap3"/>`,
+			strings.Repeat(`<itemref idref="chap3"/>`, books.EpubIndexBatchSize-2),
+			1,
+		)
+	})
+	book := h.importBook(path)
+	assert.Equal(t, books.EpubIndexBatchSize, book.IndexedSegments)
+	assert.Equal(t, books.EpubIndexBatchSize+1, book.NextSegment)
+}
+
 func TestEPUBImportAndReplacementReportIndexingFailures(t *testing.T) {
 	for _, mode := range []string{"import", "open", "relink"} {
 		t.Run(mode, func(t *testing.T) {
@@ -325,4 +340,20 @@ func TestSaveSegmentsUsesSectionKindForEPUB(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, hits, 1)
 	assert.Equal(t, library.SpineLocation(0), hits[0].Location)
+}
+
+func TestSaveSegmentsKeepsTheKindOfEachFormat(t *testing.T) {
+	h := newHarness(t)
+	ctx := t.Context()
+	epub := h.importBook(newSampleEPUB(t)).Book
+	pdf := h.importBook(h.writePDF("Guide.pdf", "%PDF-1.7\nguide")).Book
+	h.saveSegments(epub.ID, 3, library.BookSegment{Ordinal: 1, Location: library.SpineLocation(0), Text: "section"})
+	h.saveSegments(pdf.ID, 1, pdfSegment(1, "page"))
+
+	for book, kind := range map[string]string{epub.ID: library.SegmentKindSection, pdf.ID: library.SegmentKindPage} {
+		segments, err := h.store.ListBookSegments(ctx, book, 1, 1)
+		require.NoError(t, err)
+		require.Len(t, segments, 1)
+		assert.Equal(t, kind, segments[0].Kind)
+	}
 }

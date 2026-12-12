@@ -12,6 +12,7 @@ const (
 	MaxBookPageTextBytes = maxBookPageTextBytes
 	MaxEPUBCoverBytes    = maxEPUBCoverBytes
 	MaxEPUBFileBytes     = maxEPUBFileBytes
+	MaxLinkBytes         = maxLinkBytes
 )
 
 var (

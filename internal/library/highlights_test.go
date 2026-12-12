@@ -3,6 +3,7 @@ package library_test
 import (
 	"math"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -115,6 +116,56 @@ func TestStoreValidatesHighlights(t *testing.T) {
 	_, err = store.ListHighlights(t.Context(), "missing")
 	assert.ErrorIs(t, err, library.ErrBookNotFound)
 	assert.ErrorIs(t, store.DeleteHighlight(t.Context(), book.ID, 0), library.ErrInvalidHighlight)
+}
+
+func TestStoreAcceptsHighlightsAtTheirLimits(t *testing.T) {
+	store, err := openStore(filepath.Join(t.TempDir(), "library.sqlite3"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	now := time.Now()
+	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
+	require.NoError(t, err)
+	tolerance := library.RectTolerance
+
+	valid := map[string]func(*library.NewHighlight){
+		"only page of a one-page book": func(h *library.NewHighlight) {
+			h.PageCount = 1
+			withPDF(h, func(l *library.PDFHighlightLocation) { l.Page = 1 })
+		},
+		"last page": func(h *library.NewHighlight) {
+			withPDF(h, func(l *library.PDFHighlightLocation) { l.Page = h.PageCount })
+		},
+		"longest text": func(h *library.NewHighlight) {
+			h.Text = strings.Repeat("あ", library.MaxHighlightTextRunes)
+		},
+		"most rects": func(h *library.NewHighlight) {
+			withPDF(h, func(l *library.PDFHighlightLocation) {
+				l.Rects = slices.Repeat(l.Rects[:1], library.MaxHighlightRects)
+			})
+		},
+		"rect at the top left tolerance": func(h *library.NewHighlight) {
+			withPDF(h, func(l *library.PDFHighlightLocation) {
+				l.Rects[0] = library.HighlightRect{X: -tolerance, Y: -tolerance, Width: 0.5, Height: 0.5}
+			})
+		},
+		"rect at the bottom right tolerance": func(h *library.NewHighlight) {
+			withPDF(h, func(l *library.PDFHighlightLocation) {
+				l.Rects[0] = library.HighlightRect{X: 0, Y: 0, Width: 1 + tolerance, Height: 1 + tolerance}
+			})
+		},
+		"longest cfi": func(h *library.NewHighlight) {
+			cfi := "epubcfi(" + strings.Repeat("2", library.MaxHighlightCFIBytes-len("epubcfi()")) + ")"
+			h.Location = library.EPUBHighlightLocation{Section: 2, CFI: cfi}
+		},
+	}
+	for name, mutate := range valid {
+		t.Run(name, func(t *testing.T) {
+			input := sampleHighlight(2)
+			mutate(&input)
+			_, err := store.SaveHighlight(t.Context(), book.ID, input, now)
+			assert.NoError(t, err)
+		})
+	}
 }
 
 func TestStoreDeletesHighlightsOnlyFromTheirBook(t *testing.T) {

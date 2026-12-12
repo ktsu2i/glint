@@ -173,6 +173,14 @@ func TestXHTMLHeadingUsesFirstNonEmptySectionHeading(t *testing.T) {
 	}
 }
 
+func TestXHTMLKeepsTextAroundScriptsAndStyles(t *testing.T) {
+	content, err := books.XhtmlToPlainText(strings.NewReader(
+		"<html><body><p>before</p></style><style>hidden</style><script>ignored</script><p>after</p></body></html>",
+	))
+	require.NoError(t, err)
+	assert.Equal(t, "before\nafter", content.Text)
+}
+
 func TestExtractSpineItemTextTruncatesOversizedSection(t *testing.T) {
 	large := strings.Repeat("a", books.MaxBookPageTextBytes+1024)
 	path := newSampleEPUB(t, func(files map[string]string) {

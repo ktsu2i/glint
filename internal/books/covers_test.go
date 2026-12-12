@@ -65,6 +65,16 @@ func TestEPUBCoverReportsInvalidEntries(t *testing.T) {
 	}
 }
 
+func TestEPUBCoverAcceptsTheLargestImageAndNamesItByHash(t *testing.T) {
+	h := newHarness(t)
+	path := newSampleEPUB(t, func(files map[string]string) {
+		files["OEBPS/images/cover.png"] = strings.Repeat("x", books.MaxEPUBCoverBytes)
+	})
+	book := h.importBook(path).Book
+	assert.Equal(t, "ready", book.CoverThumbnailStatus)
+	assert.Equal(t, book.ID+"-"+book.FileHash[:12]+".png", filepath.Base(book.CoverThumbnailPath))
+}
+
 func TestEPUBCoverReportsFileErrors(t *testing.T) {
 	h := newHarness(t)
 	path := newSampleEPUB(t)

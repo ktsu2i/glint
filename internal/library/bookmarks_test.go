@@ -57,6 +57,8 @@ func TestStoreValidatesAndClearsStaleBookmarks(t *testing.T) {
 	book, err := store.Import(t.Context(), "book-1", "/tmp/Guide.pdf", "hash-1", "pdf", 10, now)
 	require.NoError(t, err)
 
+	_, err = store.SaveBookmark(t.Context(), book.ID, pdfBookmark(1, 1), now)
+	require.NoError(t, err, "the only page of a one-page book can be bookmarked")
 	_, err = store.SaveBookmark(t.Context(), book.ID, pdfBookmark(0, 10), now)
 	assert.ErrorIs(t, err, library.ErrInvalidBookmark)
 	_, err = store.SaveBookmark(t.Context(), book.ID, pdfBookmark(11, 10), now)
