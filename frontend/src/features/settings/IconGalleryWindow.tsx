@@ -10,7 +10,10 @@ import "./settings.css";
 
 const groupNameKeys: Record<IconGroupId, TranslationKey> = {
   basic: "icons.group.basic",
-  finishes: "icons.group.finishes",
+  gradient: "icons.group.gradient",
+  neon: "icons.group.neon",
+  glass: "icons.group.glass",
+  clay: "icons.group.clay",
   specials: "icons.group.specials",
   year: "icons.group.year",
   nature: "icons.group.nature",
@@ -89,12 +92,13 @@ export function IconGalleryWindow() {
                     <button
                       key={item}
                       type="button"
+                      aria-label={iconName(item, t)}
+                      title={iconName(item, t)}
                       aria-pressed={gallery.inUse === item}
                       disabled={gallery.busy}
                       onClick={() => void gallery.use(item)}
                     >
                       <IconArt icon={item} size={76} />
-                      <span>{iconName(item, t)}</span>
                     </button>
                   ))}
                 </div>

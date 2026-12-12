@@ -64,7 +64,8 @@ describe("IconGalleryWindow", () => {
 
     expect(await screen.findByRole("heading", { name: "App Icons", level: 1 })).toBeTruthy();
     expect(screen.getByText("101 icons")).toBeTruthy();
-    expect(screen.getAllByRole("region")).toHaveLength(10);
+    expect(screen.getAllByRole("region")).toHaveLength(13);
+    expect(icon("Neon · Ember").getAttribute("title")).toBe("Neon · Ember");
     await waitFor(() => expect(icon("Violet").getAttribute("aria-pressed")).toBe("true"));
     expect(icon("Gold foil").getAttribute("aria-pressed")).toBe("false");
     await waitFor(() => expect(document.documentElement.dataset.accent).toBe("violet"));
@@ -113,7 +114,7 @@ describe("IconGalleryWindow", () => {
     });
     expect(
       screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")),
-    ).toEqual(["Finishes", "Seasons and nature", "Atmosphere"]);
+    ).toEqual(["Glass", "Seasons and nature", "Atmosphere"]);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
       target: { value: "nothing like this" },

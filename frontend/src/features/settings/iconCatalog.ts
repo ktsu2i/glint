@@ -4,7 +4,10 @@ import type { AccentPreference, IconPreference } from "../../shared/api/settings
 
 export type IconGroupId =
   | "basic"
-  | "finishes"
+  | "gradient"
+  | "neon"
+  | "glass"
+  | "clay"
   | "specials"
   | "year"
   | "nature"
@@ -32,38 +35,27 @@ export const basicIcons: IconPreference[] = [
   "graphite-light",
 ];
 
+export const accentOptions: AccentPreference[] = [
+  "evergreen",
+  "violet",
+  "ember",
+  "cobalt",
+  "coral",
+  "graphite",
+];
+
+/** One finish in every color, in the order of the themes. */
+function finishInEveryColor(name: "gradient" | "neon" | "glass" | "clay"): IconPreference[] {
+  return accentOptions.map((accent) => `${name}-${accent}` as const);
+}
+
 /** The gallery in the order it shows: the basic tiles first, then the rest by kind. */
 export const iconGroups: IconGroup[] = [
   { id: "basic", items: basicIcons },
-  {
-    id: "finishes",
-    items: [
-      "gradient-evergreen",
-      "gradient-violet",
-      "gradient-ember",
-      "gradient-cobalt",
-      "gradient-coral",
-      "gradient-graphite",
-      "neon-evergreen",
-      "neon-violet",
-      "neon-ember",
-      "neon-cobalt",
-      "neon-coral",
-      "neon-graphite",
-      "glass-evergreen",
-      "glass-violet",
-      "glass-ember",
-      "glass-cobalt",
-      "glass-coral",
-      "glass-graphite",
-      "clay-evergreen",
-      "clay-violet",
-      "clay-ember",
-      "clay-cobalt",
-      "clay-coral",
-      "clay-graphite",
-    ],
-  },
+  { id: "gradient", items: finishInEveryColor("gradient") },
+  { id: "neon", items: finishInEveryColor("neon") },
+  { id: "glass", items: finishInEveryColor("glass") },
+  { id: "clay", items: finishInEveryColor("clay") },
   {
     id: "specials",
     items: [
@@ -109,15 +101,6 @@ export const iconGroups: IconGroup[] = [
   { id: "atmosphere", items: ["candlelight", "ocean", "forest", "sumi", "stained-glass", "lava"] },
   { id: "craft", items: ["knit", "papercut", "mosaic", "cross-stitch", "linocut", "leather"] },
   { id: "retro", items: ["terminal", "vaporwave", "lcd", "wireframe", "e-ink", "liquid-chrome"] },
-];
-
-export const accentOptions: AccentPreference[] = [
-  "evergreen",
-  "violet",
-  "ember",
-  "cobalt",
-  "coral",
-  "graphite",
 ];
 
 export const accentNameKeys: Record<AccentPreference, TranslationKey> = {

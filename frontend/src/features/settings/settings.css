@@ -602,23 +602,16 @@ body:has(.settings-window) {
 .icon-gallery-items {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px 8px;
+  gap: 6px 8px;
 }
 
 .icon-gallery-items button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 4px;
+  display: grid;
+  place-items: center;
+  padding: 10px 0;
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--settings-ink);
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.25;
-  text-align: center;
   cursor: pointer;
 }
 
