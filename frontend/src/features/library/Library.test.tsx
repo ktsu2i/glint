@@ -44,6 +44,12 @@ function shelfHeading(name: string) {
 }
 
 describe("Library", () => {
+  it("decodes a cover during paint so WebKit does not leave it blank", () => {
+    render(<Library {...defaultProps} books={[availableBook]} />);
+    const card = screen.getByRole("button", { name: "Systems Guideを開く" });
+    expect(card.querySelector("img")?.getAttribute("decoding")).toBe("sync");
+  });
+
   it("drags a book card by its ID, but not while it is busy or being renamed", async () => {
     const { rerender } = render(<Library {...defaultProps} books={[availableBook]} />);
     const card = screen.getByRole("button", { name: "Systems Guideを開く" }).closest("article")!;

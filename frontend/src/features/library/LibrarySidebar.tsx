@@ -93,7 +93,7 @@ export function LibrarySidebar({
           <div className="library-recent-book">
             <span className="library-recent-cover" aria-hidden="true">
               {recent.coverUrl ? (
-                <img src={recent.coverUrl} alt="" />
+                <img src={recent.coverUrl} alt="" decoding="sync" />
               ) : (
                 <PlaceholderCover book={recent} />
               )}

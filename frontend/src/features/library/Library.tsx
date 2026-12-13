@@ -141,7 +141,10 @@ export function Library({
                       <span className="book-cover">
                         {book.coverUrl ? (
                           // The card is dragged as a whole, not its cover image.
-                          <img src={book.coverUrl} alt="" draggable={false} />
+                          // WebKit sometimes misses the repaint after decoding an image
+                          // asynchronously, leaving the cover blank until hover; decode
+                          // it during paint instead.
+                          <img src={book.coverUrl} alt="" draggable={false} decoding="sync" />
                         ) : (
                           <PlaceholderCover book={book} />
                         )}
