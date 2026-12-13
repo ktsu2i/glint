@@ -10,8 +10,31 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ToolButton } from "../../../shared/components/ToolButton";
+import type { ShortcutAction } from "../../../shared/shortcuts/keymap";
 
 export type ReaderPanel = "toc" | "search" | "bookmarks" | "highlights";
+
+/** The shortcut actions that open or close a panel. */
+export const panelActions = [
+  "reader.toc",
+  "reader.search",
+  "reader.bookmarks",
+  "reader.highlights",
+] as const satisfies readonly ShortcutAction[];
+
+type PanelAction = (typeof panelActions)[number];
+
+/** The panel each panel action opens or closes. */
+export const panelShortcuts: Record<PanelAction, ReaderPanel> = {
+  "reader.toc": "toc",
+  "reader.search": "search",
+  "reader.bookmarks": "bookmarks",
+  "reader.highlights": "highlights",
+};
+
+export function isPanelAction(action: ShortcutAction): action is PanelAction {
+  return Object.hasOwn(panelShortcuts, action);
+}
 
 export function useReaderPanel() {
   const [openPanel, setOpenPanel] = useState<ReaderPanel | null>(null);

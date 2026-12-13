@@ -15,7 +15,13 @@ import {
 } from "../common/HighlightToolbars";
 import { ReaderBottomBar } from "../common/ReaderBottomBar";
 import { ReaderSheet } from "../common/ReaderSheet";
-import { ReaderTopBar, useReaderPanel } from "../common/ReaderTopBar";
+import {
+  isPanelAction,
+  panelActions,
+  panelShortcuts,
+  ReaderTopBar,
+  useReaderPanel,
+} from "../common/ReaderTopBar";
 import {
   ChoiceSection,
   LayoutSection,
@@ -70,7 +76,7 @@ const sliderSteps = 1000;
 
 // The search comes first, as ⌘F also works from a text field.
 const epubActions = [
-  "reader.search",
+  ...panelActions,
   "reader.back",
   "reader.forward",
   "reader.nextPage",
@@ -214,8 +220,8 @@ export function EpubReader({
         if (direction) {
           turnPage(direction);
           setChromeVisible(false);
-        } else if (action === "reader.search") {
-          togglePanel("search");
+        } else if (isPanelAction(action)) {
+          togglePanel(panelShortcuts[action]);
         } else if (action === "reader.back") {
           history.goBack();
         } else {

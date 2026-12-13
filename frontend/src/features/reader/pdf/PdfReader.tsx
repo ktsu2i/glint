@@ -14,7 +14,13 @@ import {
 import { elementAnchor } from "../common/LinkPreview";
 import { ReaderBottomBar } from "../common/ReaderBottomBar";
 import { ReaderSheet } from "../common/ReaderSheet";
-import { ReaderTopBar, useReaderPanel } from "../common/ReaderTopBar";
+import {
+  isPanelAction,
+  panelActions,
+  panelShortcuts,
+  ReaderTopBar,
+  useReaderPanel,
+} from "../common/ReaderTopBar";
 import { LayoutSection, ReaderViewMenu, ScaleSection } from "../common/ReaderViewMenu";
 import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
@@ -75,7 +81,7 @@ type PdfReaderProps = {
 
 // The search comes first, as ⌘F also works from a text field.
 const pdfActions = [
-  "reader.search",
+  ...panelActions,
   "reader.back",
   "reader.forward",
   "reader.zoomIn",
@@ -242,11 +248,12 @@ export function PdfReader({
   }
 
   function runAction(action: PdfAction, pageCount: number) {
+    if (isPanelAction(action)) {
+      togglePanel(panelShortcuts[action]);
+      return;
+    }
     const rtl = bindingDirection === "rtl";
     switch (action) {
-      case "reader.search":
-        togglePanel("search");
-        break;
       case "reader.back":
         history.goBack();
         break;

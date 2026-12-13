@@ -240,6 +240,11 @@ async function clickNoteReference({ readable = true } = {}) {
   return { view, doc };
 }
 
+/** The title of the open reader sheet, if any. */
+function openSheetTitle() {
+  return globalThis.document.querySelector(".reader-sheet")?.getAttribute("aria-label");
+}
+
 describe("EpubReader", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -840,7 +845,7 @@ describe("EpubReader", () => {
     expect(screen.getByText("0%", { selector: ".reader-status" })).toBeTruthy();
   });
 
-  it("answers the keyboard: search, page keys, Escape, and keys it leaves alone", async () => {
+  it("answers the keyboard: panels, page keys, Escape, and keys it leaves alone", async () => {
     const { view } = await openReader();
     view.relocate(0, 0.1);
     const reader = screen.getByRole("region", { name: "EPUBリーダー" });
@@ -849,6 +854,15 @@ describe("EpubReader", () => {
     expect(screen.getByRole("searchbox")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("searchbox")).toBeNull();
+
+    fireEvent.keyDown(window, { key: "T", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("目次");
+    fireEvent.keyDown(window, { key: "B", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("ブックマーク");
+    fireEvent.keyDown(window, { key: "H", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("ハイライト");
+    fireEvent.keyDown(window, { key: "H", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBeUndefined();
 
     view.next.mockRejectedValueOnce(new Error("no next page"));
     fireEvent.keyDown(window, { key: "PageDown" });
