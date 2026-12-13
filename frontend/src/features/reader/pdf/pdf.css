@@ -197,3 +197,9 @@
   width: 100%;
   height: 100%;
 }
+
+/* The band takes the cursor's place, so the cursor would only cover the lines it enlarges. */
+.reader:has(.pdf-magnifier) .pdf-stage,
+.reader:has(.pdf-magnifier) .pdf-stage * {
+  cursor: none;
+}
