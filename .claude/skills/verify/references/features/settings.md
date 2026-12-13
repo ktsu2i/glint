@@ -19,7 +19,7 @@ The settings window: a sidebar with five tabs, General, Appearance, Reading, Sho
 - reader-bars: the "Show toolbars" switch under "Opening a book"; stored as `reader.showBarsOnOpen` (shown when unset). Off opens PDFs and EPUBs with the top and bottom bars hidden; clicking the page or `Escape` still toggles them
 - epub-text: under "EPUB text" in Reading, the "Font" select, "Text size" stepper ("Smaller text" / "Larger text", 80–200% in steps of 10), and "Line spacing" and "Margins" segmented controls; stored as `reader.epubFont`, `reader.epubFontScale`, `reader.epubLineHeight`, `reader.epubMargin`, the same settings as the EPUB reader's view menu. Saving emits `settings:reader-changed`, and an open EPUB reloads them
 - read-aloud: under "Read aloud" in Reading, the "Voice" select ("Match the book's language" plus the system voices) and the "Speed" segmented control (0.8×, 1×, 1.25×, 1.5×); stored as `readAloud.voice` (a `voiceURI`, empty for automatic) and `readAloud.rate`. A chosen voice reads only text in its own language; other text still gets a voice for its language. Saving emits `settings:read-aloud-changed`, and the readers pick it up
-- shortcuts: the Shortcuts tab lists every action under "Library" and "Reader", each row a group named after the action with its keys as chips. "Add a key for <action>" records the next key press (it reads "Press keys…"; Escape or a second click stops), "Remove <key> from <action>" takes one off, "Use the default keys for <action>" appears once an action was changed, and "Restore All Defaults" resets every action. A key another action in the same screen uses, or a reserved key (Escape, ⌘, and the app menu's ⌘Q, ⌘W, ⌘C, and the like), is refused with an alert. Stored as `shortcuts`, JSON of only the changed actions (an empty list turns an action off). Saving emits `settings:shortcuts-changed`; the library and readers follow, and their key hints (`kbd`, `aria-keyshortcuts`) show the first key or disappear. Keys without ⌘ or ⌥ never fire inside a text field
+- shortcuts: the Shortcuts tab lists every action under "Library" and "Reader", each row a group named after the action with one key. "Change the key for <action>" (the button showing the key) records the next key press and replaces the key (it reads "Press keys…"; Escape or a second click stops), "Remove the key for <action>" leaves the action with "None", "Use the default key for <action>" appears once an action was changed, and "Restore All Defaults" resets every action. Zoom in's ⌘+ also answers to ⌘= and ⌘; (shown only as ⌘+). A key another action in the same screen answers to, or a reserved key (Escape, ⌘, and the app menu's ⌘Q, ⌘W, ⌘C, and the like), is refused with an alert. Stored as `shortcuts`, JSON of only the changed actions, each a key or "" for none. Saving emits `settings:shortcuts-changed`; the library and readers follow, and their key hints (`kbd`, `aria-keyshortcuts`) show the key or disappear. Keys without ⌘ or ⌥ never fire inside a text field
 - mcp-setup: the "MCP" section in the AI tab shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
 - persistence: all settings survive restarts and apply to every window
 
@@ -79,9 +79,9 @@ go tool verify sql "select key, value from app_settings where key like 'readAlou
 
 # Shortcuts
 go tool verify click tab "Shortcuts"
-go tool verify click button "Add a key for Next page"
+go tool verify click button "Change the key for Next page"
 go tool verify press j
-go tool verify sql "select value from app_settings where key = 'shortcuts'"   # {"reader.nextPage":["PageDown","J"]}
+go tool verify sql "select value from app_settings where key = 'shortcuts'"   # {"reader.nextPage":"J"}
 
 # AI
 go tool verify click tab "AI"
