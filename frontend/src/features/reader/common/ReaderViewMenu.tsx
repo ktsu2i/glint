@@ -45,7 +45,12 @@ export function LayoutSection({
   );
 }
 
-type StepButton = { label: string; shortcut?: string; disabled?: boolean; onClick: () => void };
+type StepButton = {
+  label: string;
+  shortcut?: string | undefined;
+  disabled?: boolean;
+  onClick: () => void;
+};
 
 function withShortcut(label: string, shortcut: string | undefined) {
   return shortcut === undefined ? undefined : `${label} (${shortcut})`;

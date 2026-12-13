@@ -67,12 +67,12 @@ describe("LibrarySidebar", () => {
     const onSearch = vi.fn();
     const { rerender } = render(<LibrarySidebar {...defaultProps} onSearch={onSearch} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "本棚を検索（⌘F）" }));
+    fireEvent.click(screen.getByRole("button", { name: "本棚を検索" }));
     expect(onSearch).toHaveBeenCalledOnce();
 
     rerender(<LibrarySidebar {...defaultProps} search={<input aria-label="検索語" />} />);
     expect(screen.getByRole("textbox", { name: "検索語" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "本棚を検索（⌘F）" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "本棚を検索" })).toBeNull();
   });
 
   it("continues the most recently opened book", () => {

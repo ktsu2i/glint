@@ -1,13 +1,21 @@
 import { createLoadedStore } from "../lib/loadedStore";
-import { onAccentChanged, onAppearanceChanged, onIconChanged, onReadAloudChanged } from "./events";
+import {
+  onAccentChanged,
+  onAppearanceChanged,
+  onIconChanged,
+  onReadAloudChanged,
+  onShortcutsChanged,
+} from "./events";
 import {
   getAccentSettings,
   getAppearanceSettings,
   getIconSettings,
   getReadAloudSettings,
+  getShortcutBindings,
   type AccentPreference,
   type IconPreference,
   type ReadAloudSettings,
+  type ShortcutBindings,
   type ThemePreference,
 } from "./settings";
 
@@ -38,4 +46,11 @@ export const readAloudStore = createLoadedStore<ReadAloudSettings>({
   load: () => getReadAloudSettings(),
   follow: ({ set }) => onReadAloudChanged(set),
   onLoadError: (reason) => console.warn("Loading the read aloud settings failed", reason),
+});
+
+export const shortcutsStore = createLoadedStore<ShortcutBindings>({
+  initial: {},
+  load: () => getShortcutBindings(),
+  follow: ({ set }) => onShortcutsChanged(set),
+  onLoadError: (reason) => console.warn("Loading the keyboard shortcuts failed", reason),
 });

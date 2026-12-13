@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { historyKey, useJumpHistory } from "./useJumpHistory";
+import { useJumpHistory } from "./useJumpHistory";
 
 type Place = { at: number };
 
@@ -139,24 +139,5 @@ describe("useJumpHistory", () => {
     act(() => result.current.goForward());
 
     expect(go).not.toHaveBeenCalled();
-  });
-});
-
-function key(init: KeyboardEventInit) {
-  return historyKey(new KeyboardEvent("keydown", init));
-}
-
-describe("historyKey", () => {
-  it("reads ⌘[ as back and ⌘] as forward", () => {
-    expect(key({ key: "[", metaKey: true })).toBe("back");
-    expect(key({ key: "]", metaKey: true })).toBe("forward");
-  });
-
-  it("ignores other keys and modifiers", () => {
-    expect(key({ key: "[" })).toBeNull();
-    expect(key({ key: "p", metaKey: true })).toBeNull();
-    expect(key({ key: "[", metaKey: true, shiftKey: true })).toBeNull();
-    expect(key({ key: "[", metaKey: true, ctrlKey: true })).toBeNull();
-    expect(key({ key: "[", metaKey: true, altKey: true })).toBeNull();
   });
 });

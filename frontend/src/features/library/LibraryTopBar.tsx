@@ -6,6 +6,8 @@ import { noLibraryFilter, type LibraryFilter } from "./libraryFilter";
 import { LibraryFilterMenu, useFilterLabels } from "./LibraryFilterMenu";
 import type { LibrarySortOrder } from "./librarySort";
 import { LibrarySortMenu } from "./LibrarySortMenu";
+import { shortcutHint } from "../../shared/shortcuts/keymap";
+import { useKeymap } from "../../shared/shortcuts/useKeymap";
 
 type LibraryTopBarProps = {
   title: string;
@@ -39,6 +41,9 @@ export function LibraryTopBar({
 }: LibraryTopBarProps) {
   const { t } = useTranslation();
   const filterLabels = useFilterLabels(filter ?? noLibraryFilter);
+  const keymap = useKeymap();
+  const sidebarHint = shortcutHint(keymap, "library.toggleSidebar");
+  const addHint = shortcutHint(keymap, "library.addBook");
   const sidebarLabel = sidebarOpen ? t("library.hideSidebar") : t("library.showSidebar");
   return (
     <header className="library-topbar">
@@ -49,7 +54,7 @@ export function LibraryTopBar({
             <button
               type="button"
               aria-label={sidebarLabel}
-              aria-keyshortcuts="Meta+B"
+              aria-keyshortcuts={sidebarHint?.aria}
               onClick={onToggleSidebar}
             />
           }
@@ -60,7 +65,7 @@ export function LibraryTopBar({
           <Tooltip.Positioner side="bottom" sideOffset={7}>
             <Tooltip.Popup className="tooltip-popup library-sidebar-tooltip">
               {sidebarLabel}
-              <kbd>⌘B</kbd>
+              {sidebarHint && <kbd>{sidebarHint.label}</kbd>}
             </Tooltip.Popup>
           </Tooltip.Positioner>
         </Tooltip.Portal>
@@ -81,13 +86,13 @@ export function LibraryTopBar({
       <button
         type="button"
         className="solid-button"
-        aria-keyshortcuts="Meta+O"
+        aria-keyshortcuts={addHint?.aria}
         onClick={onImport}
         disabled={opening}
       >
         <PlusIcon size={13} weight="bold" aria-hidden="true" />
         {opening ? t("app.choosingBook") : t("app.addBook")}
-        <kbd aria-hidden="true">⌘O</kbd>
+        {addHint && <kbd aria-hidden="true">{addHint.label}</kbd>}
       </button>
     </header>
   );

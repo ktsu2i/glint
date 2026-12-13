@@ -18,16 +18,21 @@ import { ReaderTopBar, useReaderPanel } from "../common/ReaderTopBar";
 import { LayoutSection, ReaderViewMenu, ScaleSection } from "../common/ReaderViewMenu";
 import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
-import { historyKey, useJumpHistory } from "../common/useJumpHistory";
+import { useJumpHistory } from "../common/useJumpHistory";
 import { usePageLayout } from "../common/usePageLayout";
 import type { ReaderPreferences } from "../common/readerPreferences";
 import { useReaderChrome } from "../common/useReaderChrome";
-import { useSearchShortcut } from "../common/useSearchShortcut";
 import { openBookLink } from "../common/links";
 import { useEventListener } from "../../../shared/lib/useEventListener";
+import {
+  actionForEvent,
+  shortcutHint,
+  type ShortcutAction,
+} from "../../../shared/shortcuts/keymap";
+import { useKeymap } from "../../../shared/shortcuts/useKeymap";
 import { rectContainsPoint, selectionToPageSelections, type PageSelection } from "./highlights";
 import { OutlineList } from "./OutlineList";
-import { isEditableTarget } from "../common/editableTarget";
+import { isEditableTarget } from "../../../shared/lib/editableTarget";
 import { PdfLinkPreview } from "./PdfLinkPreview";
 import { PdfPagePreview } from "./PdfPagePreview";
 import { useLinkHover } from "./useLinkHover";
@@ -40,7 +45,6 @@ import { usePdfPreviewCache } from "./usePdfPagePreview";
 import { usePdfPageRender } from "./usePdfPageRender";
 import { usePdfReadAloud } from "./usePdfReadAloud";
 import { usePdfStage } from "./usePdfStage";
-import { zoomKey } from "./zoomKey";
 import "../common/reader.css";
 import "./pdf.css";
 
@@ -67,6 +71,23 @@ type PdfReaderProps = {
   /** The reader settings, loaded when the book was opened. */
   preferences: Promise<ReaderPreferences>;
 };
+
+// The search comes first, as ⌘F also works from a text field.
+const pdfActions = [
+  "reader.search",
+  "reader.back",
+  "reader.forward",
+  "reader.zoomIn",
+  "reader.zoomOut",
+  "reader.fitPage",
+  "reader.fitWidth",
+  "reader.nextPage",
+  "reader.previousPage",
+  "reader.pageLeft",
+  "reader.pageRight",
+] as const satisfies readonly ShortcutAction[];
+
+type PdfAction = (typeof pdfActions)[number];
 
 export function PdfReader({
   book,
@@ -204,58 +225,69 @@ export function PdfReader({
     }
   });
 
-  const handleSearchShortcut = useSearchShortcut(togglePanel);
-
+  const keymap = useKeymap();
   const { setChromeVisible } = chrome;
+
+  const fitPageHint = shortcutHint(keymap, "reader.fitPage");
+  const fitWidthHint = shortcutHint(keymap, "reader.fitWidth");
+
+  function turnPage(forward: boolean, pageCount: number) {
+    const step = viewMode === "spread" ? 2 : 1;
+    setPageNumber((current) =>
+      forward ? Math.min(pageCount, current + step) : Math.max(1, current - step),
+    );
+    setChromeVisible(false);
+  }
+
+  function runAction(action: PdfAction, pageCount: number) {
+    const rtl = bindingDirection === "rtl";
+    switch (action) {
+      case "reader.search":
+        togglePanel("search");
+        break;
+      case "reader.back":
+        history.goBack();
+        break;
+      case "reader.forward":
+        history.goForward();
+        break;
+      case "reader.zoomIn":
+      case "reader.zoomOut":
+        adjustZoom(action === "reader.zoomIn" ? manualZoomStep : -manualZoomStep);
+        break;
+      case "reader.fitPage":
+        setZoomMode({ kind: "fit-page" });
+        break;
+      case "reader.fitWidth":
+        setZoomMode({ kind: "fit-width" });
+        break;
+      case "reader.nextPage":
+      case "reader.previousPage":
+      case "reader.pageLeft":
+      case "reader.pageRight":
+        // A right-to-left book goes forward to the left.
+        turnPage(
+          action === "reader.nextPage" || action === (rtl ? "reader.pageLeft" : "reader.pageRight"),
+          pageCount,
+        );
+    }
+  }
+
   useEventListener(window, "keydown", (event) => {
     if (!document) {
       return;
     }
-    const pageCount = document.numPages;
-    const step = viewMode === "spread" ? 2 : 1;
-    if (handleSearchShortcut(event)) {
-      return;
-    }
-    const zoom = zoomKey(event);
-    if (zoom) {
-      // Keeps the app menu from zooming the whole window instead.
+    const action = actionForEvent(event, keymap, pdfActions);
+    if (action) {
+      // Also keeps the app menu from zooming the whole window instead.
       event.preventDefault();
-      if (zoom === "in" || zoom === "out") {
-        adjustZoom(zoom === "in" ? manualZoomStep : -manualZoomStep);
-      } else {
-        setZoomMode({ kind: zoom });
-      }
+      runAction(action, document.numPages);
       return;
     }
-    const travel = historyKey(event);
-    if (travel) {
-      event.preventDefault();
-      if (travel === "back") {
-        history.goBack();
-      } else {
-        history.goForward();
-      }
+    if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) {
       return;
     }
-    if (event.metaKey || event.ctrlKey || event.altKey) {
-      return;
-    }
-    if (isEditableTarget(event.target)) {
-      return;
-    }
-    const forwardKeys =
-      bindingDirection === "rtl" ? ["ArrowLeft", "PageDown"] : ["ArrowRight", "PageDown"];
-    const backwardKeys =
-      bindingDirection === "rtl" ? ["ArrowRight", "PageUp"] : ["ArrowLeft", "PageUp"];
-    if (forwardKeys.includes(event.key)) {
-      event.preventDefault();
-      setPageNumber((current) => Math.min(pageCount, current + step));
-      setChromeVisible(false);
-    } else if (backwardKeys.includes(event.key)) {
-      event.preventDefault();
-      setPageNumber((current) => Math.max(1, current - step));
-      setChromeVisible(false);
-    } else if (event.key === "Escape") {
+    if (event.key === "Escape") {
       if (hoveredAnchor) {
         closeLinkPreview();
       } else if (pendingSelection || activeHighlight) {
@@ -653,12 +685,12 @@ export function PdfReader({
             value={`${Math.round(effectiveScale * 100)}%`}
             decrease={{
               label: t("reader.zoomOut"),
-              shortcut: "⌘−",
+              shortcut: shortcutHint(keymap, "reader.zoomOut")?.label,
               onClick: () => adjustZoom(-manualZoomStep),
             }}
             increase={{
               label: t("reader.zoomIn"),
-              shortcut: "⌘+",
+              shortcut: shortcutHint(keymap, "reader.zoomIn")?.label,
               onClick: () => adjustZoom(manualZoomStep),
             }}
           >
@@ -666,20 +698,20 @@ export function PdfReader({
               <button
                 type="button"
                 aria-pressed={zoomMode.kind === "fit-page"}
-                aria-keyshortcuts="Meta+0"
+                aria-keyshortcuts={fitPageHint?.aria}
                 onClick={() => setZoomMode({ kind: "fit-page" })}
               >
                 {t("reader.fitPage")}
-                <kbd aria-hidden="true">⌘0</kbd>
+                {fitPageHint && <kbd aria-hidden="true">{fitPageHint.label}</kbd>}
               </button>
               <button
                 type="button"
                 aria-pressed={zoomMode.kind === "fit-width"}
-                aria-keyshortcuts="Meta+2"
+                aria-keyshortcuts={fitWidthHint?.aria}
                 onClick={() => setZoomMode({ kind: "fit-width" })}
               >
                 {t("reader.fitWidth")}
-                <kbd aria-hidden="true">⌘2</kbd>
+                {fitWidthHint && <kbd aria-hidden="true">{fitWidthHint.label}</kbd>}
               </button>
             </div>
           </ScaleSection>

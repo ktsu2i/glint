@@ -17,6 +17,8 @@ const backend = vi.hoisted(() => ({
   saveReaderBarsSettings: vi.fn(),
   getReadAloudSettings: vi.fn(),
   saveReadAloudSettings: vi.fn(),
+  getShortcutBindings: vi.fn(),
+  saveShortcutBindings: vi.fn(),
   readAloudRates: [0.8, 1, 1.25, 1.5],
 }));
 const feature = vi.hoisted(() => ({
@@ -53,6 +55,7 @@ vi.mock("../../shared/api/events", () => ({
   },
   onAccentChanged: () => () => {},
   onReadAloudChanged: () => () => {},
+  onShortcutsChanged: () => () => {},
   onLanguageChanged: () => () => {},
 }));
 
@@ -90,6 +93,8 @@ beforeEach(() => {
   }));
   backend.getReadAloudSettings.mockResolvedValue({ voice: "", rate: 1 });
   backend.saveReadAloudSettings.mockImplementation(async (settings: unknown) => settings);
+  backend.getShortcutBindings.mockResolvedValue({});
+  backend.saveShortcutBindings.mockImplementation(async (bindings: unknown) => bindings);
   feature.getAppInfo.mockResolvedValue({
     version: "0.10.0",
     dataDirectory: "~/Library/Application Support/Glint",
@@ -139,6 +144,9 @@ describe("SettingsWindow", () => {
     await openTab("読書");
     expect(screen.getByRole("heading", { name: "読書", level: 1 })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "本を開いたとき", level: 2 })).toBeTruthy();
+    await openTab("ショートカット");
+    expect(screen.getByRole("heading", { name: "ショートカット", level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "リーダー", level: 2 })).toBeTruthy();
     await openTab("AI");
     expect(screen.getByRole("heading", { name: "AI", level: 1 })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "MCP", level: 2 })).toBeTruthy();

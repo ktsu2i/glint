@@ -19,7 +19,16 @@ import type { LibraryBooks } from "./useLibraryBooks";
 import type { LibraryCollections as Collections } from "./useLibraryCollections";
 import type { LibrarySearch } from "./useLibrarySearch";
 import { useEventListener } from "../../shared/lib/useEventListener";
+import { actionForEvent } from "../../shared/shortcuts/keymap";
+import { useKeymap } from "../../shared/shortcuts/useKeymap";
 import "./library.css";
+
+const libraryActions = [
+  "library.search",
+  "library.toggleSidebar",
+  "library.newCollection",
+  "library.addBook",
+] as const;
 
 type LibraryScreenProps = {
   mode: "shelf" | "search";
@@ -83,6 +92,7 @@ export function LibraryScreen({
   }, [sidebarOpen, searching, onCloseSearch, setSidebarOpen]);
 
   const { importBook, opening } = actions;
+  const keymap = useKeymap();
   useEventListener(window, "keydown", (event) => {
     if (event.key === "Escape") {
       if (searching && !event.defaultPrevented && !event.isComposing) {
@@ -91,31 +101,28 @@ export function LibraryScreen({
       }
       return;
     }
-    if (!(event.metaKey || event.ctrlKey)) {
-      return;
-    }
-    switch (event.key.toLowerCase()) {
-      case "f":
+    switch (actionForEvent(event, keymap, libraryActions)) {
+      case "library.search":
         event.preventDefault();
         openSearch();
         break;
-      case "b":
+      case "library.toggleSidebar":
         event.preventDefault();
         toggleSidebar();
         break;
       // The collections live in the sidebar, so naming a new one shows it.
-      case "n":
+      case "library.newCollection":
         event.preventDefault();
         setSidebarOpen(true);
         setCreatingCollection(true);
         break;
-      case "o":
+      case "library.addBook":
         event.preventDefault();
         if (!opening) {
           void importBook();
         }
         break;
-      default:
+      case null:
     }
   });
 

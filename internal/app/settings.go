@@ -64,6 +64,12 @@ type ReadAloudSettings struct {
 	Rate  float64 `json:"rate"`
 }
 
+// ShortcutSettings maps an action to the keys the user chose for it. Actions left out keep
+// their default keys.
+type ShortcutSettings struct {
+	Bindings map[string][]string `json:"bindings"`
+}
+
 const (
 	appearanceChangedEvent = "settings:appearance-changed"
 	accentChangedEvent     = "settings:accent-changed"
@@ -72,6 +78,7 @@ const (
 	readerChangedEvent     = "settings:reader-changed"
 	readAloudChangedEvent  = "settings:read-aloud-changed"
 	libraryChangedEvent    = "settings:library-changed"
+	shortcutsChangedEvent  = "settings:shortcuts-changed"
 )
 
 type eventEmitter interface {
@@ -409,5 +416,35 @@ func (s *SettingsService) SaveReadAloudSettings(request ReadAloudSettings) (Read
 	}
 	result := ReadAloudSettings{Voice: saved.Voice, Rate: saved.Rate}
 	s.emit(readAloudChangedEvent, result)
+	return result, nil
+}
+
+func (s *SettingsService) GetShortcutSettings() (ShortcutSettings, error) {
+	if !s.ready() {
+		return ShortcutSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetShortcuts(s.ctx)
+	if err != nil {
+		return ShortcutSettings{}, err
+	}
+	return ShortcutSettings{Bindings: saved.Bindings}, nil
+}
+
+func (s *SettingsService) SaveShortcutSettings(request ShortcutSettings) (ShortcutSettings, error) {
+	if !s.ready() {
+		return ShortcutSettings{}, errNotReady
+	}
+	saved, err := s.settings.SaveShortcuts(s.ctx, settings.ShortcutSettings{Bindings: request.Bindings})
+	if errors.Is(err, settings.ErrInvalidShortcuts) {
+		return ShortcutSettings{}, s.text.error(s.ctx,
+			"The keyboard shortcuts are invalid.",
+			"キーボードショートカットの設定が不正です。",
+		)
+	}
+	if err != nil {
+		return ShortcutSettings{}, err
+	}
+	result := ShortcutSettings{Bindings: saved.Bindings}
+	s.emit(shortcutsChangedEvent, result)
 	return result, nil
 }

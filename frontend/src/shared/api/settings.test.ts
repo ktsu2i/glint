@@ -15,6 +15,8 @@ const bindings = vi.hoisted(() => ({
   saveReaderBarsSettings: vi.fn(),
   getReadAloudSettings: vi.fn(),
   saveReadAloudSettings: vi.fn(),
+  getShortcutSettings: vi.fn(),
+  saveShortcutSettings: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
@@ -32,9 +34,14 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
   SaveReaderBarsSettings: bindings.saveReaderBarsSettings,
   GetReadAloudSettings: bindings.getReadAloudSettings,
   SaveReadAloudSettings: bindings.saveReadAloudSettings,
+  GetShortcutSettings: bindings.getShortcutSettings,
+  SaveShortcutSettings: bindings.saveShortcutSettings,
 }));
 
 import {
+  getShortcutBindings,
+  saveShortcutBindings,
+  toShortcutBindings,
   getAccentSettings,
   getAppearanceSettings,
   getIconSettings,
@@ -120,5 +127,36 @@ describe("settings api", () => {
       rate: 1.5,
     });
     expect(bindings.saveReadAloudSettings).toHaveBeenCalledWith({ voice: "Kyoko", rate: 1.5 });
+  });
+});
+
+describe("shortcut settings", () => {
+  it("reads the saved keys, turning null into empty lists", async () => {
+    bindings.getShortcutSettings.mockResolvedValue({
+      bindings: { "reader.nextPage": ["Space"], "library.addBook": null },
+    });
+    await expect(getShortcutBindings()).resolves.toEqual({
+      "reader.nextPage": ["Space"],
+      "library.addBook": [],
+    });
+
+    bindings.getShortcutSettings.mockResolvedValue({ bindings: null });
+    await expect(getShortcutBindings()).resolves.toEqual({});
+  });
+
+  it("saves the keys and returns what was saved", async () => {
+    bindings.saveShortcutSettings.mockResolvedValue({ bindings: { "reader.back": ["Mod+J"] } });
+
+    await expect(saveShortcutBindings({ "reader.back": ["Mod+J"] })).resolves.toEqual({
+      "reader.back": ["Mod+J"],
+    });
+    expect(bindings.saveShortcutSettings).toHaveBeenCalledWith({
+      bindings: { "reader.back": ["Mod+J"] },
+    });
+  });
+
+  it("drops anything that is not a key", () => {
+    expect(toShortcutBindings({ a: ["X", 3], b: "Y" })).toEqual({ a: ["X"], b: [] });
+    expect(toShortcutBindings(undefined)).toEqual({});
   });
 });

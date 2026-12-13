@@ -235,6 +235,11 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 			_, err := service.SaveReadAloudSettings(app.ReadAloudSettings{Rate: 1})
 			return err
 		}},
+		{"get shortcuts", func() error { _, err := service.GetShortcutSettings(); return err }},
+		{"save shortcuts", func() error {
+			_, err := service.SaveShortcutSettings(app.ShortcutSettings{})
+			return err
+		}},
 	}
 	for _, test := range tests {
 		assert.ErrorIs(t, test.call(), app.ErrNotReady, test.name)
@@ -298,5 +303,36 @@ func TestSettingsServiceAnnouncesReaderAndLibraryChanges(t *testing.T) {
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:reader-changed", data: reader},
 		{name: "settings:library-changed", data: app.LibrarySettings{SortOrder: "title"}},
+	}, emitter.events)
+}
+
+func TestSettingsServiceRoundTripsShortcutsAndAnnouncesThem(t *testing.T) {
+	h := newHarness(t)
+	emitter := &fakeEmitter{}
+	service := app.NewSettingsService(h.settings, emitter, nil, nil)
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+
+	shortcuts, err := service.GetShortcutSettings()
+	require.NoError(t, err)
+	assert.Equal(t, app.ShortcutSettings{Bindings: map[string][]string{}}, shortcuts)
+	request := app.ShortcutSettings{Bindings: map[string][]string{
+		"reader.nextPage": {"PageDown", "Space"},
+		"library.addBook": {},
+	}}
+	shortcuts, err = service.SaveShortcutSettings(request)
+	require.NoError(t, err)
+	assert.Equal(t, request, shortcuts)
+	shortcuts, err = service.GetShortcutSettings()
+	require.NoError(t, err)
+	assert.Equal(t, request, shortcuts)
+
+	invalid := app.ShortcutSettings{Bindings: map[string][]string{"reader.nextPage": {""}}}
+	_, err = service.SaveShortcutSettings(invalid)
+	require.EqualError(t, err, "The keyboard shortcuts are invalid.")
+	h.useJapanese()
+	_, err = service.SaveShortcutSettings(invalid)
+	require.EqualError(t, err, "キーボードショートカットの設定が不正です。")
+	assert.Equal(t, []emittedEvent{
+		{name: "settings:shortcuts-changed", data: request},
 	}, emitter.events)
 }

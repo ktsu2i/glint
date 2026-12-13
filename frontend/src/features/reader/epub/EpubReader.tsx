@@ -24,13 +24,12 @@ import {
 } from "../common/ReaderViewMenu";
 import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
-import { historyKey, useJumpHistory } from "../common/useJumpHistory";
+import { useJumpHistory } from "../common/useJumpHistory";
 import { usePageLayout } from "../common/usePageLayout";
 import type { ReaderPreferences } from "../common/readerPreferences";
 import { useReaderChrome } from "../common/useReaderChrome";
-import { useSearchShortcut } from "../common/useSearchShortcut";
 import { EPUB_FONT_SCALE_STEP, EPUB_MAX_FONT_SCALE, EPUB_MIN_FONT_SCALE } from "./epubContent";
-import { isEditableTarget, isElementLike } from "../common/editableTarget";
+import { isEditableTarget, isElementLike } from "../../../shared/lib/editableTarget";
 import { rangeAnchor } from "./epubDom";
 import { tocLabelAt } from "./sectionAt";
 import { useEpubBookmarks, useEpubHighlights, type ReaderLocation } from "./useEpubAnnotations";
@@ -40,6 +39,8 @@ import { useEpubSettings } from "./useEpubSettings";
 import { useFoliateView, type FoliateHandlers } from "./useFoliateView";
 import { usePlaceLabels } from "./usePlaceLabels";
 import { useEventListener } from "../../../shared/lib/useEventListener";
+import { actionForEvent, type ShortcutAction } from "../../../shared/shortcuts/keymap";
+import { useKeymap } from "../../../shared/shortcuts/useKeymap";
 import "../common/reader.css";
 import "./epub.css";
 
@@ -67,11 +68,22 @@ const wheelTurnThreshold = 60;
 const wheelCooldownMilliseconds = 450;
 const sliderSteps = 1000;
 
-const keyDirections: Partial<Record<string, TurnDirection>> = {
-  ArrowLeft: "left",
-  ArrowRight: "right",
-  PageDown: "next",
-  PageUp: "prev",
+// The search comes first, as ⌘F also works from a text field.
+const epubActions = [
+  "reader.search",
+  "reader.back",
+  "reader.forward",
+  "reader.nextPage",
+  "reader.previousPage",
+  "reader.pageLeft",
+  "reader.pageRight",
+] as const satisfies readonly ShortcutAction[];
+
+const turnDirections: Partial<Record<ShortcutAction, TurnDirection>> = {
+  "reader.pageLeft": "left",
+  "reader.pageRight": "right",
+  "reader.nextPage": "next",
+  "reader.previousPage": "prev",
 };
 
 type EpubReaderProps = {
@@ -162,7 +174,7 @@ export function EpubReader({
   const readAloud = useReadAloud();
 
   const annotationHitRef = useRef(false);
-  const handleSearchShortcut = useSearchShortcut(togglePanel);
+  const keymap = useKeymap();
 
   useEpubReadAloud({ readAloud, view, pageCFI: location?.cfi ?? "", pageRangeRef });
 
@@ -195,28 +207,24 @@ export function EpubReader({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (handleSearchShortcut(event)) {
-        return;
-      }
-      const travel = historyKey(event);
-      if (travel) {
+      const action = actionForEvent(event, keymap, epubActions);
+      if (action) {
         event.preventDefault();
-        if (travel === "back") {
+        const direction = turnDirections[action];
+        if (direction) {
+          turnPage(direction);
+          setChromeVisible(false);
+        } else if (action === "reader.search") {
+          togglePanel("search");
+        } else if (action === "reader.back") {
           history.goBack();
         } else {
           history.goForward();
         }
         return;
       }
-      if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) {
-        return;
-      }
-      const direction = keyDirections[event.key];
-      if (direction) {
-        event.preventDefault();
-        turnPage(direction);
-        setChromeVisible(false);
-      } else if (event.key === "Escape") {
+      const modified = event.metaKey || event.ctrlKey || event.altKey;
+      if (event.key === "Escape" && !modified && !isEditableTarget(event.target)) {
         if (openNote) {
           closeNote();
         } else if (pendingSelection || activeHighlight) {
@@ -235,7 +243,8 @@ export function EpubReader({
       closeNote,
       setChromeVisible,
       toggleChrome,
-      handleSearchShortcut,
+      keymap,
+      togglePanel,
       turnPage,
       history,
     ],

@@ -22,6 +22,7 @@ import {
   onLibrarySettingsChanged,
   onReadAloudChanged,
   onReaderSettingsChanged,
+  onShortcutsChanged,
 } from "./events";
 
 beforeEach(() => {
@@ -91,6 +92,18 @@ describe("settings events", () => {
     handler({ data: { voice: "", rate: "fast" } });
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith({ voice: "Kyoko", rate: 1.25 });
+  });
+
+  it("passes saved shortcuts and ignores malformed ones", () => {
+    const callback = vi.fn();
+    onShortcutsChanged(callback);
+    const handler = runtime.handlers.get("settings:shortcuts-changed")!;
+
+    handler({ data: { bindings: { "reader.nextPage": ["Space"], "library.addBook": null } } });
+    handler({ data: { bindings: null } });
+    handler({ data: {} });
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith({ "reader.nextPage": ["Space"], "library.addBook": [] });
   });
 
   it("calls back on reader and library settings changes whatever they carry", () => {

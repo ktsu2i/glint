@@ -6,6 +6,8 @@ import { PlaceholderCover } from "./Library";
 import type { LibraryShelf } from "./libraryFilter";
 import { readingProgress } from "./librarySort";
 import { useProgressLabel } from "./useProgressLabel";
+import { shortcutHint } from "../../shared/shortcuts/keymap";
+import { useKeymap } from "../../shared/shortcuts/useKeymap";
 
 function mostRecentBook(books: readonly BookSummary[]): BookSummary | null {
   let recent: BookSummary | null = null;
@@ -46,6 +48,7 @@ export function LibrarySidebar({
   onOpen,
 }: LibrarySidebarProps) {
   const { t } = useTranslation();
+  const searchHint = shortcutHint(useKeymap(), "library.search");
   const progressLabel = useProgressLabel();
   const recent = mostRecentBook(books);
   const allLabel = t("libraryShelf.all");
@@ -58,12 +61,12 @@ export function LibrarySidebar({
             type="button"
             className="library-sidebar-search-button"
             aria-label={t("librarySearch.open")}
-            aria-keyshortcuts="Meta+F"
+            aria-keyshortcuts={searchHint?.aria}
             onClick={onSearch}
           >
             <MagnifyingGlassIcon size={14} aria-hidden="true" />
             <span>{t("librarySearch.title")}</span>
-            <kbd aria-hidden="true">⌘F</kbd>
+            {searchHint && <kbd aria-hidden="true">{searchHint.label}</kbd>}
           </button>
         )}
       </div>

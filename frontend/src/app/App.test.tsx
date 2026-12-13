@@ -68,6 +68,7 @@ vi.mock("../shared/api/events", () => ({
   onLibrarySettingsChanged: () => () => {},
   onReaderSettingsChanged: () => () => {},
   onReadAloudChanged: () => () => {},
+  onShortcutsChanged: () => () => {},
   onAccentChanged: () => () => {},
   onAppearanceChanged: (callback: (theme: string) => void) => {
     settingsEvents.appearance.push(callback);
@@ -312,7 +313,7 @@ describe("App", () => {
     expect(screen.queryByRole("searchbox", { name: "検索語" })).toBeNull();
     expect(await screen.findByText("まだ本がありません")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "本棚を検索（⌘F）" }));
+    fireEvent.click(screen.getByRole("button", { name: "本棚を検索" }));
     const reopened = await screen.findByRole("searchbox", { name: "検索語" });
 
     reopened.blur();

@@ -7,6 +7,8 @@ import type { BookSummary } from "../../shared/api/books";
 import type { Collection } from "./api";
 import { carriesBook, draggedBookId } from "./bookDrag";
 import { collectionShelf, shelfBooks, type LibraryShelf } from "./libraryFilter";
+import { shortcutHint } from "../../shared/shortcuts/keymap";
+import { useKeymap } from "../../shared/shortcuts/useKeymap";
 
 const MAX_COLLECTION_NAME_LENGTH = 100;
 
@@ -94,6 +96,7 @@ export function LibraryCollections({
   onAddBook,
 }: LibraryCollectionsProps) {
   const { t } = useTranslation();
+  const createHint = shortcutHint(useKeymap(), "library.newCollection");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [dropTargetId, setDropTargetId] = useState<number | null>(null);
   // The rename field takes the focus the closing menu would give back.
@@ -139,7 +142,7 @@ export function LibraryCollections({
               <button
                 type="button"
                 aria-label={t("collections.create")}
-                aria-keyshortcuts="Meta+N"
+                aria-keyshortcuts={createHint?.aria}
                 onClick={() => setCreating(true)}
               />
             }
@@ -150,7 +153,7 @@ export function LibraryCollections({
             <Tooltip.Positioner side="bottom" sideOffset={6}>
               <Tooltip.Popup className="tooltip-popup library-sidebar-tooltip">
                 {t("collections.create")}
-                <kbd>⌘N</kbd>
+                {createHint && <kbd>{createHint.label}</kbd>}
               </Tooltip.Popup>
             </Tooltip.Positioner>
           </Tooltip.Portal>
