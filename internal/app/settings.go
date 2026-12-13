@@ -64,10 +64,10 @@ type ReadAloudSettings struct {
 	Rate  float64 `json:"rate"`
 }
 
-// ShortcutSettings maps an action to the keys the user chose for it. Actions left out keep
-// their default keys.
+// ShortcutSettings maps an action to the key the user chose for it, empty for none. Actions
+// left out keep their default key.
 type ShortcutSettings struct {
-	Bindings map[string][]string `json:"bindings"`
+	Bindings map[string]string `json:"bindings"`
 }
 
 const (

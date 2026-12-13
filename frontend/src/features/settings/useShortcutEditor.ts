@@ -12,17 +12,14 @@ import {
 import { shortcutFromEvent, type Shortcut } from "../../shared/shortcuts/shortcuts";
 import { useSavedSetting } from "./useSavedSetting";
 
-/** Why a recorded key was not added. */
+/** Why a recorded key was not used. */
 export type ShortcutRefusal =
   | { kind: "reserved"; shortcut: Shortcut }
   | { kind: "taken"; shortcut: Shortcut; by: ShortcutAction };
 
-/** The most keys one action can have, as the backend allows. */
-export const maxShortcutsPerAction = 8;
-
 /**
- * Edits the keyboard shortcuts: records a key for an action, removes keys, and puts actions
- * back to their default keys. Each change is saved at once.
+ * Edits the keyboard shortcuts: records a new key for an action, takes an action's key away,
+ * and puts actions back to their default keys. Each change is saved at once.
  */
 export function useShortcutEditor() {
   const saved = useSavedSetting<ShortcutBindings>({
@@ -36,8 +33,8 @@ export function useShortcutEditor() {
   const [recording, setRecording] = useState<ShortcutAction | null>(null);
   const [refusal, setRefusal] = useState<ShortcutRefusal | null>(null);
 
-  function change(action: ShortcutAction, keys: readonly Shortcut[]) {
-    void saved.change({ ...bindings, [action]: [...keys] });
+  function change(action: ShortcutAction, shortcut: Shortcut) {
+    void saved.change({ ...bindings, [action]: shortcut });
   }
 
   function record(action: ShortcutAction | null) {
@@ -45,7 +42,7 @@ export function useShortcutEditor() {
     setRefusal(null);
   }
 
-  // While recording, the next key press becomes the action's new key.
+  // While recording, the next key press replaces the action's key.
   useEventListener(window, "keydown", (event) => {
     if (recording === null) {
       return;
@@ -69,18 +66,11 @@ export function useShortcutEditor() {
       setRefusal({ kind: "taken", shortcut, by: taken });
       return;
     }
-    if (!keymap[recording].includes(shortcut)) {
-      change(recording, [...keymap[recording], shortcut]);
+    if (keymap[recording] !== shortcut) {
+      change(recording, shortcut);
     }
     record(null);
   });
-
-  function remove(action: ShortcutAction, shortcut: Shortcut) {
-    change(
-      action,
-      keymap[action].filter((key) => key !== shortcut),
-    );
-  }
 
   function reset(action: ShortcutAction) {
     const { [action]: _, ...rest } = bindings;
@@ -98,7 +88,7 @@ export function useShortcutEditor() {
     recording,
     refusal,
     record,
-    remove,
+    clear: (action: ShortcutAction) => change(action, ""),
     reset,
     resetAll: () => void saved.change({}),
     isCustomized,

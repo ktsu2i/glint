@@ -609,7 +609,7 @@ describe("PdfReader", () => {
   });
 
   it("uses the keys chosen in the settings", async () => {
-    shortcutsStore.set({ "reader.nextPage": ["Space"], "reader.fitWidth": [] });
+    shortcutsStore.set({ "reader.nextPage": "Space", "reader.fitWidth": "" });
     const { pdfDocument } = await renderLoaded();
 
     fireEvent.keyDown(globalThis.window, { key: "PageDown" });

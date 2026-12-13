@@ -314,10 +314,10 @@ func TestSettingsServiceRoundTripsShortcutsAndAnnouncesThem(t *testing.T) {
 
 	shortcuts, err := service.GetShortcutSettings()
 	require.NoError(t, err)
-	assert.Equal(t, app.ShortcutSettings{Bindings: map[string][]string{}}, shortcuts)
-	request := app.ShortcutSettings{Bindings: map[string][]string{
-		"reader.nextPage": {"PageDown", "Space"},
-		"library.addBook": {},
+	assert.Equal(t, app.ShortcutSettings{Bindings: map[string]string{}}, shortcuts)
+	request := app.ShortcutSettings{Bindings: map[string]string{
+		"reader.nextPage": "Space",
+		"library.addBook": "",
 	}}
 	shortcuts, err = service.SaveShortcutSettings(request)
 	require.NoError(t, err)
@@ -326,7 +326,7 @@ func TestSettingsServiceRoundTripsShortcutsAndAnnouncesThem(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, request, shortcuts)
 
-	invalid := app.ShortcutSettings{Bindings: map[string][]string{"reader.nextPage": {""}}}
+	invalid := app.ShortcutSettings{Bindings: map[string]string{"reader.nextPage": "Mod+"}}
 	_, err = service.SaveShortcutSettings(invalid)
 	require.EqualError(t, err, "The keyboard shortcuts are invalid.")
 	h.useJapanese()

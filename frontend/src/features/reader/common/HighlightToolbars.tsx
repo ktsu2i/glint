@@ -3,8 +3,7 @@ import { useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { HighlightColor } from "../api";
 import { useNoteDraft } from "./useNoteDraft";
-import { shortcutHint } from "../../../shared/shortcuts/keymap";
-import { matchesShortcut } from "../../../shared/shortcuts/shortcuts";
+import { matchesAction, shortcutHint } from "../../../shared/shortcuts/keymap";
 import { useKeymap } from "../../../shared/shortcuts/useKeymap";
 
 const highlightColors: HighlightColor[] = ["yellow", "green", "pink", "purple"];
@@ -214,7 +213,7 @@ function HighlightNote({
         onKeyDown={(event) => {
           if (
             event.key === "Escape" ||
-            matchesShortcut(event.nativeEvent, keymap["reader.saveNote"])
+            matchesAction(event.nativeEvent, keymap, "reader.saveNote")
           ) {
             event.preventDefault();
             onClose(event.currentTarget.value);

@@ -3,7 +3,6 @@ import {
   ariaShortcut,
   formatShortcut,
   hasCommandModifier,
-  matchesShortcut,
   parseShortcut,
   shortcutFromEvent,
 } from "./shortcuts";
@@ -67,12 +66,6 @@ describe("shortcuts", () => {
     expect(hasCommandModifier("Alt+F")).toBe(true);
     expect(hasCommandModifier("Shift+F")).toBe(false);
     expect(hasCommandModifier("ArrowLeft")).toBe(false);
-  });
-
-  it("matches a press against any of the keys", () => {
-    expect(matchesShortcut(press({ key: "Enter", metaKey: true }), ["Mod+Enter"])).toBe(true);
-    expect(matchesShortcut(press({ key: "Enter" }), ["Mod+Enter"])).toBe(false);
-    expect(matchesShortcut(press({ key: "Meta" }), ["Mod+Enter"])).toBe(false);
   });
 
   it("shows keys as a Mac menu does", () => {

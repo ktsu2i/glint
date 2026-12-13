@@ -94,11 +94,6 @@ export function hasCommandModifier(shortcut: Shortcut): boolean {
   return mod || alt;
 }
 
-export function matchesShortcut(event: KeyboardEvent, shortcuts: readonly Shortcut[]): boolean {
-  const pressed = shortcutFromEvent(event);
-  return pressed !== null && shortcuts.includes(pressed);
-}
-
 const keySymbols: Partial<Record<string, string>> = {
   ArrowDown: "↓",
   ArrowLeft: "←",

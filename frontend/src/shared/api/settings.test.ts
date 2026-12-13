@@ -131,13 +131,13 @@ describe("settings api", () => {
 });
 
 describe("shortcut settings", () => {
-  it("reads the saved keys, turning null into empty lists", async () => {
+  it("reads the saved keys", async () => {
     bindings.getShortcutSettings.mockResolvedValue({
-      bindings: { "reader.nextPage": ["Space"], "library.addBook": null },
+      bindings: { "reader.nextPage": "Space", "library.addBook": "" },
     });
     await expect(getShortcutBindings()).resolves.toEqual({
-      "reader.nextPage": ["Space"],
-      "library.addBook": [],
+      "reader.nextPage": "Space",
+      "library.addBook": "",
     });
 
     bindings.getShortcutSettings.mockResolvedValue({ bindings: null });
@@ -145,18 +145,18 @@ describe("shortcut settings", () => {
   });
 
   it("saves the keys and returns what was saved", async () => {
-    bindings.saveShortcutSettings.mockResolvedValue({ bindings: { "reader.back": ["Mod+J"] } });
+    bindings.saveShortcutSettings.mockResolvedValue({ bindings: { "reader.back": "Mod+J" } });
 
-    await expect(saveShortcutBindings({ "reader.back": ["Mod+J"] })).resolves.toEqual({
-      "reader.back": ["Mod+J"],
+    await expect(saveShortcutBindings({ "reader.back": "Mod+J" })).resolves.toEqual({
+      "reader.back": "Mod+J",
     });
     expect(bindings.saveShortcutSettings).toHaveBeenCalledWith({
-      bindings: { "reader.back": ["Mod+J"] },
+      bindings: { "reader.back": "Mod+J" },
     });
   });
 
   it("drops anything that is not a key", () => {
-    expect(toShortcutBindings({ a: ["X", 3], b: "Y" })).toEqual({ a: ["X"], b: [] });
+    expect(toShortcutBindings({ a: "X", b: ["Y"], c: null })).toEqual({ a: "X" });
     expect(toShortcutBindings(undefined)).toEqual({});
   });
 });

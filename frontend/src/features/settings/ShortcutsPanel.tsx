@@ -1,4 +1,4 @@
-import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import {
@@ -9,7 +9,7 @@ import {
 } from "../../shared/shortcuts/keymap";
 import { formatShortcut } from "../../shared/shortcuts/shortcuts";
 import { SettingsError, SettingsRow, SettingsSection } from "./controls";
-import { maxShortcutsPerAction, useShortcutEditor } from "./useShortcutEditor";
+import { useShortcutEditor } from "./useShortcutEditor";
 
 const actionLabels: Record<ShortcutAction, TranslationKey> = {
   "library.search": "shortcuts.librarySearch",
@@ -58,50 +58,11 @@ export function ShortcutsPanel() {
             .filter((action) => scopeOf(action) === scope)
             .map((action) => {
               const label = t(actionLabels[action]);
-              const keys = keymap[action];
+              const shortcut = keymap[action];
               const isRecording = recording === action;
               return (
                 <SettingsRow key={action} label={label}>
                   <div className="settings-shortcut-keys" role="group" aria-label={label}>
-                    {keys.length === 0 && !isRecording && (
-                      <span className="settings-shortcut-none">{t("shortcuts.none")}</span>
-                    )}
-                    {keys.map((shortcut) => (
-                      <span key={shortcut} className="settings-shortcut-key">
-                        <kbd>{formatShortcut(shortcut)}</kbd>
-                        <button
-                          type="button"
-                          aria-label={t("shortcuts.remove", {
-                            shortcut: formatShortcut(shortcut),
-                            action: label,
-                          })}
-                          disabled={editor.busy}
-                          onClick={() => editor.remove(action, shortcut)}
-                        >
-                          <XIcon size={10} weight="bold" aria-hidden="true" />
-                        </button>
-                      </span>
-                    ))}
-                    {(isRecording || keys.length < maxShortcutsPerAction) && (
-                      <button
-                        type="button"
-                        className="settings-shortcut-add"
-                        aria-label={
-                          isRecording
-                            ? t("shortcuts.cancel")
-                            : t("shortcuts.add", { action: label })
-                        }
-                        aria-pressed={isRecording}
-                        disabled={editor.busy}
-                        onClick={() => editor.record(isRecording ? null : action)}
-                      >
-                        {isRecording ? (
-                          t("shortcuts.press")
-                        ) : (
-                          <PlusIcon size={11} weight="bold" aria-hidden="true" />
-                        )}
-                      </button>
-                    )}
                     {editor.isCustomized(action) && (
                       <button
                         type="button"
@@ -111,6 +72,36 @@ export function ShortcutsPanel() {
                         onClick={() => editor.reset(action)}
                       >
                         {t("shortcuts.reset")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="settings-shortcut-key"
+                      aria-label={t("shortcuts.change", { action: label })}
+                      aria-pressed={isRecording}
+                      disabled={editor.busy}
+                      onClick={() => editor.record(isRecording ? null : action)}
+                    >
+                      {isRecording ? (
+                        t("shortcuts.press")
+                      ) : shortcut === "" ? (
+                        <span className="settings-shortcut-none">{t("shortcuts.none")}</span>
+                      ) : (
+                        <kbd>{formatShortcut(shortcut)}</kbd>
+                      )}
+                    </button>
+                    {shortcut === "" || isRecording ? (
+                      // Keeps the keys of every row lined up.
+                      <span className="settings-shortcut-spacer" />
+                    ) : (
+                      <button
+                        type="button"
+                        className="settings-shortcut-clear"
+                        aria-label={t("shortcuts.clear", { action: label })}
+                        disabled={editor.busy}
+                        onClick={() => editor.clear(action)}
+                      >
+                        <XIcon size={10} weight="bold" aria-hidden="true" />
                       </button>
                     )}
                   </div>

@@ -11,15 +11,17 @@ test("turns PDF pages with keys chosen in the settings, also after a restart", a
   await page.goto(new URL("#settings", home).href);
   await page.reload();
   await page.getByRole("tab", { name: "Shortcuts", exact: true }).click();
-  await page.getByRole("button", { name: "Add a key for Next page", exact: true }).click();
+  await page.getByRole("button", { name: "Change the key for Next page", exact: true }).click();
   await page.keyboard.press("j");
   await page
-    .getByRole("button", { name: "Remove → from Turn to the right page", exact: true })
+    .getByRole("button", { name: "Remove the key for Turn to the right page", exact: true })
     .click();
-  await expect(page.getByRole("group", { name: "Next page", exact: true })).toContainText("J");
+  await expect(
+    page.getByRole("button", { name: "Change the key for Next page", exact: true }),
+  ).toHaveText("J");
   await expect
     .poll(() => glint.sql("select value from app_settings where key = 'shortcuts'"))
-    .toEqual([{ value: '{"reader.nextPage":["PageDown","J"],"reader.pageRight":[]}' }]);
+    .toEqual([{ value: '{"reader.nextPage":"J","reader.pageRight":""}' }]);
 
   await page.goto(home.href);
   await page.reload();
@@ -27,7 +29,9 @@ test("turns PDF pages with keys chosen in the settings, also after a restart", a
   await expect(pdfText(page, 1)).toBeVisible();
   const pageIndicator = page.getByRole("button", { name: "Go to page", exact: true });
   await expect(pageIndicator).toHaveText("1 / 3");
+  // → and Page Down no longer turn the page; J does.
   await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("PageDown");
   await page.keyboard.press("j");
   await expect(pageIndicator).toHaveText("2 / 3");
   await expect

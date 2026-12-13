@@ -171,16 +171,16 @@ export async function saveReadAloudSettings(
   return SaveReadAloudSettings(settings);
 }
 
-/** The keys the user chose, by action; actions left out keep their default keys. */
-export type ShortcutBindings = Record<string, string[]>;
+/** The key the user chose, by action, empty for none; actions left out keep their default. */
+export type ShortcutBindings = Record<string, string>;
 
-/** Reads bindings from the backend or an event, where a missing map or list may come as null. */
+/** Reads bindings from the backend or an event, keeping only the actions given a key or none. */
 export function toShortcutBindings(bindings: object | null | undefined): ShortcutBindings {
   const result: ShortcutBindings = {};
-  for (const [action, keys] of Object.entries(bindings ?? {}) as Array<[string, unknown]>) {
-    result[action] = Array.isArray(keys)
-      ? keys.filter((key): key is string => typeof key === "string")
-      : [];
+  for (const [action, key] of Object.entries(bindings ?? {}) as Array<[string, unknown]>) {
+    if (typeof key === "string") {
+      result[action] = key;
+    }
   }
   return result;
 }
