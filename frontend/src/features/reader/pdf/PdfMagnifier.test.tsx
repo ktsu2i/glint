@@ -98,7 +98,7 @@ describe("PdfMagnifier", () => {
 
     move(stage, 250, 150);
     await waitFor(() => expect(band()).not.toBeNull());
-    // The page shows at 0.5, so the band draws it at 0.75: 450 by 600.
+    // The page shows at 0.5, so the band draws it at 0.75: 450 by 600, a third of it 200 tall.
     expect(band()?.style.left).toBe("25px");
     expect(band()?.style.top).toBe("50px");
     expect(band()?.style.width).toBe("450px");
@@ -128,7 +128,9 @@ describe("PdfMagnifier", () => {
     await waitFor(() => expect(band()).not.toBeNull());
     expect(band()?.style.left).toBe("16px");
     expect(band()?.style.width).toBe("268px");
-    expect(bandPage()?.style.transform).toBe("translate(-91px, 100px)");
+    // Near the top, the band stops at the reader's edge and the line stays at the pointer.
+    expect(band()?.style.top).toBe("16px");
+    expect(bandPage()?.style.transform).toBe("translate(-91px, 34px)");
   });
 
   it("enlarges whichever page of a spread the pointer is on", async () => {
@@ -256,6 +258,9 @@ describe("PdfMagnifier", () => {
 
     move(stage, 250, 150);
     await waitFor(() => expect(bandPage()?.style.width).toBe("1800px"));
+    // A third of a page that large is taller than the reader, so the band fits inside it.
+    expect(band()?.style.height).toBe("568px");
+    expect(band()?.style.top).toBe("16px");
   });
 
   it("waits for a document, pages, and the reader", () => {

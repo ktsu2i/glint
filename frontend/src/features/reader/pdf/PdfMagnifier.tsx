@@ -8,8 +8,8 @@ export const minMagnifierZoom = 1.25;
 export const maxMagnifierZoom = 2.5;
 export const defaultMagnifierZoom = 1.5;
 
-// The band shows a few lines around the pointer, and keeps this far from the reader's edges.
-const bandHeight = 200;
+// The band shows a third of a page around the pointer, and keeps this far from the reader's edges.
+const pageShare = 1 / 3;
 const edgeMargin = 16;
 
 type Point = { x: number; y: number };
@@ -66,14 +66,17 @@ function bandLayout({ page, reader, pointer }: Focus, image: PageImage) {
   const width = Math.min(image.width, reader.width - edgeMargin * 2);
   const pageCenter = page.left + page.width / 2 - reader.left;
   const left = clamp(pageCenter - width / 2, edgeMargin, reader.width - edgeMargin - width);
-  const top = pointer.y - reader.top - bandHeight / 2;
+  const height = Math.min(image.height * pageShare, reader.height - edgeMargin * 2);
+  const pointerY = pointer.y - reader.top;
+  const top = clamp(pointerY - height / 2, edgeMargin, reader.height - edgeMargin - height);
   const across = (pointer.x - page.left) / page.width;
   const down = (pointer.y - page.top) / page.height;
   // A band narrower than the enlarged page follows the pointer across it, edge to edge.
   const offsetX =
     width >= image.width ? (width - image.width) / 2 : -across * (image.width - width);
-  const offsetY = bandHeight / 2 - down * image.height;
-  return { left, top, width, offsetX, offsetY };
+  // The line under the pointer stays at the pointer's height, even where the band meets an edge.
+  const offsetY = pointerY - top - down * image.height;
+  return { left, top, width, height, offsetX, offsetY };
 }
 
 /** A band that shows the lines under the pointer a little larger, for reading small text. */
@@ -145,7 +148,7 @@ function MagnifierBand({
     <div
       className="pdf-magnifier"
       aria-hidden="true"
-      style={{ left: band.left, top: band.top, width: band.width, height: bandHeight }}
+      style={{ left: band.left, top: band.top, width: band.width, height: band.height }}
     >
       <div
         className="pdf-magnifier-page"
