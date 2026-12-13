@@ -48,7 +48,7 @@ export function usePdfPageRender({
     if (!document) {
       return;
     }
-    if (zoomMode.kind === "fit-page" && (stageSize.width === 0 || stageSize.height === 0)) {
+    if (zoomMode.kind !== "manual" && (stageSize.width === 0 || stageSize.height === 0)) {
       return;
     }
     const leftCanvas = canvasLeftRef.current;
@@ -88,14 +88,16 @@ export function usePdfPageRender({
       const naturalViewports = pages.map((page) => page.getViewport({ scale: 1 }));
       const totalWidth = naturalViewports.reduce((sum, v) => sum + v.width, 0);
       const maxHeight = Math.max(...naturalViewports.map((v) => v.height));
-      const fitRatios = [stageSize.width / totalWidth, stageSize.height / maxHeight].filter(
-        (ratio) => Number.isFinite(ratio) && ratio > 0,
-      );
+      const widthRatio = stageSize.width / totalWidth;
+      // Fit width fills the reader across and leaves the page to scroll down.
+      const ratios =
+        zoomMode.kind === "fit-width" ? [widthRatio] : [widthRatio, stageSize.height / maxHeight];
+      const fitRatios = ratios.filter((ratio) => Number.isFinite(ratio) && ratio > 0);
       const fitScale = fitRatios.length > 0 ? Math.min(...fitRatios) : 1;
       const scale =
-        zoomMode.kind === "fit-page"
-          ? Math.min(maxScale, fitScale)
-          : Math.min(maxScale, Math.max(minScale, zoomMode.value));
+        zoomMode.kind === "manual"
+          ? Math.min(maxScale, Math.max(minScale, zoomMode.value))
+          : Math.min(maxScale, fitScale);
 
       const outputScale = window.devicePixelRatio || 1;
       const renderTargets = pages.map((page) => {

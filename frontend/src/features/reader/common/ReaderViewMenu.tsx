@@ -53,12 +53,14 @@ export function ScaleSection({
   decrease,
   increase,
   reset,
+  children,
 }: {
   heading: string;
   value: string;
   decrease: StepButton;
   increase: StepButton;
-  reset: { label: string; icon?: ReactNode; pressed: boolean; onClick: () => void };
+  reset?: { label: string; pressed: boolean; onClick: () => void };
+  children?: ReactNode;
 }) {
   return (
     <section>
@@ -85,16 +87,18 @@ export function ScaleSection({
             <PlusIcon size={13} weight="bold" aria-hidden="true" />
           </button>
         </div>
-        <button
-          type="button"
-          className="reader-fit-button"
-          aria-pressed={reset.pressed}
-          onClick={reset.onClick}
-        >
-          {reset.icon}
-          {reset.label}
-        </button>
+        {reset && (
+          <button
+            type="button"
+            className="reader-fit-button"
+            aria-pressed={reset.pressed}
+            onClick={reset.onClick}
+          >
+            {reset.label}
+          </button>
+        )}
       </div>
+      {children}
     </section>
   );
 }

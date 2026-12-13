@@ -257,6 +257,8 @@ export const ja: Record<TranslationKey, string> = {
   "reader.bindingRtlNote": "右から左へ読みます。",
   "reader.zoomHeading": "ズーム",
   "reader.fitPage": "全体を表示",
+  "reader.fitWidth": "横幅に合わせる",
+  "reader.fitHeading": "画面に合わせる",
   "reader.zoomOut": "縮小",
   "reader.zoomIn": "拡大",
   "reader.startReadAloud": "読み上げを開始",

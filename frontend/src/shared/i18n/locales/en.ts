@@ -254,6 +254,8 @@ export const en = {
   "reader.bindingRtlNote": "Pages turn from right to left.",
   "reader.zoomHeading": "Zoom",
   "reader.fitPage": "Fit page",
+  "reader.fitWidth": "Fit width",
+  "reader.fitHeading": "Fit to the reader",
   "reader.zoomOut": "Zoom out",
   "reader.zoomIn": "Zoom in",
   "reader.startReadAloud": "Start read aloud",

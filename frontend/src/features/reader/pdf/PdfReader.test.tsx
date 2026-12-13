@@ -327,6 +327,14 @@ describe("PdfReader", () => {
     expect(screen.getByRole("button", { name: "全体を表示" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+    fireEvent.click(screen.getByRole("button", { name: "横幅に合わせる" }));
+    expect(
+      screen.getByRole("button", { name: "横幅に合わせる" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByRole("button", { name: "全体を表示" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "全体を表示" }));
 
     fireEvent.click(screen.getByRole("button", { name: "次のページ" }));
     await waitFor(() => expect(document.getPage).toHaveBeenCalledWith(2));

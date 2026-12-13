@@ -1,5 +1,10 @@
 import { use, useRef, useState } from "react";
-import { BookOpenIcon, CornersInIcon, FileIcon } from "@phosphor-icons/react";
+import {
+  ArrowsOutLineHorizontalIcon,
+  BookOpenIcon,
+  CornersInIcon,
+  FileIcon,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { saveBindingDirection, type BookHighlight, type HighlightColor } from "../api";
 import type { BindingDirection, BookFile } from "../../../shared/api/books";
@@ -629,13 +634,26 @@ export function PdfReader({
               label: t("reader.zoomIn"),
               onClick: () => adjustZoom(manualZoomStep),
             }}
-            reset={{
-              label: t("reader.fitPage"),
-              icon: <CornersInIcon size={14} aria-hidden="true" />,
-              pressed: zoomMode.kind === "fit-page",
-              onClick: () => setZoomMode({ kind: "fit-page" }),
-            }}
-          />
+          >
+            <div className="segmented" role="group" aria-label={t("reader.fitHeading")}>
+              <button
+                type="button"
+                aria-pressed={zoomMode.kind === "fit-page"}
+                onClick={() => setZoomMode({ kind: "fit-page" })}
+              >
+                <CornersInIcon size={14} aria-hidden="true" />
+                {t("reader.fitPage")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={zoomMode.kind === "fit-width"}
+                onClick={() => setZoomMode({ kind: "fit-width" })}
+              >
+                <ArrowsOutLineHorizontalIcon size={14} aria-hidden="true" />
+                {t("reader.fitWidth")}
+              </button>
+            </div>
+          </ScaleSection>
         </ReaderViewMenu>
       )}
 

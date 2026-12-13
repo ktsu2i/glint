@@ -137,6 +137,26 @@ describe("usePdfPageRender", () => {
     await waitFor(() => expect(onDrawn).toHaveBeenCalledWith(1.5));
   });
 
+  it("fits the page width and lets a tall page run past the reader", async () => {
+    drawableCanvases();
+    const { onDrawn } = renderPages({
+      document: fakeDocument(fakePage({ width: 100, height: 200 })),
+      zoomMode: { kind: "fit-width" },
+      stageSize: { width: 250, height: 100 },
+    });
+
+    await waitFor(() => expect(onDrawn).toHaveBeenCalledWith(2.5));
+  });
+
+  it("waits for the reader's size before fitting the page width", async () => {
+    const document = fakeDocument(fakePage());
+
+    renderPages({ document, zoomMode: { kind: "fit-width" }, stageSize: { width: 0, height: 0 } });
+    await act(async () => {});
+
+    expect(document.getPage).not.toHaveBeenCalled();
+  });
+
   it("fits a page without a size at its natural scale", async () => {
     drawableCanvases();
     const { onDrawn } = renderPages({ document: fakeDocument(fakePage({ width: 0, height: 0 })) });
