@@ -9,6 +9,7 @@ import { carriesBook, draggedBookId } from "./bookDrag";
 import { collectionShelf, shelfBooks, type LibraryShelf } from "./libraryFilter";
 import { shortcutHint } from "../../shared/shortcuts/keymap";
 import { useKeymap } from "../../shared/shortcuts/useKeymap";
+import { useShortcutHintsShown } from "../../shared/shortcuts/useShortcutHints";
 
 const MAX_COLLECTION_NAME_LENGTH = 100;
 
@@ -97,6 +98,7 @@ export function LibraryCollections({
 }: LibraryCollectionsProps) {
   const { t } = useTranslation();
   const createHint = shortcutHint(useKeymap(), "library.newCollection");
+  const showHints = useShortcutHintsShown();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [dropTargetId, setDropTargetId] = useState<number | null>(null);
   // The rename field takes the focus the closing menu would give back.
@@ -153,7 +155,7 @@ export function LibraryCollections({
             <Tooltip.Positioner side="bottom" sideOffset={6}>
               <Tooltip.Popup className="tooltip-popup library-sidebar-tooltip">
                 {t("collections.create")}
-                {createHint && <kbd>{createHint.label}</kbd>}
+                {showHints && createHint && <kbd>{createHint.label}</kbd>}
               </Tooltip.Popup>
             </Tooltip.Positioner>
           </Tooltip.Portal>

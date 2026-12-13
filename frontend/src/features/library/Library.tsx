@@ -17,6 +17,7 @@ import { readingProgress } from "./librarySort";
 import { useProgressLabel } from "./useProgressLabel";
 import { shortcutHint } from "../../shared/shortcuts/keymap";
 import { useKeymap } from "../../shared/shortcuts/useKeymap";
+import { useShortcutHintsShown } from "../../shared/shortcuts/useShortcutHints";
 
 const MAX_DISPLAY_NAME_LENGTH = 200;
 const NO_COLLECTIONS: Collection[] = [];
@@ -60,6 +61,7 @@ export function Library({
 }: LibraryProps) {
   const { t } = useTranslation();
   const addHint = shortcutHint(useKeymap(), "library.addBook");
+  const showHints = useShortcutHintsShown();
   const [editingId, setEditingId] = useState("");
   const [draftName, setDraftName] = useState("");
   // The menu moves focus to the rename field as it closes, and the field selects the old name.
@@ -114,7 +116,7 @@ export function Library({
             disabled={opening}
           >
             {t("app.addBook")}
-            {addHint && <kbd aria-hidden="true">{addHint.label}</kbd>}
+            {showHints && addHint && <kbd aria-hidden="true">{addHint.label}</kbd>}
           </button>
         </div>
       ) : (

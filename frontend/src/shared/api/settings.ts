@@ -6,6 +6,7 @@ import {
   GetPageLayoutSettings,
   GetReadAloudSettings,
   GetReaderBarsSettings,
+  GetShortcutHintsSettings,
   GetShortcutSettings,
   SaveAccentSettings,
   SaveAppearanceSettings,
@@ -14,6 +15,7 @@ import {
   SavePageLayoutSettings,
   SaveReadAloudSettings,
   SaveReaderBarsSettings,
+  SaveShortcutHintsSettings,
   SaveShortcutSettings,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice";
 import type { PageLayout } from "./books";
@@ -191,4 +193,13 @@ export async function getShortcutBindings(): Promise<ShortcutBindings> {
 
 export async function saveShortcutBindings(bindings: ShortcutBindings): Promise<ShortcutBindings> {
   return toShortcutBindings((await SaveShortcutSettings({ bindings })).bindings);
+}
+
+/** Whether buttons show the keys of their shortcuts. */
+export async function getShortcutHintsShown(): Promise<boolean> {
+  return (await GetShortcutHintsSettings()).show;
+}
+
+export async function saveShortcutHintsShown(show: boolean): Promise<boolean> {
+  return (await SaveShortcutHintsSettings({ show })).show;
 }

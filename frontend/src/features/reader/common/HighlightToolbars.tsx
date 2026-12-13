@@ -5,6 +5,7 @@ import type { HighlightColor } from "../api";
 import { useNoteDraft } from "./useNoteDraft";
 import { matchesAction, shortcutHint } from "../../../shared/shortcuts/keymap";
 import { useKeymap } from "../../../shared/shortcuts/useKeymap";
+import { useShortcutHintsShown } from "../../../shared/shortcuts/useShortcutHints";
 
 const highlightColors: HighlightColor[] = ["yellow", "green", "pink", "purple"];
 
@@ -197,6 +198,7 @@ function HighlightNote({
   const { t } = useTranslation();
   const keymap = useKeymap();
   const saveHint = shortcutHint(keymap, "reader.saveNote");
+  const showHints = useShortcutHintsShown();
   return (
     <div className={`reader-highlight-note${editing ? " is-editing" : ""}`}>
       <textarea
@@ -220,7 +222,7 @@ function HighlightNote({
           }
         }}
       />
-      {editing && saveHint && (
+      {editing && showHints && saveHint && (
         <kbd className="reader-highlight-note-hint" aria-hidden="true">
           {saveHint.label}
         </kbd>

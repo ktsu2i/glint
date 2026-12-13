@@ -113,6 +113,8 @@ export const en = {
   "settings.reading": "Reading",
   "settings.integrations": "AI",
   "settings.shortcuts": "Shortcuts",
+  "shortcuts.display": "Display",
+  "shortcuts.showHints": "Show shortcuts on buttons",
   "shortcuts.library": "Library",
   "shortcuts.reader": "Reader",
   "shortcuts.librarySearch": "Search the library",

@@ -19,6 +19,8 @@ const backend = vi.hoisted(() => ({
   saveReadAloudSettings: vi.fn(),
   getShortcutBindings: vi.fn(),
   saveShortcutBindings: vi.fn(),
+  getShortcutHintsShown: vi.fn(),
+  saveShortcutHintsShown: vi.fn(),
   readAloudRates: [0.8, 1, 1.25, 1.5],
 }));
 const feature = vi.hoisted(() => ({
@@ -56,6 +58,7 @@ vi.mock("../../shared/api/events", () => ({
   onAccentChanged: () => () => {},
   onReadAloudChanged: () => () => {},
   onShortcutsChanged: () => () => {},
+  onShortcutHintsChanged: () => () => {},
   onLanguageChanged: () => () => {},
 }));
 
@@ -95,6 +98,8 @@ beforeEach(() => {
   backend.saveReadAloudSettings.mockImplementation(async (settings: unknown) => settings);
   backend.getShortcutBindings.mockResolvedValue({});
   backend.saveShortcutBindings.mockImplementation(async (bindings: unknown) => bindings);
+  backend.getShortcutHintsShown.mockResolvedValue(true);
+  backend.saveShortcutHintsShown.mockImplementation(async (show: boolean) => show);
   feature.getAppInfo.mockResolvedValue({
     version: "0.10.0",
     dataDirectory: "~/Library/Application Support/Glint",

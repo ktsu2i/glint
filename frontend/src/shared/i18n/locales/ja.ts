@@ -116,6 +116,8 @@ export const ja: Record<TranslationKey, string> = {
   "settings.reading": "読書",
   "settings.integrations": "AI",
   "settings.shortcuts": "ショートカット",
+  "shortcuts.display": "表示",
+  "shortcuts.showHints": "ボタンにショートカットを表示",
   "shortcuts.library": "本棚",
   "shortcuts.reader": "リーダー",
   "shortcuts.librarySearch": "本棚を検索",

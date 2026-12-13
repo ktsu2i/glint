@@ -8,6 +8,7 @@ import type { LibrarySortOrder } from "./librarySort";
 import { LibrarySortMenu } from "./LibrarySortMenu";
 import { shortcutHint } from "../../shared/shortcuts/keymap";
 import { useKeymap } from "../../shared/shortcuts/useKeymap";
+import { useShortcutHintsShown } from "../../shared/shortcuts/useShortcutHints";
 
 type LibraryTopBarProps = {
   title: string;
@@ -44,6 +45,7 @@ export function LibraryTopBar({
   const keymap = useKeymap();
   const sidebarHint = shortcutHint(keymap, "library.toggleSidebar");
   const addHint = shortcutHint(keymap, "library.addBook");
+  const showHints = useShortcutHintsShown();
   const sidebarLabel = sidebarOpen ? t("library.hideSidebar") : t("library.showSidebar");
   return (
     <header className="library-topbar">
@@ -65,7 +67,7 @@ export function LibraryTopBar({
           <Tooltip.Positioner side="bottom" sideOffset={7}>
             <Tooltip.Popup className="tooltip-popup library-sidebar-tooltip">
               {sidebarLabel}
-              {sidebarHint && <kbd>{sidebarHint.label}</kbd>}
+              {showHints && sidebarHint && <kbd>{sidebarHint.label}</kbd>}
             </Tooltip.Popup>
           </Tooltip.Positioner>
         </Tooltip.Portal>
@@ -92,7 +94,7 @@ export function LibraryTopBar({
       >
         <PlusIcon size={13} weight="bold" aria-hidden="true" />
         {opening ? t("app.choosingBook") : t("app.addBook")}
-        {addHint && <kbd aria-hidden="true">{addHint.label}</kbd>}
+        {showHints && addHint && <kbd aria-hidden="true">{addHint.label}</kbd>}
       </button>
     </header>
   );

@@ -17,4 +17,7 @@ const (
 	ReadAloudRateSettingKey        = readAloudRateSettingKey
 )
 
-const ShortcutsSettingKey = shortcutsSettingKey
+const (
+	ShortcutsSettingKey         = shortcutsSettingKey
+	ShortcutHintsShowSettingKey = shortcutHintsShowSettingKey
+)
