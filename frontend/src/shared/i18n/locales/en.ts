@@ -142,8 +142,7 @@ export const en = {
   "shortcuts.resetAll": "Restore All Defaults",
   "shortcuts.reserved": "{shortcut} can't be changed.",
   "shortcuts.taken": "{shortcut} is already used for “{action}”.",
-  "shortcuts.note":
-    "Click a key, then press the new one. Press Esc to stop. ⌘, (Settings) and Esc can't be changed.",
+  "shortcuts.note": "Click a key, then press the new one.",
   "settings.language": "Language",
   "settings.interfaceLanguage": "Interface language",
   "settings.languageNote": "Menus and messages switch right away.",

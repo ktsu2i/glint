@@ -145,8 +145,7 @@ export const ja: Record<TranslationKey, string> = {
   "shortcuts.resetAll": "すべてデフォルトに戻す",
   "shortcuts.reserved": "{shortcut} は変更できません。",
   "shortcuts.taken": "{shortcut} は「{action}」で使われています。",
-  "shortcuts.note":
-    "キーをクリックしてから新しいキーを押すと変更できます。Esc でやめます。⌘,（設定）と Esc は変更できません。",
+  "shortcuts.note": "キーをクリックしてから新しいキーを押すと変更できます。",
   "settings.language": "言語",
   "settings.interfaceLanguage": "表示言語",
   "settings.languageNote": "メニューやメッセージがすぐに切り替わります。",
