@@ -1,10 +1,10 @@
 # Settings
 
-The settings window: a sidebar with four tabs, General, Appearance, Reading, and AI, each a list of grouped rows. The app stays on near-neutral grays colored by one theme (`--accent`, evergreen by default), which faintly tints the main window background and marks switches that are on, selections, and reading progress. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
+The settings window: a sidebar with five tabs, General, Appearance, Reading, Shortcuts, and AI, each a list of grouped rows. The app stays on near-neutral grays colored by one theme (`--accent`, evergreen by default), which faintly tints the main window background and marks switches that are on, selections, and reading progress. All settings are app-wide and stored in `app_settings`, except the update choice, which Sparkle keeps.
 
 ## Sub-features
 
-- tabs: "General", "Appearance", "Reading", and "AI" in the "Settings sections" navigation (a vertical tab list). The window opens on General, and the `h1` names the current tab
+- tabs: "General", "Appearance", "Reading", "Shortcuts", and "AI" in the "Settings sections" navigation (a vertical tab list). The window opens on General, and the `h1` names the current tab
 - language: the "Interface language" select under "Language" in General ("English" or "日本語"); stored as `application.language`. All UI text and translated error messages follow it, and `<html lang>` changes
 - library-sort: the "Sort books by" select under "Library" in General ("Recently Opened", "Date Added", "Title", "Reading Progress"); stored as `library.sortOrder`, the same setting as the sort menu in the library. Saving it emits `settings:library-changed`, and the library follows
 - library-data: "Library data" in General shows the data folder shortened with `~`, and "Show in Finder" opens it (`SystemService.ShowDataDirectory`, through Wails `Browser.OpenFile`)
@@ -19,6 +19,7 @@ The settings window: a sidebar with four tabs, General, Appearance, Reading, and
 - reader-bars: the "Show toolbars" switch under "Opening a book"; stored as `reader.showBarsOnOpen` (shown when unset). Off opens PDFs and EPUBs with the top and bottom bars hidden; clicking the page or `Escape` still toggles them
 - epub-text: under "EPUB text" in Reading, the "Font" select, "Text size" stepper ("Smaller text" / "Larger text", 80–200% in steps of 10), and "Line spacing" and "Margins" segmented controls; stored as `reader.epubFont`, `reader.epubFontScale`, `reader.epubLineHeight`, `reader.epubMargin`, the same settings as the EPUB reader's view menu. Saving emits `settings:reader-changed`, and an open EPUB reloads them
 - read-aloud: under "Read aloud" in Reading, the "Voice" select ("Match the book's language" plus the system voices) and the "Speed" segmented control (0.8×, 1×, 1.25×, 1.5×); stored as `readAloud.voice` (a `voiceURI`, empty for automatic) and `readAloud.rate`. A chosen voice reads only text in its own language; other text still gets a voice for its language. Saving emits `settings:read-aloud-changed`, and the readers pick it up
+- shortcuts: the Shortcuts tab lists every action under "Library" and "Reader", each row a group named after the action with its keys as chips. "Add a key for <action>" records the next key press (it reads "Press keys…"; Escape or a second click stops), "Remove <key> from <action>" takes one off, "Use the default keys for <action>" appears once an action was changed, and "Restore All Defaults" resets every action. A key another action in the same screen uses, or a reserved key (Escape, ⌘, and the app menu's ⌘Q, ⌘W, ⌘C, and the like), is refused with an alert. Stored as `shortcuts`, JSON of only the changed actions (an empty list turns an action off). Saving emits `settings:shortcuts-changed`; the library and readers follow, and their key hints (`kbd`, `aria-keyshortcuts`) show the first key or disappear. Keys without ⌘ or ⌥ never fire inside a text field
 - mcp-setup: the "MCP" section in the AI tab shows the Claude Code command, Claude Desktop JSON, and Codex TOML built from the running binary's path, each with a "Copy the … setting" button that briefly reads "Copied" ("Could not copy" on failure)
 - persistence: all settings survive restarts and apply to every window
 
@@ -75,6 +76,12 @@ go tool verify sql "select value from app_settings where key = 'reader.showBarsO
 go tool verify click button "Larger text"
 go tool verify click button "1.25×"
 go tool verify sql "select key, value from app_settings where key like 'readAloud.%' or key like 'reader.epub%'"
+
+# Shortcuts
+go tool verify click tab "Shortcuts"
+go tool verify click button "Add a key for Next page"
+go tool verify press j
+go tool verify sql "select value from app_settings where key = 'shortcuts'"   # {"reader.nextPage":["PageDown","J"]}
 
 # AI
 go tool verify click tab "AI"
