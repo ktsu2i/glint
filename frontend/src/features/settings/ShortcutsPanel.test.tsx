@@ -154,11 +154,11 @@ describe("ShortcutsPanel", () => {
     expect(screen.getByRole("alert").textContent).toBe("⌘= is already used for “Zoom in (PDF)”.");
     expect(keyOf("Go back after a jump")).toBe("Press keys…");
 
-    // The library's ⌘B does not stop the reader from using it.
-    await press({ key: "b", metaKey: true });
+    // The library's ⌘N does not stop the reader from using it.
+    await press({ key: "n", metaKey: true });
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(backend.saveShortcutBindings).toHaveBeenCalledWith({ "reader.back": "Mod+B" });
-    expect(keyOf("Go back after a jump")).toBe("⌘B");
+    expect(backend.saveShortcutBindings).toHaveBeenCalledWith({ "reader.back": "Mod+N" });
+    expect(keyOf("Go back after a jump")).toBe("⌘N");
   });
 
   it("keeps the key when the same one is pressed", async () => {

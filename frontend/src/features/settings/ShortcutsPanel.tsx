@@ -24,6 +24,7 @@ const actionLabels: Record<ShortcutAction, TranslationKey> = {
   "reader.pageLeft": "shortcuts.pageLeft",
   "reader.pageRight": "shortcuts.pageRight",
   "reader.search": "shortcuts.bookSearch",
+  "reader.toggleSidebar": "shortcuts.toggleSidebar",
   "reader.back": "shortcuts.back",
   "reader.forward": "shortcuts.forward",
   "reader.zoomIn": "shortcuts.zoomIn",

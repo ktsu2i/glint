@@ -76,6 +76,7 @@ type PdfReaderProps = {
 // The search comes first, as ⌘F also works from a text field.
 const pdfActions = [
   "reader.search",
+  "reader.toggleSidebar",
   "reader.back",
   "reader.forward",
   "reader.zoomIn",
@@ -113,7 +114,7 @@ export function PdfReader({
   const [bindingDirection, setBindingDirection] = useState<BindingDirection>(() =>
     bindingDirectionOf(book),
   );
-  const { openPanel, setOpenPanel, togglePanel } = useReaderPanel();
+  const { openPanel, setOpenPanel, togglePanel, toggleSheet } = useReaderPanel();
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
   const chrome = useReaderChrome({
     panelOpen: openPanel !== null || isViewMenuOpen,
@@ -246,6 +247,9 @@ export function PdfReader({
     switch (action) {
       case "reader.search":
         togglePanel("search");
+        break;
+      case "reader.toggleSidebar":
+        toggleSheet();
         break;
       case "reader.back":
         history.goBack();

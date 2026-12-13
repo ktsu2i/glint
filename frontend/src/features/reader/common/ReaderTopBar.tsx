@@ -15,10 +15,17 @@ export type ReaderPanel = "toc" | "search" | "bookmarks" | "highlights";
 
 export function useReaderPanel() {
   const [openPanel, setOpenPanel] = useState<ReaderPanel | null>(null);
+  // The panel the sheet shows again when it is shown without choosing one.
+  const [lastPanel, setLastPanel] = useState<ReaderPanel>("toc");
   const togglePanel = useCallback((panel: ReaderPanel) => {
     setOpenPanel((current) => (current === panel ? null : panel));
+    setLastPanel(panel);
   }, []);
-  return { openPanel, setOpenPanel, togglePanel };
+  /** Hides the open panel, or shows the last one again (the contents at first). */
+  const toggleSheet = useCallback(() => {
+    setOpenPanel((current) => (current === null ? lastPanel : null));
+  }, [lastPanel]);
+  return { openPanel, setOpenPanel, togglePanel, toggleSheet };
 }
 
 type ReaderTopBarProps = {

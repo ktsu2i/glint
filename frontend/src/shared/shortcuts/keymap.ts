@@ -19,6 +19,7 @@ export const defaultShortcuts = {
   "reader.pageLeft": "ArrowLeft",
   "reader.pageRight": "ArrowRight",
   "reader.search": "Mod+F",
+  "reader.toggleSidebar": "Mod+B",
   "reader.back": "Mod+[",
   "reader.forward": "Mod+]",
   "reader.zoomIn": "Mod++",

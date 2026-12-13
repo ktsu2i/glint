@@ -71,6 +71,7 @@ const sliderSteps = 1000;
 // The search comes first, as ⌘F also works from a text field.
 const epubActions = [
   "reader.search",
+  "reader.toggleSidebar",
   "reader.back",
   "reader.forward",
   "reader.nextPage",
@@ -153,7 +154,7 @@ export function EpubReader({
     same: (a, b) => a.cfi === b.cfi,
     go: (place) => void view?.goTo(place.cfi),
   });
-  const { openPanel, setOpenPanel, togglePanel } = useReaderPanel();
+  const { openPanel, setOpenPanel, togglePanel, toggleSheet } = useReaderPanel();
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
   const chrome = useReaderChrome({
     panelOpen: openPanel !== null || isViewMenuOpen,
@@ -216,6 +217,8 @@ export function EpubReader({
           setChromeVisible(false);
         } else if (action === "reader.search") {
           togglePanel("search");
+        } else if (action === "reader.toggleSidebar") {
+          toggleSheet();
         } else if (action === "reader.back") {
           history.goBack();
         } else {
@@ -245,6 +248,7 @@ export function EpubReader({
       toggleChrome,
       keymap,
       togglePanel,
+      toggleSheet,
       turnPage,
       history,
     ],

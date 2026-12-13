@@ -840,6 +840,17 @@ describe("EpubReader", () => {
     expect(screen.getByText("0%", { selector: ".reader-status" })).toBeTruthy();
   });
 
+  it("hides the side sheet with ⌘B and shows the last panel again", async () => {
+    await openReader();
+
+    fireEvent.keyDown(window, { key: "f", metaKey: true });
+    expect(screen.getByRole("complementary", { name: "本文検索" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
+    expect(screen.queryByRole("complementary")).toBeNull();
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
+    expect(screen.getByRole("complementary", { name: "本文検索" })).toBeTruthy();
+  });
+
   it("answers the keyboard: search, page keys, Escape, and keys it leaves alone", async () => {
     const { view } = await openReader();
     view.relocate(0, 0.1);

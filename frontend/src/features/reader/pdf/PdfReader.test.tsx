@@ -441,6 +441,25 @@ describe("PdfReader", () => {
     expect(stage.scrollLeft).toBe(0);
   });
 
+  it("hides the side sheet with ⌘B and shows the last panel again", async () => {
+    const pdfDocument = makeDocument();
+    resolveDocument(pdfDocument);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
+
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
+    expect(screen.getByRole("complementary", { name: "目次" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
+    expect(screen.queryByRole("complementary")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "ハイライトを開く" }));
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
+    expect(screen.queryByRole("complementary")).toBeNull();
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
+    expect(screen.getByRole("complementary", { name: "ハイライト" })).toBeTruthy();
+  });
+
   it("goes back to where a jump started and forward again", async () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 12;
