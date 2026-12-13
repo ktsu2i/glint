@@ -160,7 +160,7 @@ export function LibrarySearchResults({
                 >
                   <span className="library-search-hit-cover" aria-hidden="true">
                     {book.coverUrl ? (
-                      <img src={book.coverUrl} alt="" />
+                      <img src={book.coverUrl} alt="" decoding="sync" />
                     ) : (
                       <BookOpenTextIcon size={16} weight="thin" />
                     )}
@@ -196,7 +196,7 @@ export function LibrarySearchResults({
                 <div className="library-search-hit-header">
                   <span className="library-search-hit-cover" aria-hidden="true">
                     {hit.book.coverUrl ? (
-                      <img src={hit.book.coverUrl} alt="" />
+                      <img src={hit.book.coverUrl} alt="" decoding="sync" />
                     ) : (
                       <BookOpenTextIcon size={16} weight="thin" />
                     )}
