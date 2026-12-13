@@ -1,5 +1,5 @@
 import { use, useRef, useState } from "react";
-import { BookOpenIcon, CornersInIcon, FileIcon } from "@phosphor-icons/react";
+import { BookOpenIcon, FileIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { saveBindingDirection, type BookHighlight, type HighlightColor } from "../api";
 import type { BindingDirection, BookFile } from "../../../shared/api/books";
@@ -40,6 +40,7 @@ import { usePdfPreviewCache } from "./usePdfPagePreview";
 import { usePdfPageRender } from "./usePdfPageRender";
 import { usePdfReadAloud } from "./usePdfReadAloud";
 import { usePdfStage } from "./usePdfStage";
+import { zoomKey } from "./zoomKey";
 import "../common/reader.css";
 import "./pdf.css";
 
@@ -83,7 +84,10 @@ export function PdfReader({
   const readerRef = useRef<HTMLElement>(null);
 
   const [pageNumber, setPageNumber] = useState(() => Math.max(1, initialPage));
-  const { layout: viewMode, changeLayout: changeViewMode } = usePageLayout(book, defaultLayout);
+  const { layout: savedViewMode, changeLayout: changeViewMode } = usePageLayout(
+    book,
+    defaultLayout,
+  );
   const [bindingDirection, setBindingDirection] = useState<BindingDirection>(() =>
     bindingDirectionOf(book),
   );
@@ -132,6 +136,8 @@ export function PdfReader({
       setActiveHighlight(null);
     },
   });
+  // A page as wide as the reader leaves no room beside it, so fit width shows one page at a time.
+  const viewMode = zoomMode.kind === "fit-width" ? "single" : savedViewMode;
 
   const render = usePdfPageRender({
     document,
@@ -208,6 +214,17 @@ export function PdfReader({
     const pageCount = document.numPages;
     const step = viewMode === "spread" ? 2 : 1;
     if (handleSearchShortcut(event)) {
+      return;
+    }
+    const zoom = zoomKey(event);
+    if (zoom) {
+      // Keeps the app menu from zooming the whole window instead.
+      event.preventDefault();
+      if (zoom === "in" || zoom === "out") {
+        adjustZoom(zoom === "in" ? manualZoomStep : -manualZoomStep);
+      } else {
+        setZoomMode({ kind: zoom });
+      }
       return;
     }
     const travel = historyKey(event);
@@ -597,7 +614,20 @@ export function PdfReader({
 
       {isViewMenuOpen && (
         <ReaderViewMenu>
-          <LayoutSection layout={viewMode} onChange={changeViewMode} />
+          <LayoutSection
+            layout={savedViewMode}
+            note={
+              savedViewMode === "spread" && zoomMode.kind === "fit-width"
+                ? t("reader.fitWidthSpreadNote")
+                : undefined
+            }
+            onChange={(next) => {
+              changeViewMode(next);
+              if (next === "spread" && zoomMode.kind === "fit-width") {
+                setZoomMode({ kind: "fit-page" });
+              }
+            }}
+          />
           <section>
             <h2>{t("reader.bindingHeading")}</h2>
             <div className="segmented" role="group" aria-label={t("reader.bindingHeading")}>
@@ -623,19 +653,36 @@ export function PdfReader({
             value={`${Math.round(effectiveScale * 100)}%`}
             decrease={{
               label: t("reader.zoomOut"),
+              shortcut: "⌘−",
               onClick: () => adjustZoom(-manualZoomStep),
             }}
             increase={{
               label: t("reader.zoomIn"),
+              shortcut: "⌘+",
               onClick: () => adjustZoom(manualZoomStep),
             }}
-            reset={{
-              label: t("reader.fitPage"),
-              icon: <CornersInIcon size={14} aria-hidden="true" />,
-              pressed: zoomMode.kind === "fit-page",
-              onClick: () => setZoomMode({ kind: "fit-page" }),
-            }}
-          />
+          >
+            <div className="segmented" role="group" aria-label={t("reader.fitHeading")}>
+              <button
+                type="button"
+                aria-pressed={zoomMode.kind === "fit-page"}
+                aria-keyshortcuts="Meta+0"
+                onClick={() => setZoomMode({ kind: "fit-page" })}
+              >
+                {t("reader.fitPage")}
+                <kbd aria-hidden="true">⌘0</kbd>
+              </button>
+              <button
+                type="button"
+                aria-pressed={zoomMode.kind === "fit-width"}
+                aria-keyshortcuts="Meta+2"
+                onClick={() => setZoomMode({ kind: "fit-width" })}
+              >
+                {t("reader.fitWidth")}
+                <kbd aria-hidden="true">⌘2</kbd>
+              </button>
+            </div>
+          </ScaleSection>
         </ReaderViewMenu>
       )}
 

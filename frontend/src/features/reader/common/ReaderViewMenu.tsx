@@ -23,7 +23,7 @@ export function LayoutSection({
   onChange,
 }: {
   layout: Layout;
-  note?: string;
+  note?: string | undefined;
   onChange: (layout: Layout) => void;
 }) {
   const { t } = useTranslation();
@@ -45,7 +45,11 @@ export function LayoutSection({
   );
 }
 
-type StepButton = { label: string; disabled?: boolean; onClick: () => void };
+type StepButton = { label: string; shortcut?: string; disabled?: boolean; onClick: () => void };
+
+function withShortcut(label: string, shortcut: string | undefined) {
+  return shortcut === undefined ? undefined : `${label} (${shortcut})`;
+}
 
 export function ScaleSection({
   heading,
@@ -53,12 +57,14 @@ export function ScaleSection({
   decrease,
   increase,
   reset,
+  children,
 }: {
   heading: string;
   value: string;
   decrease: StepButton;
   increase: StepButton;
-  reset: { label: string; icon?: ReactNode; pressed: boolean; onClick: () => void };
+  reset?: { label: string; pressed: boolean; onClick: () => void };
+  children?: ReactNode;
 }) {
   return (
     <section>
@@ -69,6 +75,7 @@ export function ScaleSection({
             type="button"
             className="glass-button"
             aria-label={decrease.label}
+            title={withShortcut(decrease.label, decrease.shortcut)}
             disabled={decrease.disabled}
             onClick={decrease.onClick}
           >
@@ -79,22 +86,25 @@ export function ScaleSection({
             type="button"
             className="glass-button"
             aria-label={increase.label}
+            title={withShortcut(increase.label, increase.shortcut)}
             disabled={increase.disabled}
             onClick={increase.onClick}
           >
             <PlusIcon size={13} weight="bold" aria-hidden="true" />
           </button>
         </div>
-        <button
-          type="button"
-          className="reader-fit-button"
-          aria-pressed={reset.pressed}
-          onClick={reset.onClick}
-        >
-          {reset.icon}
-          {reset.label}
-        </button>
+        {reset && (
+          <button
+            type="button"
+            className="reader-fit-button"
+            aria-pressed={reset.pressed}
+            onClick={reset.onClick}
+          >
+            {reset.label}
+          </button>
+        )}
       </div>
+      {children}
     </section>
   );
 }

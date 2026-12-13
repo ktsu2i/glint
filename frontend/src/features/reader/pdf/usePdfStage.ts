@@ -4,7 +4,10 @@ import { useEventListener } from "../../../shared/lib/useEventListener";
 export const minScale = 0.4;
 export const maxScale = 3;
 
-export type ZoomMode = { kind: "fit-page" } | { kind: "manual"; value: number };
+export type ZoomMode =
+  | { kind: "fit-page" }
+  | { kind: "fit-width" }
+  | { kind: "manual"; value: number };
 
 type StageOptions = {
   scrollResetKey: number | null;
