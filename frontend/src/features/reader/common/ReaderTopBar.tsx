@@ -38,6 +38,41 @@ export function isPanelAction(action: ShortcutAction): action is PanelAction {
   return Object.hasOwn(panelShortcuts, action);
 }
 
+/** The shortcut actions that press a button on the right of the top bar. */
+export const topBarActions = [
+  "reader.bookmarkPage",
+  "reader.readAloud",
+  "reader.viewMenu",
+] as const satisfies readonly ShortcutAction[];
+
+type TopBarAction = (typeof topBarActions)[number];
+
+const topBarActionSet: ReadonlySet<ShortcutAction> = new Set(topBarActions);
+
+export function isTopBarAction(action: ShortcutAction): action is TopBarAction {
+  return topBarActionSet.has(action);
+}
+
+/** The top bar's buttons on the right, which their shortcut actions also press. */
+export type TopBarButtons = Pick<
+  ReaderTopBarProps,
+  "ready" | "readAloud" | "bookmark" | "viewMenu"
+>;
+
+/** Presses the button the action stands for, unless the button is disabled. */
+export function pressTopBarButton(action: TopBarAction, buttons: TopBarButtons) {
+  const { ready, readAloud, bookmark, viewMenu } = buttons;
+  if (action === "reader.viewMenu") {
+    viewMenu.onToggle();
+  } else if (action === "reader.readAloud") {
+    if (ready && readAloud.supported) {
+      readAloud.onToggle();
+    }
+  } else if (ready && !bookmark.disabled) {
+    bookmark.onToggle();
+  }
+}
+
 export function useReaderPanel() {
   const [openPanel, setOpenPanel] = useState<ReaderPanel | null>(null);
   const togglePanel = useCallback((panel: ReaderPanel) => {
@@ -147,6 +182,8 @@ export function ReaderTopBar({
       </div>
       <div className="reader-topbar-end">
         <ToolButton
+          shortcut={shortcutHint(keymap, "reader.readAloud")}
+          showShortcut={showHints}
           label={
             readAloud.supported
               ? readAloud.active
@@ -162,6 +199,8 @@ export function ReaderTopBar({
         </ToolButton>
         <ToolButton
           label={bookmark.label}
+          shortcut={shortcutHint(keymap, "reader.bookmarkPage")}
+          showShortcut={showHints}
           className={
             bookmark.active ? "is-active reader-bookmark-toggle" : "reader-bookmark-toggle"
           }
@@ -172,6 +211,8 @@ export function ReaderTopBar({
         </ToolButton>
         <ToolButton
           label={t("reader.view")}
+          shortcut={shortcutHint(keymap, "reader.viewMenu")}
+          showShortcut={showHints}
           className={viewMenu.open ? "is-active" : ""}
           expanded={viewMenu.open}
           onClick={viewMenu.onToggle}

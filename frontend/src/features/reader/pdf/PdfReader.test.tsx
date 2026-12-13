@@ -1474,6 +1474,24 @@ describe("PdfReader", () => {
     expect(openSheetTitle()).toBeUndefined();
   });
 
+  it("bookmarks the page and opens the View menu with their keys", async () => {
+    const pdfDocument = makeDocument();
+    resolveDocument(pdfDocument);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
+
+    fireEvent.keyDown(window, { key: "d", metaKey: true });
+    await waitFor(() =>
+      expect(backend.addBookmark).toHaveBeenCalledWith("book-1", { kind: "pdf", page: 1 }, 2),
+    );
+
+    fireEvent.keyDown(window, { key: "L", metaKey: true, shiftKey: true });
+    expect(screen.getByRole("dialog", { name: "表示" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "L", metaKey: true, shiftKey: true });
+    expect(screen.queryByRole("dialog", { name: "表示" })).toBeNull();
+  });
+
   it("searches the indexed book, highlights excerpts, and jumps to a result page", async () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 6;

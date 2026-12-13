@@ -806,6 +806,33 @@ describe("EpubReader", () => {
     expect(await screen.findByRole("button", { name: "読み上げを開始" })).toBeTruthy();
   });
 
+  it("bookmarks the page, reads aloud, and opens the View menu with their keys", async () => {
+    const speech = stubSpeech();
+    backend.addBookmark.mockImplementation(
+      async (_bookId: string, location: EpubBookmarkLocation) => ({
+        location,
+        createdAt: "2026-12-14T00:00:00Z",
+      }),
+    );
+    const { view } = await openReader();
+    const doc = view.loadSection();
+    const range = doc.createRange();
+    range.selectNodeContents(doc.body);
+    view.relocate(0, 0.1, "Chapter One", { cfi: "epubcfi(/6/2!/4,/2/1:0,/4/1:4)", range });
+
+    fireEvent.keyDown(window, { key: "d", metaKey: true });
+    await waitFor(() => expect(backend.addBookmark).toHaveBeenCalledOnce());
+
+    fireEvent.keyDown(window, { key: "R", metaKey: true, shiftKey: true });
+    await waitFor(() => expect(speech.spoken).toHaveLength(1));
+    expect(await screen.findByRole("button", { name: "読み上げを停止" })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "L", metaKey: true, shiftKey: true });
+    expect(screen.getByRole("dialog", { name: "表示" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "L", metaKey: true, shiftKey: true });
+    expect(screen.queryByRole("dialog", { name: "表示" })).toBeNull();
+  });
+
   it("stops reading without turning the page", async () => {
     const speech = stubSpeech();
     const { view } = await openReader();

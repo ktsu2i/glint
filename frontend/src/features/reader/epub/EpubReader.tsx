@@ -1,4 +1,4 @@
-import { use, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { use, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { TextAaIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import type { FoliateShowAnnotationDetail, View } from "foliate-js/view.js";
@@ -18,9 +18,13 @@ import { ReaderSheet } from "../common/ReaderSheet";
 import {
   isPanelAction,
   panelActions,
+  isTopBarAction,
   panelShortcuts,
+  pressTopBarButton,
   ReaderTopBar,
+  topBarActions,
   useReaderPanel,
+  type TopBarButtons,
 } from "../common/ReaderTopBar";
 import {
   ChoiceSection,
@@ -77,6 +81,7 @@ const sliderSteps = 1000;
 // The search comes first, as ⌘F also works from a text field.
 const epubActions = [
   ...panelActions,
+  ...topBarActions,
   "reader.back",
   "reader.forward",
   "reader.nextPage",
@@ -184,6 +189,42 @@ export function EpubReader({
 
   useEpubReadAloud({ readAloud, view, pageCFI: location?.cfi ?? "", pageRangeRef });
 
+  const isReady = view !== null && location !== null;
+  const { pageBookmarked, busy: bookmarkBusy, togglePage: toggleBookmark } = bookmarks;
+  const topBarButtons = useMemo<TopBarButtons>(
+    () => ({
+      ready: isReady,
+      readAloud: {
+        supported: readAloud.supported,
+        active: readAloud.active,
+        onToggle: readAloud.toggle,
+      },
+      bookmark: {
+        label: pageBookmarked ? t("reader.removeBookmarkHere") : t("reader.saveBookmarkHere"),
+        active: pageBookmarked,
+        disabled: bookmarkBusy,
+        onToggle: () => void toggleBookmark(),
+      },
+      viewMenu: {
+        open: isViewMenuOpen,
+        icon: <TextAaIcon size={17} weight="regular" />,
+        onToggle: () => setIsViewMenuOpen((current) => !current),
+      },
+    }),
+    [
+      isReady,
+      readAloud.supported,
+      readAloud.active,
+      readAloud.toggle,
+      pageBookmarked,
+      bookmarkBusy,
+      toggleBookmark,
+      isViewMenuOpen,
+      setIsViewMenuOpen,
+      t,
+    ],
+  );
+
   const toggleChrome = useCallback(() => {
     if (openPanel || isViewMenuOpen) {
       setOpenPanel(null);
@@ -222,6 +263,8 @@ export function EpubReader({
           setChromeVisible(false);
         } else if (isPanelAction(action)) {
           togglePanel(panelShortcuts[action]);
+        } else if (isTopBarAction(action)) {
+          pressTopBarButton(action, topBarButtons);
         } else if (action === "reader.back") {
           history.goBack();
         } else {
@@ -251,6 +294,7 @@ export function EpubReader({
       toggleChrome,
       keymap,
       togglePanel,
+      topBarButtons,
       turnPage,
       history,
     ],
@@ -408,7 +452,6 @@ export function EpubReader({
     }
   }
 
-  const isReady = view !== null && location !== null;
   const percent = Math.round((location?.fraction ?? 0) * 100);
   const sliderValue = Math.round((location?.fraction ?? 0) * sliderSteps);
   const selectedHighlight = activeHighlight
@@ -456,29 +499,11 @@ export function EpubReader({
       )}
 
       <ReaderTopBar
-        ready={isReady}
+        {...topBarButtons}
         title={book.title}
         subtitle={sectionLabel || null}
         openPanel={openPanel}
         onTogglePanel={togglePanel}
-        readAloud={{
-          supported: readAloud.supported,
-          active: readAloud.active,
-          onToggle: readAloud.toggle,
-        }}
-        bookmark={{
-          label: bookmarks.pageBookmarked
-            ? t("reader.removeBookmarkHere")
-            : t("reader.saveBookmarkHere"),
-          active: bookmarks.pageBookmarked,
-          disabled: bookmarks.busy,
-          onToggle: () => void bookmarks.togglePage(),
-        }}
-        viewMenu={{
-          open: isViewMenuOpen,
-          icon: <TextAaIcon size={17} weight="regular" />,
-          onToggle: () => setIsViewMenuOpen((current) => !current),
-        }}
         onHoverChange={chrome.setTopbarHovered}
         onFocusChange={chrome.setTopbarFocused}
         onBack={onBack}
