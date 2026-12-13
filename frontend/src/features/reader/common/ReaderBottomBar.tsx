@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ToolButton } from "../../../shared/components/ToolButton";
+import { shortcutHint } from "../../../shared/shortcuts/keymap";
+import { useKeymap } from "../../../shared/shortcuts/useKeymap";
+import { useShortcutHintsShown } from "../../../shared/shortcuts/useShortcutHints";
 import { useSliderHover } from "./useSliderHover";
 
 const viewportMargin = 8;
@@ -49,6 +52,8 @@ export function ReaderBottomBar({
   history,
 }: ReaderBottomBarProps) {
   const { t } = useTranslation();
+  const keymap = useKeymap();
+  const showHints = useShortcutHintsShown();
   const hover = useSliderHover({ min: seek.min, max: seek.max, rtl, onSeek: seek.onSeek });
   const hoverPosition =
     hover.value === null || seek.max <= seek.min
@@ -71,11 +76,23 @@ export function ReaderBottomBar({
 
   return (
     <footer className="reader-bottombar glass" aria-label={t("reader.pageControls")}>
-      <ToolButton label={left.label} disabled={left.disabled} onClick={left.onClick}>
+      <ToolButton
+        label={left.label}
+        shortcut={shortcutHint(keymap, "reader.pageLeft")}
+        showShortcut={showHints}
+        disabled={left.disabled}
+        onClick={left.onClick}
+      >
         <CaretLeftIcon size={16} weight="bold" />
       </ToolButton>
       {counter}
-      <ToolButton label={right.label} disabled={right.disabled} onClick={right.onClick}>
+      <ToolButton
+        label={right.label}
+        shortcut={shortcutHint(keymap, "reader.pageRight")}
+        showShortcut={showHints}
+        disabled={right.disabled}
+        onClick={right.onClick}
+      >
         <CaretRightIcon size={16} weight="bold" />
       </ToolButton>
       <div className="reader-page-slider">

@@ -10,7 +10,9 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { ToolButton } from "../../../shared/components/ToolButton";
-import type { ShortcutAction } from "../../../shared/shortcuts/keymap";
+import { shortcutHint, type ShortcutAction } from "../../../shared/shortcuts/keymap";
+import { useKeymap } from "../../../shared/shortcuts/useKeymap";
+import { useShortcutHintsShown } from "../../../shared/shortcuts/useShortcutHints";
 
 export type ReaderPanel = "toc" | "search" | "bookmarks" | "highlights";
 
@@ -72,27 +74,33 @@ export function ReaderTopBar({
   onBack,
 }: ReaderTopBarProps) {
   const { t } = useTranslation();
+  const keymap = useKeymap();
+  const showHints = useShortcutHintsShown();
   const panelButtons = [
     {
       panel: "toc",
+      action: "reader.toc",
       open: t("reader.openToc"),
       close: t("reader.closeToc"),
       icon: <ListBulletsIcon size={17} weight="regular" />,
     },
     {
       panel: "search",
+      action: "reader.search",
       open: t("reader.openSearch"),
       close: t("reader.closeSearch"),
       icon: <MagnifyingGlassIcon size={17} weight="regular" />,
     },
     {
       panel: "bookmarks",
+      action: "reader.bookmarks",
       open: t("reader.openBookmarks"),
       close: t("reader.closeBookmarks"),
       icon: <BookmarksSimpleIcon size={17} weight="regular" />,
     },
     {
       panel: "highlights",
+      action: "reader.highlights",
       open: t("reader.openHighlights"),
       close: t("reader.closeHighlights"),
       icon: <HighlighterIcon size={17} weight="regular" />,
@@ -119,10 +127,12 @@ export function ReaderTopBar({
           </button>
         )}
         <span className="reader-topbar-separator" aria-hidden="true" />
-        {panelButtons.map(({ panel, open, close, icon }) => (
+        {panelButtons.map(({ panel, action, open, close, icon }) => (
           <ToolButton
             key={panel}
             label={openPanel === panel ? close : open}
+            shortcut={shortcutHint(keymap, action)}
+            showShortcut={showHints}
             className={openPanel === panel ? "is-active" : ""}
             onClick={() => onTogglePanel(panel)}
             disabled={!ready}

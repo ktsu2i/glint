@@ -8,6 +8,9 @@ type ToolButtonProps = {
   className?: string;
   disabled?: boolean;
   expanded?: boolean;
+  /** The key of the button's action: announced always, shown in the tooltip when `showShortcut`. */
+  shortcut?: { label: string; aria: string } | undefined;
+  showShortcut?: boolean;
   onClick?: () => void;
 };
 
@@ -17,6 +20,8 @@ export function ToolButton({
   className = "",
   disabled = false,
   expanded,
+  shortcut,
+  showShortcut = false,
   onClick,
 }: ToolButtonProps) {
   return (
@@ -25,13 +30,24 @@ export function ToolButton({
         className={`tool-button ${className}`.trim()}
         disabled={disabled}
         aria-expanded={expanded}
-        render={<button type="button" aria-label={label} disabled={disabled} onClick={onClick} />}
+        render={
+          <button
+            type="button"
+            aria-label={label}
+            aria-keyshortcuts={shortcut?.aria}
+            disabled={disabled}
+            onClick={onClick}
+          />
+        }
       >
         {children}
       </Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Positioner sideOffset={7}>
-          <Tooltip.Popup className="tooltip-popup">{label}</Tooltip.Popup>
+          <Tooltip.Popup className="tooltip-popup tool-button-tooltip">
+            {label}
+            {showShortcut && shortcut && <kbd>{shortcut.label}</kbd>}
+          </Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
     </Tooltip.Root>
