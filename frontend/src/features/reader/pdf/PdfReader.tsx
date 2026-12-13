@@ -1,10 +1,5 @@
 import { use, useRef, useState } from "react";
-import {
-  ArrowsOutLineHorizontalIcon,
-  BookOpenIcon,
-  CornersInIcon,
-  FileIcon,
-} from "@phosphor-icons/react";
+import { BookOpenIcon, FileIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { saveBindingDirection, type BookHighlight, type HighlightColor } from "../api";
 import type { BindingDirection, BookFile } from "../../../shared/api/books";
@@ -671,20 +666,20 @@ export function PdfReader({
               <button
                 type="button"
                 aria-pressed={zoomMode.kind === "fit-page"}
-                title="⌘0"
+                aria-keyshortcuts="Meta+0"
                 onClick={() => setZoomMode({ kind: "fit-page" })}
               >
-                <CornersInIcon size={14} aria-hidden="true" />
                 {t("reader.fitPage")}
+                <kbd aria-hidden="true">⌘0</kbd>
               </button>
               <button
                 type="button"
                 aria-pressed={zoomMode.kind === "fit-width"}
-                title="⌘2"
+                aria-keyshortcuts="Meta+2"
                 onClick={() => setZoomMode({ kind: "fit-width" })}
               >
-                <ArrowsOutLineHorizontalIcon size={14} aria-hidden="true" />
                 {t("reader.fitWidth")}
+                <kbd aria-hidden="true">⌘2</kbd>
               </button>
             </div>
           </ScaleSection>

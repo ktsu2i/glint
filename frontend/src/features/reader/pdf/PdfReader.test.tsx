@@ -327,10 +327,10 @@ describe("PdfReader", () => {
     expect(screen.getByRole("button", { name: "全体を表示" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    fireEvent.click(screen.getByRole("button", { name: "横幅に合わせる" }));
-    expect(
-      screen.getByRole("button", { name: "横幅に合わせる" }).getAttribute("aria-pressed"),
-    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "幅に合わせる" }));
+    expect(screen.getByRole("button", { name: "幅に合わせる" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
     expect(screen.getByRole("button", { name: "全体を表示" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
@@ -1550,10 +1550,13 @@ describe("PdfReader", () => {
     await waitFor(() => expect(zoomed.textContent).toBe(fitted));
 
     expect(fireEvent.keyDown(window, { key: "2", metaKey: true })).toBe(false);
-    expect(pressed("横幅に合わせる")).toBe("true");
+    expect(pressed("幅に合わせる")).toBe("true");
     fireEvent.keyDown(window, { key: "0", ctrlKey: true });
     expect(pressed("全体を表示")).toBe("true");
     expect(screen.getByRole("button", { name: "拡大" }).getAttribute("title")).toBe("拡大 (⌘+)");
+    const fitWidth = screen.getByRole("button", { name: "幅に合わせる" });
+    expect(fitWidth.getAttribute("aria-keyshortcuts")).toBe("Meta+2");
+    expect(fitWidth.querySelector("kbd")?.textContent).toBe("⌘2");
   });
 
   it("shows one page at a time while fitting the width of a spread", async () => {
@@ -1564,20 +1567,20 @@ describe("PdfReader", () => {
     await waitFor(() => expect(spread()).toBe("pdf-spread is-spread"));
 
     fireEvent.click(screen.getByRole("button", { name: "表示" }));
-    fireEvent.click(screen.getByRole("button", { name: "横幅に合わせる" }));
+    fireEvent.click(screen.getByRole("button", { name: "幅に合わせる" }));
     await waitFor(() => expect(spread()).toBe("pdf-spread is-single"));
     expect(screen.getByRole("button", { name: "両開き" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    expect(screen.getByText("横幅に合わせる間は1ページずつ表示します。")).toBeTruthy();
+    expect(screen.getByText("幅に合わせる間は1ページずつ表示します。")).toBeTruthy();
     fireEvent.keyDown(window, { key: "ArrowRight" });
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(2));
 
     fireEvent.click(screen.getByRole("button", { name: "片開き" }));
-    expect(screen.queryByText("横幅に合わせる間は1ページずつ表示します。")).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "横幅に合わせる" }).getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(screen.queryByText("幅に合わせる間は1ページずつ表示します。")).toBeNull();
+    expect(screen.getByRole("button", { name: "幅に合わせる" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
     fireEvent.click(screen.getByRole("button", { name: "両開き" }));
     expect(screen.getByRole("button", { name: "全体を表示" }).getAttribute("aria-pressed")).toBe(
       "true",

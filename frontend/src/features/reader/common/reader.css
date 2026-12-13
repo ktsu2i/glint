@@ -212,6 +212,20 @@
   text-align: center;
 }
 
+.reader-view-menu .segmented:has(kbd) > button {
+  white-space: nowrap;
+}
+
+.reader-view-menu .segmented kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
 .reader-fit-button {
   height: 36px;
   display: inline-flex;
