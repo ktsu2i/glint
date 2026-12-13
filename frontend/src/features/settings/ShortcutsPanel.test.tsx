@@ -89,6 +89,25 @@ describe("ShortcutsPanel", () => {
     expect(keyOf("Next page")).toBe("Space");
     expect(keyButton("Next page").getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("button", { name: "Use the default key for Next page" })).toBeTruthy();
+    expect(keyButton("Next page").dataset.customized).toBe("true");
+    expect(keyButton("Previous page").dataset.customized).toBeUndefined();
+  });
+
+  it("treats a key changed back to the default by hand as the default", async () => {
+    backend.getShortcutBindings.mockResolvedValue({ "reader.nextPage": "Space" });
+    await renderPanel();
+    expect(keyButton("Next page").dataset.customized).toBe("true");
+
+    fireEvent.click(keyButton("Next page"));
+    await press({ key: "PageDown" });
+
+    expect(backend.saveShortcutBindings).toHaveBeenCalledWith({ "reader.nextPage": "PageDown" });
+    expect(keyButton("Next page").dataset.customized).toBeUndefined();
+    expect(screen.queryByRole("button", { name: "Use the default key for Next page" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Restore All Defaults" })).toHaveProperty(
+      "disabled",
+      true,
+    );
   });
 
   it("ignores key presses while not recording", async () => {

@@ -755,6 +755,12 @@ body:has(.settings-window) {
   font-variant-numeric: tabular-nums;
 }
 
+/* A key the user changed from the default stands out with the accent. */
+.settings-shortcut-key[data-customized] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--settings-rule));
+  background: color-mix(in srgb, var(--accent) 16%, var(--settings-button));
+}
+
 .settings-shortcut-key[aria-pressed="true"] {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);

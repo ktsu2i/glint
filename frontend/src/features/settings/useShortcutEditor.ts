@@ -3,6 +3,7 @@ import { saveShortcutBindings, type ShortcutBindings } from "../../shared/api/se
 import { shortcutsStore } from "../../shared/api/settingStores";
 import { useEventListener } from "../../shared/lib/useEventListener";
 import {
+  defaultShortcuts,
   reservedShortcuts,
   resolveKeymap,
   shortcutActions,
@@ -77,8 +78,9 @@ export function useShortcutEditor() {
     void saved.change(rest);
   }
 
+  // A key changed back to the default by hand counts as the default.
   function isCustomized(action: ShortcutAction) {
-    return bindings[action] !== undefined;
+    return keymap[action] !== defaultShortcuts[action];
   }
 
   return {

@@ -60,10 +60,11 @@ export function ShortcutsPanel() {
               const label = t(actionLabels[action]);
               const shortcut = keymap[action];
               const isRecording = recording === action;
+              const customized = editor.isCustomized(action);
               return (
                 <SettingsRow key={action} label={label}>
                   <div className="settings-shortcut-keys" role="group" aria-label={label}>
-                    {editor.isCustomized(action) && (
+                    {customized && (
                       <button
                         type="button"
                         className="settings-shortcut-reset"
@@ -77,6 +78,7 @@ export function ShortcutsPanel() {
                     <button
                       type="button"
                       className="settings-shortcut-key"
+                      data-customized={customized || undefined}
                       aria-label={t("shortcuts.change", { action: label })}
                       aria-pressed={isRecording}
                       disabled={editor.busy}
