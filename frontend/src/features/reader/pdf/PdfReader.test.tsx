@@ -1529,6 +1529,52 @@ describe("PdfReader", () => {
     );
   });
 
+  it("turns the magnifier on and off and sets how much it enlarges", async () => {
+    const pdfDocument = makeDocument();
+    resolveDocument(pdfDocument);
+    const { container } = await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
+    await waitFor(() => expect(container.querySelector(".pdf-page[data-page='1']")).toBeTruthy());
+    const stage = container.querySelector<HTMLElement>(".pdf-stage")!;
+    const page = container.querySelector<HTMLElement>(".pdf-page[data-page='1']")!;
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+    const hoverPage = () =>
+      act(() => {
+        stage.dispatchEvent(new MouseEvent("pointermove", { clientX: 100, clientY: 50 }));
+      });
+
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+    const magnifier = screen.getByRole("button", { name: "ルーペ" });
+    expect(magnifier.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText("150%")).toBeTruthy();
+    hoverPage();
+    expect(container.querySelector(".pdf-magnifier")).toBeNull();
+
+    fireEvent.click(magnifier);
+    expect(magnifier.getAttribute("aria-pressed")).toBe("true");
+    hoverPage();
+    await waitFor(() => expect(container.querySelector(".pdf-magnifier")).not.toBeNull());
+
+    const less = screen.getByRole("button", { name: "ルーペの倍率を下げる" });
+    const more = screen.getByRole("button", { name: "ルーペの倍率を上げる" });
+    fireEvent.click(less);
+    expect(screen.getByText("125%")).toBeTruthy();
+    expect(less).toHaveProperty("disabled", true);
+    fireEvent.click(less);
+    expect(screen.getByText("125%")).toBeTruthy();
+    for (const _ of [1, 2, 3, 4, 5, 6]) {
+      fireEvent.click(more);
+    }
+    expect(screen.getByText("250%")).toBeTruthy();
+    expect(more).toHaveProperty("disabled", true);
+
+    fireEvent.keyDown(window, { key: "m" });
+    expect(magnifier.getAttribute("aria-pressed")).toBe("false");
+    expect(container.querySelector(".pdf-magnifier")).toBeNull();
+    fireEvent.keyDown(window, { key: "M" });
+    expect(magnifier.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("opens with the binding the library kept", async () => {
     resolveDocument(makeDocument());
     window.localStorage.clear();

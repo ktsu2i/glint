@@ -1,5 +1,10 @@
 import { use, useRef, useState } from "react";
-import { BookOpenIcon, CornersInIcon, FileIcon } from "@phosphor-icons/react";
+import {
+  BookOpenIcon,
+  CornersInIcon,
+  FileIcon,
+  MagnifyingGlassPlusIcon,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { saveBindingDirection, type BookHighlight, type HighlightColor } from "../api";
 import type { BindingDirection, BookFile } from "../../../shared/api/books";
@@ -29,6 +34,12 @@ import { rectContainsPoint, selectionToPageSelections, type PageSelection } from
 import { OutlineList } from "./OutlineList";
 import { isEditableTarget } from "../common/editableTarget";
 import { PdfLinkPreview } from "./PdfLinkPreview";
+import {
+  defaultMagnifierZoom,
+  maxMagnifierZoom,
+  minMagnifierZoom,
+  PdfMagnifier,
+} from "./PdfMagnifier";
 import { PdfPagePreview } from "./PdfPagePreview";
 import { useLinkHover } from "./useLinkHover";
 import { usePageInput } from "./usePageInput";
@@ -44,6 +55,7 @@ import "../common/reader.css";
 import "./pdf.css";
 
 const manualZoomStep = 0.1;
+const magnifierZoomStep = 0.25;
 
 function sameLayout<T extends Record<string, unknown>>(a: T, b: T): boolean {
   return Object.keys(a).every((key) => Object.is(a[key], b[key]));
@@ -89,6 +101,8 @@ export function PdfReader({
   );
   const { openPanel, setOpenPanel, togglePanel } = useReaderPanel();
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
+  const [isMagnifierOn, setIsMagnifierOn] = useState(false);
+  const [magnifierZoom, setMagnifierZoom] = useState(defaultMagnifierZoom);
   const chrome = useReaderChrome({
     panelOpen: openPanel !== null || isViewMenuOpen,
     showOnOpen: showBarsOnOpen,
@@ -116,6 +130,7 @@ export function PdfReader({
   });
 
   const {
+    stage: stageElement,
     stageRef,
     stageSize,
     zoomMode,
@@ -238,6 +253,9 @@ export function PdfReader({
       event.preventDefault();
       setPageNumber((current) => Math.max(1, current - step));
       setChromeVisible(false);
+    } else if (event.key === "m" || event.key === "M") {
+      event.preventDefault();
+      setIsMagnifierOn((current) => !current);
     } else if (event.key === "Escape") {
       if (hoveredAnchor) {
         closeLinkPreview();
@@ -536,6 +554,18 @@ export function PdfReader({
         </div>
       </div>
 
+      {isMagnifierOn && (
+        <PdfMagnifier
+          document={document}
+          stage={stageElement}
+          readerRef={readerRef}
+          pages={renderedPages}
+          scale={effectiveScale}
+          zoom={magnifierZoom}
+          renderOverlay={renderHighlightLayer}
+        />
+      )}
+
       {hoveredLink && hoveredAnchor && (
         <PdfLinkPreview
           key={`${hoveredLink.destination.page}-${hoveredLink.destination.left}-${hoveredLink.destination.top}`}
@@ -634,6 +664,33 @@ export function PdfReader({
               icon: <CornersInIcon size={14} aria-hidden="true" />,
               pressed: zoomMode.kind === "fit-page",
               onClick: () => setZoomMode({ kind: "fit-page" }),
+            }}
+          />
+          <ScaleSection
+            heading={t("reader.magnifierHeading")}
+            value={`${Math.round(magnifierZoom * 100)}%`}
+            decrease={{
+              label: t("reader.magnifierZoomOut"),
+              disabled: magnifierZoom <= minMagnifierZoom,
+              onClick: () =>
+                setMagnifierZoom((current) =>
+                  Math.max(minMagnifierZoom, current - magnifierZoomStep),
+                ),
+            }}
+            increase={{
+              label: t("reader.magnifierZoomIn"),
+              disabled: magnifierZoom >= maxMagnifierZoom,
+              onClick: () =>
+                setMagnifierZoom((current) =>
+                  Math.min(maxMagnifierZoom, current + magnifierZoomStep),
+                ),
+            }}
+            reset={{
+              label: t("reader.magnifier"),
+              icon: <MagnifyingGlassPlusIcon size={14} aria-hidden="true" />,
+              shortcut: "M",
+              pressed: isMagnifierOn,
+              onClick: () => setIsMagnifierOn((current) => !current),
             }}
           />
         </ReaderViewMenu>

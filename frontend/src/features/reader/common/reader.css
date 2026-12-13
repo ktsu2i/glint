@@ -227,6 +227,16 @@
   font-weight: 600;
 }
 
+.reader-fit-button kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
 .reader-fit-button[aria-pressed="true"] {
   background: var(--glass-selected);
   box-shadow: 0 1px 2px rgb(0 0 0 / 10%);

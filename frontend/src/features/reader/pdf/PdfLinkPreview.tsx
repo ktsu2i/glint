@@ -8,7 +8,14 @@ import type { PdfDestination } from "./usePdfLinks";
 // Room left above and beside the spot a link leads to, so its line is not cut off.
 const spotMargin = 24;
 
-type PageImage = { canvas: HTMLCanvasElement; width: number; height: number };
+export type PageImage = {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+  /** The page and scale it was drawn for, so an image left from before can be told apart. */
+  pageNumber: number;
+  scale: number;
+};
 
 /** Renders a page at the scale the reader shows pages, so its text reads at the same size. */
 export function usePdfPageImage(
@@ -42,6 +49,8 @@ export function usePdfPageImage(
           canvas,
           width: viewport.width / outputScale,
           height: viewport.height / outputScale,
+          pageNumber,
+          scale,
         });
       }
     };

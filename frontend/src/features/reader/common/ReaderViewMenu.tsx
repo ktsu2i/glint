@@ -58,7 +58,14 @@ export function ScaleSection({
   value: string;
   decrease: StepButton;
   increase: StepButton;
-  reset: { label: string; icon?: ReactNode; pressed: boolean; onClick: () => void };
+  reset: {
+    label: string;
+    icon?: ReactNode;
+    /** A key that does the same, shown beside the label. */
+    shortcut?: string;
+    pressed: boolean;
+    onClick: () => void;
+  };
 }) {
   return (
     <section>
@@ -89,10 +96,12 @@ export function ScaleSection({
           type="button"
           className="reader-fit-button"
           aria-pressed={reset.pressed}
+          aria-keyshortcuts={reset.shortcut}
           onClick={reset.onClick}
         >
           {reset.icon}
           {reset.label}
+          {reset.shortcut !== undefined && <kbd aria-hidden="true">{reset.shortcut}</kbd>}
         </button>
       </div>
     </section>

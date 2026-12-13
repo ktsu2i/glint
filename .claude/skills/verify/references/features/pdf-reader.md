@@ -10,6 +10,7 @@ The reader that renders PDFs with PDF.js: page turns, going to a page number, th
 - toc: "Open table of contents" opens the outline; items jump to their page
 - jump-history: a jump (table of contents, search result, bookmark or highlight list, slider marker, "Go to page", slider) marks the page it left on the page slider with a ring ("Back to Page N" on hover; `.reader-slider-bookmark.is-history`) that goes back when clicked; after going back the ring marks where going forward leads ("Forward to Page N"). ⌘[ / ⌘] do the same. Page turns are not jumps, and consecutive slider moves or results picked from one panel share one entry. The history lives only while the book is open
 - view-menu: "View" switches pages (Single page / Spread), binding (Left binding / Right binding), and zoom (Zoom out / Zoom in / Fit page)
+- magnifier: "Magnifier" in "View" (or the M key) turns on a band (`.pdf-magnifier`) that shows the lines under the pointer larger, drawn sharp by PDF.js. "Magnify less" / "Magnify more" set 125% to 250% (150% by default). The band ignores the pointer, so clicks, links, and selection reach the page below; it hides while a mouse button is down and when the pointer leaves the pages. PDF only, and neither setting is saved
 - page-layout: the layout is saved per book as `book_reading_states.page_layout` once switched in "View". A book never switched keeps `''` and follows the default page layout in [settings](settings.md), shared with EPUBs; changing that default resets every book to `''`
 - reading-position: the current page is saved, and the book opens there next time
 - text-layer: the PDF.js text layer, which selection (highlights) and in-book search build on
@@ -44,6 +45,13 @@ go tool verify click button "View"
 go tool verify click button "Spread"
 go tool verify eval "document.querySelectorAll('.pdf-canvas').length"     # 2 (1 on the last page)
 go tool verify sql "select page_layout from book_reading_states"          # spread
+
+# the magnifier follows the pointer (the third body line has a link over it, so hover the second)
+go tool verify press m
+go tool verify hover ".text-layer[data-page='1'] span:nth-of-type(2)"
+go tool verify wait ".pdf-magnifier"
+go tool verify screenshot /path/to/magnifier.png
+go tool verify press m
 
 # restore the reading position
 go tool verify restart-app

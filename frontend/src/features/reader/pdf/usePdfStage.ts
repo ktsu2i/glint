@@ -83,6 +83,7 @@ export function usePdfStage({ scrollResetKey, onClick, onMouseUp, onScroll }: St
   );
 
   return {
+    stage,
     stageRef,
     stageSize,
     zoomMode,
