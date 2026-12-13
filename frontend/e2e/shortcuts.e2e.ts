@@ -13,9 +13,7 @@ test("turns PDF pages with keys chosen in the settings, also after a restart", a
   await page.getByRole("tab", { name: "Shortcuts", exact: true }).click();
   await page.getByRole("button", { name: "Change the key for Next page", exact: true }).click();
   await page.keyboard.press("j");
-  await page
-    .getByRole("button", { name: "Remove the key for Turn to the right page", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Remove the key for Right page", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Change the key for Next page", exact: true }),
   ).toHaveText("J");
