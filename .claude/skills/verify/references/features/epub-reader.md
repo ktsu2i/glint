@@ -8,7 +8,7 @@ Use `frontend/testdata/generated-reader.epub`. It has a cover, a nav document, a
 
 - open: importing an EPUB opens it at the first section; Go parses it, extracts the text into one `book_segments` row per spine item, and extracts the cover
 - page-turn: "Previous page" / "Next page" and the arrow keys; the bottom bar shows overall progress as a percentage
-- toc: "Open table of contents" lists the nav entries; picking one jumps there and closes the panel
+- toc: "Open table of contents" (or ⇧⌘T, which also closes it) lists the nav entries; picking one jumps there and closes the panel
 - slider: "Reading progress" picks a position; saved bookmarks are marked on it
 - jump-history: a jump (table of contents, search result, lists, slider, a link inside the book) marks the place it left on the "Reading progress" slider with a ring ("Back to <chapter>" on hover, the percentage outside a named section) that goes back when clicked; after going back the ring marks where going forward leads ("Forward to <chapter>"). ⌘[ / ⌘] do the same. The generated EPUB has no link between sections in its spine, so driving an in-book link needs an anchor added to the section first
 - view-menu: "View" switches "Single page" / "Spread", the text size ("Smaller text", "Larger text", "Default"), and the groups "Font" ("Original" / "Serif" / "Sans-serif"), "Line spacing", and "Margins" ("Narrow" / "Default" / "Wide")
