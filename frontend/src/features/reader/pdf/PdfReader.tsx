@@ -30,6 +30,7 @@ import {
   type ShortcutAction,
 } from "../../../shared/shortcuts/keymap";
 import { useKeymap } from "../../../shared/shortcuts/useKeymap";
+import { useShortcutHintsShown } from "../../../shared/shortcuts/useShortcutHints";
 import { rectContainsPoint, selectionToPageSelections, type PageSelection } from "./highlights";
 import { OutlineList } from "./OutlineList";
 import { isEditableTarget } from "../../../shared/lib/editableTarget";
@@ -230,6 +231,7 @@ export function PdfReader({
 
   const fitPageHint = shortcutHint(keymap, "reader.fitPage");
   const fitWidthHint = shortcutHint(keymap, "reader.fitWidth");
+  const showHints = useShortcutHintsShown();
 
   function turnPage(forward: boolean, pageCount: number) {
     const step = viewMode === "spread" ? 2 : 1;
@@ -702,7 +704,7 @@ export function PdfReader({
                 onClick={() => setZoomMode({ kind: "fit-page" })}
               >
                 {t("reader.fitPage")}
-                {fitPageHint && <kbd aria-hidden="true">{fitPageHint.label}</kbd>}
+                {showHints && fitPageHint && <kbd aria-hidden="true">{fitPageHint.label}</kbd>}
               </button>
               <button
                 type="button"
@@ -711,7 +713,7 @@ export function PdfReader({
                 onClick={() => setZoomMode({ kind: "fit-width" })}
               >
                 {t("reader.fitWidth")}
-                {fitWidthHint && <kbd aria-hidden="true">{fitWidthHint.label}</kbd>}
+                {showHints && fitWidthHint && <kbd aria-hidden="true">{fitWidthHint.label}</kbd>}
               </button>
             </div>
           </ScaleSection>

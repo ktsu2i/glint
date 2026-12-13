@@ -749,7 +749,8 @@
   line-height: 1.55;
 }
 
-.reader-highlight-note.is-editing {
+/* The key hint under the field sits closer to the bottom edge. */
+.reader-highlight-note.is-editing:has(.reader-highlight-note-hint) {
   padding-bottom: 8px;
 }
 

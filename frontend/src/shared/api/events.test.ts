@@ -22,6 +22,7 @@ import {
   onLibrarySettingsChanged,
   onReadAloudChanged,
   onReaderSettingsChanged,
+  onShortcutHintsChanged,
   onShortcutsChanged,
 } from "./events";
 
@@ -104,6 +105,18 @@ describe("settings events", () => {
     handler({ data: {} });
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith({ "reader.nextPage": "Space", "library.addBook": "" });
+  });
+
+  it("passes whether buttons show their keys and ignores malformed changes", () => {
+    const callback = vi.fn();
+    onShortcutHintsChanged(callback);
+    const handler = runtime.handlers.get("settings:shortcut-hints-changed")!;
+
+    handler({ data: { show: false } });
+    handler({ data: { show: "no" } });
+    handler({ data: null });
+    expect(callback).toHaveBeenCalledOnce();
+    expect(callback).toHaveBeenCalledWith(false);
   });
 
   it("calls back on reader and library settings changes whatever they carry", () => {

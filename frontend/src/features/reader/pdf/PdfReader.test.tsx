@@ -109,7 +109,7 @@ async function render(ui: ReactNode) {
   return result;
 }
 import type { BookFile } from "../../../shared/api/books";
-import { shortcutsStore } from "../../../shared/api/settingStores";
+import { shortcutHintsStore, shortcutsStore } from "../../../shared/api/settingStores";
 
 type ResizeCallback = (entries: Array<{ contentRect: { width: number; height: number } }>) => void;
 
@@ -180,6 +180,7 @@ function resolveDocument(document = makeDocument()) {
 
 afterEach(() => {
   vi.useRealTimers();
+  shortcutHintsStore.set(true);
 });
 
 beforeEach(() => {
@@ -622,6 +623,17 @@ describe("PdfReader", () => {
     const fitWidth = screen.getByRole("button", { name: "幅に合わせる" });
     expect(fitWidth.getAttribute("aria-keyshortcuts")).toBeNull();
     expect(fitWidth.querySelector("kbd")).toBeNull();
+  });
+
+  it("hides the keys on the fit buttons when the settings turn hints off", async () => {
+    shortcutHintsStore.set(false);
+    await renderLoaded();
+
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+    const fitPage = screen.getByRole("button", { name: "全体を表示" });
+    expect(fitPage.getAttribute("aria-keyshortcuts")).toBe("Meta+0");
+    expect(fitPage.querySelector("kbd")).toBeNull();
+    expect(screen.getByRole("button", { name: "幅に合わせる" }).querySelector("kbd")).toBeNull();
   });
 
   it("ignores page keys while the PDF is still loading", async () => {

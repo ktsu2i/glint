@@ -240,6 +240,11 @@ func TestSettingsHandlersReportReadinessAndStorageFailures(t *testing.T) {
 			_, err := service.SaveShortcutSettings(app.ShortcutSettings{})
 			return err
 		}},
+		{"get shortcut hints", func() error { _, err := service.GetShortcutHintsSettings(); return err }},
+		{"save shortcut hints", func() error {
+			_, err := service.SaveShortcutHintsSettings(app.ShortcutHintsSettings{Show: false})
+			return err
+		}},
 	}
 	for _, test := range tests {
 		assert.ErrorIs(t, test.call(), app.ErrNotReady, test.name)
@@ -334,5 +339,25 @@ func TestSettingsServiceRoundTripsShortcutsAndAnnouncesThem(t *testing.T) {
 	require.EqualError(t, err, "キーボードショートカットの設定が不正です。")
 	assert.Equal(t, []emittedEvent{
 		{name: "settings:shortcuts-changed", data: request},
+	}, emitter.events)
+}
+
+func TestSettingsServiceRoundTripsShortcutHintsAndAnnouncesThem(t *testing.T) {
+	h := newHarness(t)
+	emitter := &fakeEmitter{}
+	service := app.NewSettingsService(h.settings, emitter, nil, nil)
+	require.NoError(t, service.ServiceStartup(t.Context(), application.ServiceOptions{}))
+
+	hints, err := service.GetShortcutHintsSettings()
+	require.NoError(t, err)
+	assert.Equal(t, app.ShortcutHintsSettings{Show: true}, hints)
+	hints, err = service.SaveShortcutHintsSettings(app.ShortcutHintsSettings{Show: false})
+	require.NoError(t, err)
+	assert.Equal(t, app.ShortcutHintsSettings{Show: false}, hints)
+	hints, err = service.GetShortcutHintsSettings()
+	require.NoError(t, err)
+	assert.Equal(t, app.ShortcutHintsSettings{Show: false}, hints)
+	assert.Equal(t, []emittedEvent{
+		{name: "settings:shortcut-hints-changed", data: app.ShortcutHintsSettings{Show: false}},
 	}, emitter.events)
 }

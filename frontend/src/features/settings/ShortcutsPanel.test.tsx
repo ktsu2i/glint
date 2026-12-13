@@ -4,9 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const backend = vi.hoisted(() => ({
   getShortcutBindings: vi.fn(),
   saveShortcutBindings: vi.fn(),
+  getShortcutHintsShown: vi.fn(),
+  saveShortcutHintsShown: vi.fn(),
 }));
 const events = vi.hoisted(() => ({
   shortcuts: [] as Array<(bindings: Record<string, string>) => void>,
+  hints: [] as Array<(show: boolean) => void>,
 }));
 
 vi.mock("../../shared/api/settings", () => backend);
@@ -19,16 +22,25 @@ vi.mock("../../shared/api/events", () => ({
     events.shortcuts.push(callback);
     return () => {};
   },
+  onShortcutHintsChanged: (callback: (show: boolean) => void) => {
+    events.hints.push(callback);
+    return () => {};
+  },
 }));
 
+import { shortcutHintsStore } from "../../shared/api/settingStores";
 import { I18nProvider } from "../../shared/i18n/i18n";
 import { ShortcutsPanel } from "./ShortcutsPanel";
 
 beforeEach(() => {
   vi.clearAllMocks();
   events.shortcuts = [];
+  events.hints = [];
+  shortcutHintsStore.set(true);
   backend.getShortcutBindings.mockResolvedValue({});
   backend.saveShortcutBindings.mockImplementation(async (bindings: unknown) => bindings);
+  backend.getShortcutHintsShown.mockResolvedValue(true);
+  backend.saveShortcutHintsShown.mockImplementation(async (show: boolean) => show);
 });
 
 async function renderPanel() {
@@ -199,6 +211,37 @@ describe("ShortcutsPanel", () => {
 
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("disk full"));
     expect(keyOf("Next page")).toBe("Page Down");
+  });
+
+  it("turns the keys shown on buttons off and on", async () => {
+    await renderPanel();
+    const toggle = screen.getByRole("switch", { name: "Show shortcuts on buttons" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    expect(backend.saveShortcutHintsShown).toHaveBeenLastCalledWith(false);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    expect(backend.saveShortcutHintsShown).toHaveBeenLastCalledWith(true);
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("keeps the hints on and shows why when saving the toggle fails", async () => {
+    await renderPanel();
+    backend.saveShortcutHintsShown.mockRejectedValue(new Error("disk full"));
+    const toggle = screen.getByRole("switch", { name: "Show shortcuts on buttons" });
+
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("disk full"));
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
   });
 
   it("follows keys saved in another window", async () => {

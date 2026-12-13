@@ -1,5 +1,7 @@
 import { XIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { shortcutHintsStore } from "../../shared/api/settingStores";
+import { saveShortcutHintsShown } from "../../shared/api/settings";
 import type { TranslationKey } from "../../shared/i18n/locales/en";
 import {
   scopeOf,
@@ -8,7 +10,8 @@ import {
   type ShortcutScope,
 } from "../../shared/shortcuts/keymap";
 import { formatShortcut } from "../../shared/shortcuts/shortcuts";
-import { SettingsError, SettingsRow, SettingsSection } from "./controls";
+import { SettingsError, SettingsRow, SettingsSection, Toggle } from "./controls";
+import { useSavedSetting } from "./useSavedSetting";
 import { useShortcutEditor } from "./useShortcutEditor";
 
 const actionLabels: Record<ShortcutAction, TranslationKey> = {
@@ -39,6 +42,12 @@ export function ShortcutsPanel() {
   const { t } = useTranslation();
   const editor = useShortcutEditor();
   const { keymap, recording, refusal } = editor;
+  const hints = useSavedSetting({
+    store: shortcutHintsStore,
+    save: saveShortcutHintsShown,
+    loadError: "error.loadShortcuts",
+    saveError: "error.saveShortcuts",
+  });
 
   const refusalMessage =
     refusal === null
@@ -52,6 +61,17 @@ export function ShortcutsPanel() {
 
   return (
     <>
+      <SettingsSection title={t("shortcuts.display")}>
+        <SettingsRow label={t("shortcuts.showHints")}>
+          <Toggle
+            label={t("shortcuts.showHints")}
+            checked={hints.value}
+            disabled={hints.busy}
+            onChange={(next) => void hints.change(next)}
+          />
+        </SettingsRow>
+      </SettingsSection>
+      <SettingsError message={hints.error} />
       {sections.map(({ scope, title }) => (
         <SettingsSection key={scope} title={t(title)}>
           {shortcutActions

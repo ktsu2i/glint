@@ -17,6 +17,7 @@ const readAloudChangedEvent = "settings:read-aloud-changed";
 const readerChangedEvent = "settings:reader-changed";
 const libraryChangedEvent = "settings:library-changed";
 const shortcutsChangedEvent = "settings:shortcuts-changed";
+const shortcutHintsChangedEvent = "settings:shortcut-hints-changed";
 
 function isTheme(value: unknown): value is ThemePreference {
   return value === "light" || value === "dark" || value === "system";
@@ -102,6 +103,16 @@ export function onShortcutsChanged(callback: (bindings: ShortcutBindings) => voi
     const bindings = field(event.data, "bindings");
     if (typeof bindings === "object" && bindings !== null) {
       callback(toShortcutBindings(bindings));
+    }
+  });
+}
+
+/** Calls back with whether buttons show their keys, as saved in any window. */
+export function onShortcutHintsChanged(callback: (show: boolean) => void): () => void {
+  return Events.On(shortcutHintsChangedEvent, (event) => {
+    const show = field(event.data, "show");
+    if (typeof show === "boolean") {
+      callback(show);
     }
   });
 }

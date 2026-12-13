@@ -17,6 +17,8 @@ const bindings = vi.hoisted(() => ({
   saveReadAloudSettings: vi.fn(),
   getShortcutSettings: vi.fn(),
   saveShortcutSettings: vi.fn(),
+  getShortcutHintsSettings: vi.fn(),
+  saveShortcutHintsSettings: vi.fn(),
 }));
 
 vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice", () => ({
@@ -36,11 +38,15 @@ vi.mock("../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice"
   SaveReadAloudSettings: bindings.saveReadAloudSettings,
   GetShortcutSettings: bindings.getShortcutSettings,
   SaveShortcutSettings: bindings.saveShortcutSettings,
+  GetShortcutHintsSettings: bindings.getShortcutHintsSettings,
+  SaveShortcutHintsSettings: bindings.saveShortcutHintsSettings,
 }));
 
 import {
   getShortcutBindings,
+  getShortcutHintsShown,
   saveShortcutBindings,
+  saveShortcutHintsShown,
   toShortcutBindings,
   getAccentSettings,
   getAppearanceSettings,
@@ -153,6 +159,15 @@ describe("shortcut settings", () => {
     expect(bindings.saveShortcutSettings).toHaveBeenCalledWith({
       bindings: { "reader.back": "Mod+J" },
     });
+  });
+
+  it("loads and saves whether buttons show their keys", async () => {
+    bindings.getShortcutHintsSettings.mockResolvedValue({ show: true });
+    bindings.saveShortcutHintsSettings.mockResolvedValue({ show: false });
+
+    await expect(getShortcutHintsShown()).resolves.toBe(true);
+    await expect(saveShortcutHintsShown(false)).resolves.toBe(false);
+    expect(bindings.saveShortcutHintsSettings).toHaveBeenCalledWith({ show: false });
   });
 
   it("drops anything that is not a key", () => {

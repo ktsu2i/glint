@@ -4,6 +4,7 @@ import {
   onAppearanceChanged,
   onIconChanged,
   onReadAloudChanged,
+  onShortcutHintsChanged,
   onShortcutsChanged,
 } from "./events";
 import {
@@ -12,6 +13,7 @@ import {
   getIconSettings,
   getReadAloudSettings,
   getShortcutBindings,
+  getShortcutHintsShown,
   type AccentPreference,
   type IconPreference,
   type ReadAloudSettings,
@@ -53,4 +55,11 @@ export const shortcutsStore = createLoadedStore<ShortcutBindings>({
   load: () => getShortcutBindings(),
   follow: ({ set }) => onShortcutsChanged(set),
   onLoadError: (reason) => console.warn("Loading the keyboard shortcuts failed", reason),
+});
+
+export const shortcutHintsStore = createLoadedStore<boolean>({
+  initial: true,
+  load: () => getShortcutHintsShown(),
+  follow: ({ set }) => onShortcutHintsChanged(set),
+  onLoadError: (reason) => console.warn("Loading the shortcut hint setting failed", reason),
 });

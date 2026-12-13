@@ -116,6 +116,8 @@ export const ja: Record<TranslationKey, string> = {
   "settings.reading": "読書",
   "settings.integrations": "AI",
   "settings.shortcuts": "ショートカット",
+  "shortcuts.display": "表示",
+  "shortcuts.showHints": "ボタンにショートカットを表示",
   "shortcuts.library": "本棚",
   "shortcuts.reader": "リーダー",
   "shortcuts.librarySearch": "本棚を検索",
@@ -143,8 +145,7 @@ export const ja: Record<TranslationKey, string> = {
   "shortcuts.resetAll": "すべてデフォルトに戻す",
   "shortcuts.reserved": "{shortcut} は変更できません。",
   "shortcuts.taken": "{shortcut} は「{action}」で使われています。",
-  "shortcuts.note":
-    "キーをクリックしてから新しいキーを押すと変更できます。Esc でやめます。⌘,（設定）と Esc は変更できません。",
+  "shortcuts.note": "キーをクリックしてから新しいキーを押すと変更できます。",
   "settings.language": "言語",
   "settings.interfaceLanguage": "表示言語",
   "settings.languageNote": "メニューやメッセージがすぐに切り替わります。",

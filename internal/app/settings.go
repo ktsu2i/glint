@@ -70,15 +70,21 @@ type ShortcutSettings struct {
 	Bindings map[string]string `json:"bindings"`
 }
 
+// ShortcutHintsSettings says whether buttons show the keys of their shortcuts.
+type ShortcutHintsSettings struct {
+	Show bool `json:"show"`
+}
+
 const (
-	appearanceChangedEvent = "settings:appearance-changed"
-	accentChangedEvent     = "settings:accent-changed"
-	iconChangedEvent       = "settings:icon-changed"
-	languageChangedEvent   = "settings:language-changed"
-	readerChangedEvent     = "settings:reader-changed"
-	readAloudChangedEvent  = "settings:read-aloud-changed"
-	libraryChangedEvent    = "settings:library-changed"
-	shortcutsChangedEvent  = "settings:shortcuts-changed"
+	appearanceChangedEvent    = "settings:appearance-changed"
+	accentChangedEvent        = "settings:accent-changed"
+	iconChangedEvent          = "settings:icon-changed"
+	languageChangedEvent      = "settings:language-changed"
+	readerChangedEvent        = "settings:reader-changed"
+	readAloudChangedEvent     = "settings:read-aloud-changed"
+	libraryChangedEvent       = "settings:library-changed"
+	shortcutsChangedEvent     = "settings:shortcuts-changed"
+	shortcutHintsChangedEvent = "settings:shortcut-hints-changed"
 )
 
 type eventEmitter interface {
@@ -446,5 +452,29 @@ func (s *SettingsService) SaveShortcutSettings(request ShortcutSettings) (Shortc
 	}
 	result := ShortcutSettings{Bindings: saved.Bindings}
 	s.emit(shortcutsChangedEvent, result)
+	return result, nil
+}
+
+func (s *SettingsService) GetShortcutHintsSettings() (ShortcutHintsSettings, error) {
+	if !s.ready() {
+		return ShortcutHintsSettings{}, errNotReady
+	}
+	saved, err := s.settings.GetShortcutHints(s.ctx)
+	if err != nil {
+		return ShortcutHintsSettings{}, err
+	}
+	return ShortcutHintsSettings{Show: saved.Show}, nil
+}
+
+func (s *SettingsService) SaveShortcutHintsSettings(request ShortcutHintsSettings) (ShortcutHintsSettings, error) {
+	if !s.ready() {
+		return ShortcutHintsSettings{}, errNotReady
+	}
+	saved, err := s.settings.SaveShortcutHints(s.ctx, settings.ShortcutHintsSettings{Show: request.Show})
+	if err != nil {
+		return ShortcutHintsSettings{}, err
+	}
+	result := ShortcutHintsSettings{Show: saved.Show}
+	s.emit(shortcutHintsChangedEvent, result)
 	return result, nil
 }
