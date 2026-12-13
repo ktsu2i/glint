@@ -7,9 +7,9 @@ The reader that renders PDFs with PDF.js: page turns, going to a page number, th
 - page-turn: "Previous page" and "Next page", arrow keys, PageUp / PageDown
 - go-to-page: "Go to page" in the bottom bar turns into a "Page number" field; type a number and press Enter
 - page-slider: "Page slider" picks a page. Hovering shows the page number and a preview
-- toc: "Open table of contents" opens the outline; items jump to their page
+- toc: "Open table of contents" (or ⇧⌘T, which also closes it) opens the outline; items jump to their page
 - jump-history: a jump (table of contents, search result, bookmark or highlight list, slider marker, "Go to page", slider) marks the page it left on the page slider with a ring ("Back to Page N" on hover; `.reader-slider-bookmark.is-history`) that goes back when clicked; after going back the ring marks where going forward leads ("Forward to Page N"). ⌘[ / ⌘] do the same. Page turns are not jumps, and consecutive slider moves or results picked from one panel share one entry. The history lives only while the book is open
-- view-menu: "View" switches pages (Single page / Spread), binding (Left binding / Right binding), and zoom (Zoom out / Zoom in, then Fit page / Fit width; Fit width fills the reader across with one page, even in Spread, and the page scrolls down). Keys: Cmd+= / Cmd+- zoom by 10%, Cmd+0 fits the page, Cmd+2 fits the width
+- view-menu: "View" (or ⇧⌘L, which also closes it) switches pages (Single page / Spread), binding (Left binding / Right binding), and zoom (Zoom out / Zoom in, then Fit page / Fit width; Fit width fills the reader across with one page, even in Spread, and the page scrolls down). Keys: Cmd+= / Cmd+- zoom by 10%, Cmd+0 fits the page, Cmd+2 fits the width
 - page-layout: the layout is saved per book as `book_reading_states.page_layout` once switched in "View". A book never switched keeps `''` and follows the default page layout in [settings](settings.md), shared with EPUBs; changing that default resets every book to `''`
 - reading-position: the current page is saved, and the book opens there next time
 - text-layer: the PDF.js text layer, which selection (highlights) and in-book search build on

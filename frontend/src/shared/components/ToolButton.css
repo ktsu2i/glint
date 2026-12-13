@@ -30,3 +30,14 @@
   opacity: 0.3;
   cursor: default;
 }
+
+.tool-button-tooltip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tool-button-tooltip kbd {
+  font-family: inherit;
+  opacity: 0.65;
+}

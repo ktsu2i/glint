@@ -4,9 +4,9 @@ Saving a page to come back to it. PDF bookmarks store the page number; EPUB book
 
 ## Sub-features
 
-- save: "Save page N" in the top bar saves the current page
+- save: "Save page N" in the top bar (or ⌘D, which also removes it) saves the current page
 - unsave: on a saved page the same button becomes "Remove bookmark from page N" and removes it
-- list: "Open bookmarks" opens the list; "Go to bookmarked page N" jumps to it
+- list: "Open bookmarks" (or ⇧⌘B, which also closes it) opens the list; "Go to bookmarked page N" jumps to it
 - slider-mark: saved pages are also marked on the slider ("Go to page N, bookmarked")
 - persistence: bookmarks survive reopening the book and restarting the app
 

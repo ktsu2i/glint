@@ -288,6 +288,11 @@ async function hover(link: HTMLElement) {
   return screen.getByRole("dialog");
 }
 
+/** The title of the open reader sheet, if any. */
+function openSheetTitle() {
+  return globalThis.document.querySelector(".reader-sheet")?.getAttribute("aria-label");
+}
+
 describe("PdfReader", () => {
   it("loads, renders, navigates, and adjusts zoom", async () => {
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 2 });
@@ -1450,6 +1455,41 @@ describe("PdfReader", () => {
     fireEvent.click(screen.getByRole("button", { name: "目次を開く" }));
     fireEvent.click(await screen.findByRole("button", { name: /巨大なセクション/ }));
     await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(4));
+  });
+
+  it("opens and closes the contents, bookmarks, and highlights with their keys", async () => {
+    const pdfDocument = makeDocument();
+    resolveDocument(pdfDocument);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
+
+    fireEvent.keyDown(window, { key: "T", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("目次");
+    fireEvent.keyDown(window, { key: "B", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("ブックマーク");
+    fireEvent.keyDown(window, { key: "H", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("ハイライト");
+    fireEvent.keyDown(window, { key: "H", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBeUndefined();
+  });
+
+  it("bookmarks the page and opens the View menu with their keys", async () => {
+    const pdfDocument = makeDocument();
+    resolveDocument(pdfDocument);
+    await render(<TestPdfReader book={makeBook()} onPageChange={vi.fn()} />);
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
+
+    fireEvent.keyDown(window, { key: "d", metaKey: true });
+    await waitFor(() =>
+      expect(backend.addBookmark).toHaveBeenCalledWith("book-1", { kind: "pdf", page: 1 }, 2),
+    );
+
+    fireEvent.keyDown(window, { key: "L", metaKey: true, shiftKey: true });
+    expect(screen.getByRole("dialog", { name: "表示" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "L", metaKey: true, shiftKey: true });
+    expect(screen.queryByRole("dialog", { name: "表示" })).toBeNull();
   });
 
   it("searches the indexed book, highlights excerpts, and jumps to a result page", async () => {

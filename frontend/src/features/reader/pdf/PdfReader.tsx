@@ -14,7 +14,17 @@ import {
 import { elementAnchor } from "../common/LinkPreview";
 import { ReaderBottomBar } from "../common/ReaderBottomBar";
 import { ReaderSheet } from "../common/ReaderSheet";
-import { ReaderTopBar, useReaderPanel } from "../common/ReaderTopBar";
+import {
+  isPanelAction,
+  panelActions,
+  isTopBarAction,
+  panelShortcuts,
+  pressTopBarButton,
+  ReaderTopBar,
+  topBarActions,
+  useReaderPanel,
+  type TopBarButtons,
+} from "../common/ReaderTopBar";
 import { LayoutSection, ReaderViewMenu, ScaleSection } from "../common/ReaderViewMenu";
 import { useReadAloud } from "../common/speech";
 import { useBookSearch } from "../common/useBookSearch";
@@ -75,7 +85,8 @@ type PdfReaderProps = {
 
 // The search comes first, as ⌘F also works from a text field.
 const pdfActions = [
-  "reader.search",
+  ...panelActions,
+  ...topBarActions,
   "reader.back",
   "reader.forward",
   "reader.zoomIn",
@@ -241,12 +252,44 @@ export function PdfReader({
     setChromeVisible(false);
   }
 
+  const topBarButtons: TopBarButtons = {
+    ready: document !== null,
+    readAloud: {
+      supported: readAloud.supported,
+      active: readAloud.active,
+      onToggle: readAloud.toggle,
+    },
+    bookmark: {
+      label: bookmarks.currentPageBookmarked
+        ? t("reader.removePageBookmark", { page: pageNumber })
+        : t("reader.savePageBookmark", { page: pageNumber }),
+      active: bookmarks.currentPageBookmarked,
+      disabled: bookmarks.busy,
+      onToggle: () => void bookmarks.toggleCurrentPage(),
+    },
+    viewMenu: {
+      open: isViewMenuOpen,
+      icon:
+        viewMode === "spread" ? (
+          <BookOpenIcon size={17} weight="regular" />
+        ) : (
+          <FileIcon size={17} weight="regular" />
+        ),
+      onToggle: () => setIsViewMenuOpen((current) => !current),
+    },
+  };
+
   function runAction(action: PdfAction, pageCount: number) {
+    if (isPanelAction(action)) {
+      togglePanel(panelShortcuts[action]);
+      return;
+    }
+    if (isTopBarAction(action)) {
+      pressTopBarButton(action, topBarButtons);
+      return;
+    }
     const rtl = bindingDirection === "rtl";
     switch (action) {
-      case "reader.search":
-        togglePanel("search");
-        break;
       case "reader.back":
         history.goBack();
         break;
@@ -607,7 +650,7 @@ export function PdfReader({
       )}
 
       <ReaderTopBar
-        ready={document !== null}
+        {...topBarButtons}
         title={book.title}
         subtitle={
           document ? (
@@ -618,29 +661,6 @@ export function PdfReader({
         }
         openPanel={openPanel}
         onTogglePanel={togglePanel}
-        readAloud={{
-          supported: readAloud.supported,
-          active: readAloud.active,
-          onToggle: readAloud.toggle,
-        }}
-        bookmark={{
-          label: bookmarks.currentPageBookmarked
-            ? t("reader.removePageBookmark", { page: pageNumber })
-            : t("reader.savePageBookmark", { page: pageNumber }),
-          active: bookmarks.currentPageBookmarked,
-          disabled: bookmarks.busy,
-          onToggle: () => void bookmarks.toggleCurrentPage(),
-        }}
-        viewMenu={{
-          open: isViewMenuOpen,
-          icon:
-            viewMode === "spread" ? (
-              <BookOpenIcon size={17} weight="regular" />
-            ) : (
-              <FileIcon size={17} weight="regular" />
-            ),
-          onToggle: () => setIsViewMenuOpen((current) => !current),
-        }}
         onHoverChange={chrome.setTopbarHovered}
         onFocusChange={chrome.setTopbarFocused}
         onBack={onBack}

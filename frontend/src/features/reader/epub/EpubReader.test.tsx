@@ -240,6 +240,11 @@ async function clickNoteReference({ readable = true } = {}) {
   return { view, doc };
 }
 
+/** The title of the open reader sheet, if any. */
+function openSheetTitle() {
+  return globalThis.document.querySelector(".reader-sheet")?.getAttribute("aria-label");
+}
+
 describe("EpubReader", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -801,6 +806,33 @@ describe("EpubReader", () => {
     expect(await screen.findByRole("button", { name: "読み上げを開始" })).toBeTruthy();
   });
 
+  it("bookmarks the page, reads aloud, and opens the View menu with their keys", async () => {
+    const speech = stubSpeech();
+    backend.addBookmark.mockImplementation(
+      async (_bookId: string, location: EpubBookmarkLocation) => ({
+        location,
+        createdAt: "2026-12-14T00:00:00Z",
+      }),
+    );
+    const { view } = await openReader();
+    const doc = view.loadSection();
+    const range = doc.createRange();
+    range.selectNodeContents(doc.body);
+    view.relocate(0, 0.1, "Chapter One", { cfi: "epubcfi(/6/2!/4,/2/1:0,/4/1:4)", range });
+
+    fireEvent.keyDown(window, { key: "d", metaKey: true });
+    await waitFor(() => expect(backend.addBookmark).toHaveBeenCalledOnce());
+
+    fireEvent.keyDown(window, { key: "R", metaKey: true, shiftKey: true });
+    await waitFor(() => expect(speech.spoken).toHaveLength(1));
+    expect(await screen.findByRole("button", { name: "読み上げを停止" })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "L", metaKey: true, shiftKey: true });
+    expect(screen.getByRole("dialog", { name: "表示" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "L", metaKey: true, shiftKey: true });
+    expect(screen.queryByRole("dialog", { name: "表示" })).toBeNull();
+  });
+
   it("stops reading without turning the page", async () => {
     const speech = stubSpeech();
     const { view } = await openReader();
@@ -840,7 +872,7 @@ describe("EpubReader", () => {
     expect(screen.getByText("0%", { selector: ".reader-status" })).toBeTruthy();
   });
 
-  it("answers the keyboard: search, page keys, Escape, and keys it leaves alone", async () => {
+  it("answers the keyboard: panels, page keys, Escape, and keys it leaves alone", async () => {
     const { view } = await openReader();
     view.relocate(0, 0.1);
     const reader = screen.getByRole("region", { name: "EPUBリーダー" });
@@ -849,6 +881,15 @@ describe("EpubReader", () => {
     expect(screen.getByRole("searchbox")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("searchbox")).toBeNull();
+
+    fireEvent.keyDown(window, { key: "T", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("目次");
+    fireEvent.keyDown(window, { key: "B", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("ブックマーク");
+    fireEvent.keyDown(window, { key: "H", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBe("ハイライト");
+    fireEvent.keyDown(window, { key: "H", metaKey: true, shiftKey: true });
+    expect(openSheetTitle()).toBeUndefined();
 
     view.next.mockRejectedValueOnce(new Error("no next page"));
     fireEvent.keyDown(window, { key: "PageDown" });
