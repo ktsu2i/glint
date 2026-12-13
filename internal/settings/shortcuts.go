@@ -58,10 +58,8 @@ func (manager *Manager) SaveShortcuts(ctx context.Context, request ShortcutSetti
 		return ShortcutSettings{}, err
 	}
 	bindings := normalizeShortcuts(request.Bindings)
-	value, err := json.Marshal(bindings)
-	if err != nil {
-		return ShortcutSettings{}, err
-	}
+	// A map of strings to string slices always encodes.
+	value, _ := json.Marshal(bindings)
 	if err := manager.store.SaveSetting(ctx, shortcutsSettingKey, string(value)); err != nil {
 		return ShortcutSettings{}, err
 	}
