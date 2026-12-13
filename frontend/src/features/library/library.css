@@ -357,9 +357,14 @@
 
 .library-topbar .solid-button {
   height: 28px;
-  padding: 0 6px 0 12px;
+  padding: 0 12px;
   border-radius: 8px;
   font-size: 12.5px;
+}
+
+/* The key chip carries its own padding, so the right edge comes in to balance it. */
+.library-topbar .solid-button:has(kbd) {
+  padding-right: 6px;
 }
 
 .library-topbar .solid-button kbd {
@@ -715,7 +720,11 @@
 .library-empty-button {
   height: 36px;
   gap: 10px;
-  padding: 0 8px 0 14px;
+  padding: 0 14px;
+}
+
+.library-empty-button:has(kbd) {
+  padding-right: 8px;
 }
 
 .library-empty-button kbd {
