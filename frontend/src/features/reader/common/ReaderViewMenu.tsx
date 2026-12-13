@@ -45,7 +45,11 @@ export function LayoutSection({
   );
 }
 
-type StepButton = { label: string; disabled?: boolean; onClick: () => void };
+type StepButton = { label: string; shortcut?: string; disabled?: boolean; onClick: () => void };
+
+function withShortcut(label: string, shortcut: string | undefined) {
+  return shortcut === undefined ? undefined : `${label} (${shortcut})`;
+}
 
 export function ScaleSection({
   heading,
@@ -71,6 +75,7 @@ export function ScaleSection({
             type="button"
             className="glass-button"
             aria-label={decrease.label}
+            title={withShortcut(decrease.label, decrease.shortcut)}
             disabled={decrease.disabled}
             onClick={decrease.onClick}
           >
@@ -81,6 +86,7 @@ export function ScaleSection({
             type="button"
             className="glass-button"
             aria-label={increase.label}
+            title={withShortcut(increase.label, increase.shortcut)}
             disabled={increase.disabled}
             onClick={increase.onClick}
           >

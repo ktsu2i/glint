@@ -45,6 +45,7 @@ import { usePdfPreviewCache } from "./usePdfPagePreview";
 import { usePdfPageRender } from "./usePdfPageRender";
 import { usePdfReadAloud } from "./usePdfReadAloud";
 import { usePdfStage } from "./usePdfStage";
+import { zoomKey } from "./zoomKey";
 import "../common/reader.css";
 import "./pdf.css";
 
@@ -218,6 +219,17 @@ export function PdfReader({
     const pageCount = document.numPages;
     const step = viewMode === "spread" ? 2 : 1;
     if (handleSearchShortcut(event)) {
+      return;
+    }
+    const zoom = zoomKey(event);
+    if (zoom) {
+      // Keeps the app menu from zooming the whole window instead.
+      event.preventDefault();
+      if (zoom === "in" || zoom === "out") {
+        adjustZoom(zoom === "in" ? manualZoomStep : -manualZoomStep);
+      } else {
+        setZoomMode({ kind: zoom });
+      }
       return;
     }
     const travel = historyKey(event);
@@ -646,10 +658,12 @@ export function PdfReader({
             value={`${Math.round(effectiveScale * 100)}%`}
             decrease={{
               label: t("reader.zoomOut"),
+              shortcut: "⌘−",
               onClick: () => adjustZoom(-manualZoomStep),
             }}
             increase={{
               label: t("reader.zoomIn"),
+              shortcut: "⌘+",
               onClick: () => adjustZoom(manualZoomStep),
             }}
           >
@@ -657,6 +671,7 @@ export function PdfReader({
               <button
                 type="button"
                 aria-pressed={zoomMode.kind === "fit-page"}
+                title="⌘0"
                 onClick={() => setZoomMode({ kind: "fit-page" })}
               >
                 <CornersInIcon size={14} aria-hidden="true" />
@@ -665,6 +680,7 @@ export function PdfReader({
               <button
                 type="button"
                 aria-pressed={zoomMode.kind === "fit-width"}
+                title="⌘2"
                 onClick={() => setZoomMode({ kind: "fit-width" })}
               >
                 <ArrowsOutLineHorizontalIcon size={14} aria-hidden="true" />

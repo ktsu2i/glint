@@ -1537,6 +1537,25 @@ describe("PdfReader", () => {
     );
   });
 
+  it("zooms from the keyboard instead of zooming the whole window", async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+    const zoomed = await screen.findByText(/%$/);
+    const fitted = zoomed.textContent;
+
+    expect(fireEvent.keyDown(window, { key: "=", metaKey: true })).toBe(false);
+    await waitFor(() => expect(zoomed.textContent).not.toBe(fitted));
+    expect(pressed("全体を表示")).toBe("false");
+    fireEvent.keyDown(window, { key: "-", metaKey: true });
+    await waitFor(() => expect(zoomed.textContent).toBe(fitted));
+
+    expect(fireEvent.keyDown(window, { key: "2", metaKey: true })).toBe(false);
+    expect(pressed("横幅に合わせる")).toBe("true");
+    fireEvent.keyDown(window, { key: "0", ctrlKey: true });
+    expect(pressed("全体を表示")).toBe("true");
+    expect(screen.getByRole("button", { name: "拡大" }).getAttribute("title")).toBe("拡大 (⌘+)");
+  });
+
   it("shows one page at a time while fitting the width of a spread", async () => {
     const pdfDocument = makeDocument();
     pdfDocument.numPages = 6;
@@ -1584,6 +1603,10 @@ describe("PdfReader", () => {
     expect(backend.saveBindingDirection).not.toHaveBeenCalled();
   });
 });
+
+function pressed(name: string) {
+  return screen.getByRole("button", { name }).getAttribute("aria-pressed");
+}
 
 async function renderLoaded(pdfDocument = makeDocument(), book = makeBook()) {
   resolveDocument(pdfDocument);
