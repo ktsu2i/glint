@@ -15,6 +15,8 @@ import type { Collection } from "./api";
 import { startBookDrag } from "./bookDrag";
 import { readingProgress } from "./librarySort";
 import { useProgressLabel } from "./useProgressLabel";
+import { shortcutHint } from "../../shared/shortcuts/keymap";
+import { useKeymap } from "../../shared/shortcuts/useKeymap";
 
 const MAX_DISPLAY_NAME_LENGTH = 200;
 const NO_COLLECTIONS: Collection[] = [];
@@ -57,6 +59,7 @@ export function Library({
   onCollectionChange,
 }: LibraryProps) {
   const { t } = useTranslation();
+  const addHint = shortcutHint(useKeymap(), "library.addBook");
   const [editingId, setEditingId] = useState("");
   const [draftName, setDraftName] = useState("");
   // The menu moves focus to the rename field as it closes, and the field selects the old name.
@@ -106,12 +109,12 @@ export function Library({
           <button
             type="button"
             className="solid-button library-empty-button"
-            aria-keyshortcuts="Meta+O"
+            aria-keyshortcuts={addHint?.aria}
             onClick={() => void onImport()}
             disabled={opening}
           >
             {t("app.addBook")}
-            <kbd aria-hidden="true">⌘O</kbd>
+            {addHint && <kbd aria-hidden="true">{addHint.label}</kbd>}
           </button>
         </div>
       ) : (

@@ -109,6 +109,7 @@ async function render(ui: ReactNode) {
   return result;
 }
 import type { BookFile } from "../../../shared/api/books";
+import { shortcutsStore } from "../../../shared/api/settingStores";
 
 type ResizeCallback = (entries: Array<{ contentRect: { width: number; height: number } }>) => void;
 
@@ -586,6 +587,41 @@ describe("PdfReader", () => {
 
     fireEvent.keyDown(globalThis.window, { key: "ArrowRight", metaKey: true });
     expect(pdfDocument.getPage).toHaveBeenLastCalledWith(1);
+  });
+
+  it("turns a right-to-left book forward to the left, and with Page Up and Page Down", async () => {
+    const pdfDocument = makeDocument();
+    resolveDocument(pdfDocument);
+    await render(
+      <TestPdfReader book={{ ...makeBook(), bindingDirection: "rtl" }} onPageChange={vi.fn()} />,
+    );
+    act(() => resize.callbacks.at(-1)?.([{ contentRect: { width: 400, height: 300 } }]));
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenCalledWith(1));
+
+    fireEvent.keyDown(globalThis.window, { key: "ArrowLeft" });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(2));
+    fireEvent.keyDown(globalThis.window, { key: "ArrowRight" });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(1));
+    fireEvent.keyDown(globalThis.window, { key: "PageDown" });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(2));
+    fireEvent.keyDown(globalThis.window, { key: "PageUp" });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(1));
+  });
+
+  it("uses the keys chosen in the settings", async () => {
+    shortcutsStore.set({ "reader.nextPage": "Space", "reader.fitWidth": "" });
+    const { pdfDocument } = await renderLoaded();
+
+    fireEvent.keyDown(globalThis.window, { key: "PageDown" });
+    expect(pdfDocument.getPage).toHaveBeenLastCalledWith(1);
+    fireEvent.keyDown(globalThis.window, { key: " " });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(2));
+
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+    expect(fireEvent.keyDown(window, { key: "2", metaKey: true })).toBe(true);
+    const fitWidth = screen.getByRole("button", { name: "幅に合わせる" });
+    expect(fitWidth.getAttribute("aria-keyshortcuts")).toBeNull();
+    expect(fitWidth.querySelector("kbd")).toBeNull();
   });
 
   it("ignores page keys while the PDF is still loading", async () => {

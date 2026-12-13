@@ -1,6 +1,12 @@
 import { Suspense, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpenIcon, GearSixIcon, PaletteIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
+import {
+  BookOpenIcon,
+  GearSixIcon,
+  KeyboardIcon,
+  PaletteIcon,
+  PlugsConnectedIcon,
+} from "@phosphor-icons/react";
 import type { AccentPreference, ThemePreference } from "../../shared/api/settings";
 import { accentStore, themeStore } from "../../shared/api/settingStores";
 import { I18nProvider } from "../../shared/i18n/i18n";
@@ -9,18 +15,20 @@ import { GeneralPanel } from "./GeneralPanel";
 import { McpSettingsPanel } from "./McpSettingsPanel";
 import { ReadingPanel } from "./ReadingPanel";
 import { saveAccent, saveTheme } from "./settingsValues";
+import { ShortcutsPanel } from "./ShortcutsPanel";
 import { syncDocumentAccent, syncDocumentTheme } from "./theme";
 import { useSavedSetting } from "./useSavedSetting";
 import { loadMcpCommand } from "./useMcpSettings";
 import { loadAppInfo } from "./useSystemInfo";
 import "./settings.css";
 
-type SettingsTab = "general" | "appearance" | "reading" | "integrations";
+type SettingsTab = "general" | "appearance" | "reading" | "shortcuts" | "integrations";
 
 const tabs: Array<{ id: SettingsTab; icon: typeof GearSixIcon }> = [
   { id: "general", icon: GearSixIcon },
   { id: "appearance", icon: PaletteIcon },
   { id: "reading", icon: BookOpenIcon },
+  { id: "shortcuts", icon: KeyboardIcon },
   { id: "integrations", icon: PlugsConnectedIcon },
 ];
 
@@ -59,6 +67,7 @@ export function SettingsWindow() {
     general: t("settings.general"),
     appearance: t("settings.appearance"),
     reading: t("settings.reading"),
+    shortcuts: t("settings.shortcuts"),
     integrations: t("settings.integrations"),
   };
 
@@ -99,6 +108,8 @@ export function SettingsWindow() {
               <AppearancePanel theme={theme} accent={accent} />
             ) : tab === "reading" ? (
               <ReadingPanel />
+            ) : tab === "shortcuts" ? (
+              <ShortcutsPanel />
             ) : (
               <McpSettingsPanel mcpCommand={mcpCommand} />
             )}

@@ -6,6 +6,7 @@ import {
   GetPageLayoutSettings,
   GetReadAloudSettings,
   GetReaderBarsSettings,
+  GetShortcutSettings,
   SaveAccentSettings,
   SaveAppearanceSettings,
   SaveIconSettings,
@@ -13,6 +14,7 @@ import {
   SavePageLayoutSettings,
   SaveReadAloudSettings,
   SaveReaderBarsSettings,
+  SaveShortcutSettings,
 } from "../../../bindings/github.com/ktsu2i/glint/internal/app/settingsservice";
 import type { PageLayout } from "./books";
 
@@ -167,4 +169,26 @@ export async function saveReadAloudSettings(
   settings: ReadAloudSettings,
 ): Promise<ReadAloudSettings> {
   return SaveReadAloudSettings(settings);
+}
+
+/** The key the user chose, by action, empty for none; actions left out keep their default. */
+export type ShortcutBindings = Record<string, string>;
+
+/** Reads bindings from the backend or an event, keeping only the actions given a key or none. */
+export function toShortcutBindings(bindings: object | null | undefined): ShortcutBindings {
+  const result: ShortcutBindings = {};
+  for (const [action, key] of Object.entries(bindings ?? {}) as Array<[string, unknown]>) {
+    if (typeof key === "string") {
+      result[action] = key;
+    }
+  }
+  return result;
+}
+
+export async function getShortcutBindings(): Promise<ShortcutBindings> {
+  return toShortcutBindings((await GetShortcutSettings()).bindings);
+}
+
+export async function saveShortcutBindings(bindings: ShortcutBindings): Promise<ShortcutBindings> {
+  return toShortcutBindings((await SaveShortcutSettings({ bindings })).bindings);
 }

@@ -4,8 +4,10 @@ import type {
   IconPreference,
   LanguagePreference,
   ReadAloudSettings,
+  ShortcutBindings,
   ThemePreference,
 } from "./settings";
+import { toShortcutBindings } from "./settings";
 
 const appearanceChangedEvent = "settings:appearance-changed";
 const accentChangedEvent = "settings:accent-changed";
@@ -14,6 +16,7 @@ const languageChangedEvent = "settings:language-changed";
 const readAloudChangedEvent = "settings:read-aloud-changed";
 const readerChangedEvent = "settings:reader-changed";
 const libraryChangedEvent = "settings:library-changed";
+const shortcutsChangedEvent = "settings:shortcuts-changed";
 
 function isTheme(value: unknown): value is ThemePreference {
   return value === "light" || value === "dark" || value === "system";
@@ -91,4 +94,14 @@ export function onReaderSettingsChanged(callback: () => void): () => void {
 /** Calls back when the library settings are saved, from any window. */
 export function onLibrarySettingsChanged(callback: () => void): () => void {
   return Events.On(libraryChangedEvent, () => callback());
+}
+
+/** Calls back with the keyboard shortcuts saved in any window. */
+export function onShortcutsChanged(callback: (bindings: ShortcutBindings) => void): () => void {
+  return Events.On(shortcutsChangedEvent, (event) => {
+    const bindings = field(event.data, "bindings");
+    if (typeof bindings === "object" && bindings !== null) {
+      callback(toShortcutBindings(bindings));
+    }
+  });
 }

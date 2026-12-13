@@ -96,11 +96,3 @@ export function useJumpHistory<T>({ current, same, go }: JumpHistoryOptions<T>) 
     goForward: () => travel("forward"),
   };
 }
-
-/** Whether a key press asks to go back (⌘[) or forward (⌘]) in the jump history. */
-export function historyKey(event: KeyboardEvent): "back" | "forward" | null {
-  if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
-    return null;
-  }
-  return event.key === "[" ? "back" : event.key === "]" ? "forward" : null;
-}

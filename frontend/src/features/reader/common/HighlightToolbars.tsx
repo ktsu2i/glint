@@ -3,6 +3,8 @@ import { useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { HighlightColor } from "../api";
 import { useNoteDraft } from "./useNoteDraft";
+import { matchesAction, shortcutHint } from "../../../shared/shortcuts/keymap";
+import { useKeymap } from "../../../shared/shortcuts/useKeymap";
 
 const highlightColors: HighlightColor[] = ["yellow", "green", "pink", "purple"];
 
@@ -193,6 +195,8 @@ function HighlightNote({
   onClose: (written: string) => void;
 }) {
   const { t } = useTranslation();
+  const keymap = useKeymap();
+  const saveHint = shortcutHint(keymap, "reader.saveNote");
   return (
     <div className={`reader-highlight-note${editing ? " is-editing" : ""}`}>
       <textarea
@@ -209,16 +213,16 @@ function HighlightNote({
         onKeyDown={(event) => {
           if (
             event.key === "Escape" ||
-            (event.key === "Enter" && (event.metaKey || event.ctrlKey))
+            matchesAction(event.nativeEvent, keymap, "reader.saveNote")
           ) {
             event.preventDefault();
             onClose(event.currentTarget.value);
           }
         }}
       />
-      {editing && (
+      {editing && saveHint && (
         <kbd className="reader-highlight-note-hint" aria-hidden="true">
-          ⌘↩
+          {saveHint.label}
         </kbd>
       )}
     </div>
