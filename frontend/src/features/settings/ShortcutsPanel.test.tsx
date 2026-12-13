@@ -61,7 +61,7 @@ describe("ShortcutsPanel", () => {
     expect(screen.getByRole("heading", { name: "Library" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Reader" })).toBeTruthy();
     expect(keyOf("Search the library")).toBe("⌘F");
-    expect(keyOf("Turn to the right page")).toBe("→");
+    expect(keyOf("Right page")).toBe("→");
     expect(keyOf("Zoom in (PDF)")).toBe("⌘+");
     expect(
       within(screen.getByRole("group", { name: "Next page" })).getAllByRole("button"),
