@@ -88,7 +88,10 @@ export function PdfReader({
   const readerRef = useRef<HTMLElement>(null);
 
   const [pageNumber, setPageNumber] = useState(() => Math.max(1, initialPage));
-  const { layout: viewMode, changeLayout: changeViewMode } = usePageLayout(book, defaultLayout);
+  const { layout: savedViewMode, changeLayout: changeViewMode } = usePageLayout(
+    book,
+    defaultLayout,
+  );
   const [bindingDirection, setBindingDirection] = useState<BindingDirection>(() =>
     bindingDirectionOf(book),
   );
@@ -137,6 +140,8 @@ export function PdfReader({
       setActiveHighlight(null);
     },
   });
+  // A page as wide as the reader leaves no room beside it, so fit width shows one page at a time.
+  const viewMode = zoomMode.kind === "fit-width" ? "single" : savedViewMode;
 
   const render = usePdfPageRender({
     document,
@@ -602,7 +607,20 @@ export function PdfReader({
 
       {isViewMenuOpen && (
         <ReaderViewMenu>
-          <LayoutSection layout={viewMode} onChange={changeViewMode} />
+          <LayoutSection
+            layout={savedViewMode}
+            note={
+              savedViewMode === "spread" && zoomMode.kind === "fit-width"
+                ? t("reader.fitWidthSpreadNote")
+                : undefined
+            }
+            onChange={(next) => {
+              changeViewMode(next);
+              if (next === "spread" && zoomMode.kind === "fit-width") {
+                setZoomMode({ kind: "fit-page" });
+              }
+            }}
+          />
           <section>
             <h2>{t("reader.bindingHeading")}</h2>
             <div className="segmented" role="group" aria-label={t("reader.bindingHeading")}>

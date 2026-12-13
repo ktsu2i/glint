@@ -255,6 +255,7 @@ export const en = {
   "reader.zoomHeading": "Zoom",
   "reader.fitPage": "Fit page",
   "reader.fitWidth": "Fit width",
+  "reader.fitWidthSpreadNote": "Fit width shows one page at a time.",
   "reader.fitHeading": "Fit to the reader",
   "reader.zoomOut": "Zoom out",
   "reader.zoomIn": "Zoom in",

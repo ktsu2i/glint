@@ -1537,6 +1537,39 @@ describe("PdfReader", () => {
     );
   });
 
+  it("shows one page at a time while fitting the width of a spread", async () => {
+    const pdfDocument = makeDocument();
+    pdfDocument.numPages = 6;
+    const { container } = await renderLoaded(pdfDocument, { ...makeBook(), pageLayout: "spread" });
+    const spread = () => container.querySelector(".pdf-spread")?.className;
+    await waitFor(() => expect(spread()).toBe("pdf-spread is-spread"));
+
+    fireEvent.click(screen.getByRole("button", { name: "表示" }));
+    fireEvent.click(screen.getByRole("button", { name: "横幅に合わせる" }));
+    await waitFor(() => expect(spread()).toBe("pdf-spread is-single"));
+    expect(screen.getByRole("button", { name: "両開き" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByText("横幅に合わせる間は1ページずつ表示します。")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await waitFor(() => expect(pdfDocument.getPage).toHaveBeenLastCalledWith(2));
+
+    fireEvent.click(screen.getByRole("button", { name: "片開き" }));
+    expect(screen.queryByText("横幅に合わせる間は1ページずつ表示します。")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "横幅に合わせる" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "両開き" }));
+    expect(screen.getByRole("button", { name: "全体を表示" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    await waitFor(() => expect(spread()).toBe("pdf-spread is-spread"));
+    fireEvent.click(screen.getByRole("button", { name: "両開き" }));
+    expect(screen.getByRole("button", { name: "全体を表示" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
   it("opens with the binding the library kept", async () => {
     resolveDocument(makeDocument());
     window.localStorage.clear();

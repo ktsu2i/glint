@@ -23,7 +23,7 @@ export function LayoutSection({
   onChange,
 }: {
   layout: Layout;
-  note?: string;
+  note?: string | undefined;
   onChange: (layout: Layout) => void;
 }) {
   const { t } = useTranslation();
