@@ -152,7 +152,7 @@ export function LibraryCollections({
             <PlusIcon size={13} weight="bold" aria-hidden="true" />
           </Tooltip.Trigger>
           <Tooltip.Portal>
-            <Tooltip.Positioner side="bottom" sideOffset={6}>
+            <Tooltip.Positioner className="tooltip-positioner" side="bottom" sideOffset={6}>
               <Tooltip.Popup className="tooltip-popup library-sidebar-tooltip">
                 {t("collections.create")}
                 {showHints && createHint && <kbd>{createHint.label}</kbd>}
