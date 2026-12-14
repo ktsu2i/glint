@@ -43,7 +43,7 @@ export function ToolButton({
         {children}
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Positioner sideOffset={7}>
+        <Tooltip.Positioner className="tooltip-positioner" sideOffset={7}>
           <Tooltip.Popup className="tooltip-popup tool-button-tooltip">
             {label}
             {showShortcut && shortcut && <kbd>{shortcut.label}</kbd>}

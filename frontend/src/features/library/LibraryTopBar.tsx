@@ -64,7 +64,7 @@ export function LibraryTopBar({
           <SidebarSimpleIcon size={17} aria-hidden="true" />
         </Tooltip.Trigger>
         <Tooltip.Portal>
-          <Tooltip.Positioner side="bottom" sideOffset={7}>
+          <Tooltip.Positioner className="tooltip-positioner" side="bottom" sideOffset={7}>
             <Tooltip.Popup className="tooltip-popup library-sidebar-tooltip">
               {sidebarLabel}
               {showHints && sidebarHint && <kbd>{sidebarHint.label}</kbd>}

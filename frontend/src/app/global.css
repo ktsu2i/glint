@@ -417,8 +417,11 @@ input:focus-visible,
   }
 }
 
-.tooltip-popup {
+.tooltip-positioner {
   z-index: 30;
+}
+
+.tooltip-popup {
   padding: 6px 8px;
   border-radius: 6px;
   background: #2b3237;
