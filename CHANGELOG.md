@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.12.0](https://github.com/ktsu2i/glint/compare/v0.11.2...v0.12.0) - 2026-12-14
+
+### New Features
+- feat: add fit width and keyboard zoom to the PDF reader by @ktsu2i in https://github.com/ktsu2i/glint/pull/217
+- feat: let users choose keyboard shortcuts by @ktsu2i in https://github.com/ktsu2i/glint/pull/218
+- feat: let users hide the shortcut keys shown on buttons by @ktsu2i in https://github.com/ktsu2i/glint/pull/219
+- feat: open the reader's panels and top bar buttons with shortcuts by @ktsu2i in https://github.com/ktsu2i/glint/pull/222
+### Other Changes
+- fix: decode library covers during paint so they do not stay blank by @ktsu2i in https://github.com/ktsu2i/glint/pull/214
+- feat: shorten the names of the left and right page shortcuts by @ktsu2i in https://github.com/ktsu2i/glint/pull/220
+- fix: show tooltips above the reader's side sheet by @ktsu2i in https://github.com/ktsu2i/glint/pull/223
+
 ## [v0.11.2](https://github.com/ktsu2i/glint/compare/v0.11.1...v0.11.2) - 2026-12-12
 
 ### Other Changes
