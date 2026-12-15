@@ -1,9 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
+import { defineBddConfig } from "playwright-bdd";
 
-// WebKit is the engine closest to the app's WKWebView. The .e2e.ts suffix keeps Vitest away.
+// Scenarios in e2e/features/*.feature are turned into Playwright tests in .features-gen by bddgen.
+const featuresDir = defineBddConfig({
+  features: "e2e/features/*.feature",
+  // The fixtures file is listed so bddgen finds the test instance that the steps extend.
+  steps: ["e2e/steps/*.ts", "e2e/fixtures.ts"],
+});
+
 export default defineConfig({
-  testDir: "e2e",
-  testMatch: "**/*.e2e.ts",
   globalSetup: "./e2e/globalSetup.ts",
   fullyParallel: true,
   forbidOnly: process.env["CI"] !== undefined,
@@ -21,5 +26,6 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "webkit", use: { browserName: "webkit" } }],
+  // WebKit is the engine closest to the app's WKWebView.
+  projects: [{ name: "webkit", testDir: featuresDir, use: { browserName: "webkit" } }],
 });
