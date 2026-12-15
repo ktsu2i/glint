@@ -303,7 +303,14 @@ const importOverrides = [
 export default defineConfig({
   fmt: {
     printWidth: 100,
-    ignorePatterns: ["pnpm-lock.yaml", "bindings/", "dist/", "coverage/", "testdata/"],
+    ignorePatterns: [
+      "pnpm-lock.yaml",
+      "bindings/",
+      "dist/",
+      "coverage/",
+      "testdata/",
+      ".features-gen/",
+    ],
   },
   lint: {
     plugins: [
@@ -416,7 +423,7 @@ export default defineConfig({
       ],
       "vite-plus/prefer-vite-plus-imports": "error",
     },
-    ignorePatterns: ["bindings/", "dist/", "coverage/"],
+    ignorePatterns: ["bindings/", "dist/", "coverage/", ".features-gen/"],
     overrides: [
       {
         files: ["src/shared/pdf/pdfPolyfills.ts"],
@@ -485,6 +492,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Unit tests live next to the source; Playwright runs e2e/ and the scenarios bddgen writes.
+    include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
     coverage: {
       provider: "v8",

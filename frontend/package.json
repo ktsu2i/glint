@@ -17,7 +17,7 @@
     "fixture:epub": "node ../scripts/generate-epub-fixture.mjs",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "bddgen && playwright test"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -41,6 +41,7 @@
     "fast-check": "^4.11.0",
     "jsdom": "^31.0.1",
     "knip": "6.48.0",
+    "playwright-bdd": "9.2.1",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",

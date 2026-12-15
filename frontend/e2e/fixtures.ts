@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { test as base } from "@playwright/test";
+// playwright-bdd's test is Playwright's with step fixtures added, so .feature steps share this fixture.
+import { test as base } from "playwright-bdd";
 import { binaryPath } from "./binary";
 import { GlintApp } from "./glintApp";
 
