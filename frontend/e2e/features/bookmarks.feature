@@ -8,6 +8,7 @@ Feature: Bookmarks
     When I go back to page 1
     And I open page 2 from the bookmark list
     Then page 2 is shown
+    And the reading position is saved as page 2
     When I restart the app and continue reading
     Then page 2 is shown
     When I remove the bookmark from page 2

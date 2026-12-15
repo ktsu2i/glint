@@ -140,6 +140,6 @@ To sort, click "Sort books: …", read the item names with `snapshot`, then pick
 - The native file dialog filters to PDF and EPUB, so an unsupported file reaches Glint only by drag and drop in the app. The scripted dialog reaches the same backend check.
 - A broken PDF with a valid header is still added to the library: Go only checks the header, and PDF.js parses the body when the book opens. The reader shows "This PDF is damaged and cannot be opened." below the top bar with no page placeholder. Cover generation fails (`failed`) and indexing logs "Book indexing failed" in `console`. This is the current behavior; update this line if it changes.
 - While a book's file is missing, there is no "Continue" button for it; use the card's "Choose the file for <title> again".
-- The driver has no drag command, so dragging a card onto a collection is covered by `frontend/e2e/collections.e2e.ts` (Playwright `dragTo`). Use the card menu's "Add to Collection" here.
+- The driver has no drag command, so dragging a card onto a collection is covered by `frontend/e2e/features/collections.feature` (Playwright `dragTo`). Use the card menu's "Add to Collection" here.
 - A checkbox item in "Add to Collection" keeps the menu open, and the open menu hides the rest of the page from `snapshot`. Press Escape twice before reading the sidebar.
 - `dialog last` only remembers the most recent dialog. Read it right after the action you want to check.

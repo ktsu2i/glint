@@ -8,7 +8,6 @@ const featuresDir = defineBddConfig({
   steps: ["e2e/steps/*.ts", "e2e/fixtures.ts"],
 });
 
-// WebKit is the engine closest to the app's WKWebView. The .e2e.ts suffix keeps Vitest away.
 export default defineConfig({
   globalSetup: "./e2e/globalSetup.ts",
   fullyParallel: true,
@@ -27,8 +26,6 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [
-    { name: "webkit", testDir: "e2e", testMatch: "**/*.e2e.ts", use: { browserName: "webkit" } },
-    { name: "features", testDir: featuresDir, use: { browserName: "webkit" } },
-  ],
+  // WebKit is the engine closest to the app's WKWebView.
+  projects: [{ name: "webkit", testDir: featuresDir, use: { browserName: "webkit" } }],
 });
