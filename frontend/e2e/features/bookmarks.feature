@@ -1,31 +1,35 @@
-# language: ja
-機能: しおり
+Feature: Bookmarks
+  A bookmarked page can be reopened from the bookmark list, and bookmarks are kept after a restart.
   読んでいるページにしおりを付けておくと、しおり一覧からそのページへ戻れる。
   しおりはアプリを再起動しても残る。
 
-  シナリオ: PDF のページにしおりを付け、一覧から戻り、再起動後も残っている
-    前提 "generated-reader.pdf" を取り込んで開いている
-    もし 2 ページ目にしおりを付ける
-    ならば 2 ページ目のしおりが保存されている
-    もし 1 ページ目に戻る
-    かつ しおり一覧から 2 ページ目を開く
-    ならば 2 ページ目が表示されている
-    もし アプリを再起動して続きから読む
-    ならば 2 ページ目が表示されている
-    もし 2 ページ目のしおりを外す
-    ならば しおりは 1 件も保存されていない
+  Scenario: Bookmark a PDF page, return to it from the list, and keep it after a restart
+    PDF のページにしおりを付け、一覧から戻り、再起動後も残っている。
 
-  シナリオ: EPUB のページにしおりを付け、再起動後に一覧から戻れる
-    前提 "generated-reader.epub" を取り込んで開いている
-    かつ 章 "Chapter 1: Context Budgets" が表示されている
-    もし このページにしおりを付ける
-    ならば しおりがページの CFI と本全体での位置つきで保存されている
-    もし 目次から章 "Chapter 3: Evidence" を開く
-    ならば 章 "Chapter 3: Evidence" が表示されている
-    かつ 読んでいる位置が 3 番目のセクションとして保存されている
-    もし アプリを再起動して続きから読む
-    ならば 章 "Chapter 3: Evidence" が表示されている
-    もし しおり一覧から章 "Chapter 1: Context Budgets" のしおりを開く
-    ならば 章 "Chapter 1: Context Budgets" が表示されている
-    もし 章 "Chapter 1: Context Budgets" のしおりを外す
-    ならば しおりは 1 件も保存されていない
+    Given "generated-reader.pdf" is imported and open
+    When I bookmark page 2
+    Then a bookmark for page 2 is saved
+    When I go back to page 1
+    And I open page 2 from the bookmark list
+    Then page 2 is shown
+    When I restart the app and continue reading
+    Then page 2 is shown
+    When I remove the bookmark from page 2
+    Then no bookmarks are saved
+
+  Scenario: Bookmark an EPUB page and return to it from the list after a restart
+    EPUB のページにしおりを付け、再起動後に一覧から戻れる。
+
+    Given "generated-reader.epub" is imported and open
+    And the chapter "Chapter 1: Context Budgets" is shown
+    When I bookmark this page
+    Then the bookmark is saved with the page's CFI and its position in the book
+    When I open the chapter "Chapter 3: Evidence" from the table of contents
+    Then the chapter "Chapter 3: Evidence" is shown
+    And the reading position is saved as section 3
+    When I restart the app and continue reading
+    Then the chapter "Chapter 3: Evidence" is shown
+    When I open the bookmark in "Chapter 1: Context Budgets" from the bookmark list
+    Then the chapter "Chapter 1: Context Budgets" is shown
+    When I remove the bookmark in "Chapter 1: Context Budgets"
+    Then no bookmarks are saved
