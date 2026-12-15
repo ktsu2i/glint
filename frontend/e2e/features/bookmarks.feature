@@ -1,11 +1,7 @@
 Feature: Bookmarks
   A bookmarked page can be reopened from the bookmark list, and bookmarks are kept after a restart.
-  読んでいるページにしおりを付けておくと、しおり一覧からそのページへ戻れる。
-  しおりはアプリを再起動しても残る。
 
   Scenario: Bookmark a PDF page, return to it from the list, and keep it after a restart
-    PDF のページにしおりを付け、一覧から戻り、再起動後も残っている。
-
     Given "generated-reader.pdf" is imported and open
     When I bookmark page 2
     Then a bookmark for page 2 is saved
@@ -18,8 +14,6 @@ Feature: Bookmarks
     Then no bookmarks are saved
 
   Scenario: Bookmark an EPUB page and return to it from the list after a restart
-    EPUB のページにしおりを付け、再起動後に一覧から戻れる。
-
     Given "generated-reader.epub" is imported and open
     And the chapter "Chapter 1: Context Budgets" is shown
     When I bookmark this page
