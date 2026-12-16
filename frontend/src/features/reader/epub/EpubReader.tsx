@@ -511,11 +511,7 @@ export function EpubReader({
 
       {isViewMenuOpen && (
         <ReaderViewMenu>
-          <LayoutSection
-            layout={pageLayout.layout}
-            note={t("reader.epubSpreadNote")}
-            onChange={pageLayout.changeLayout}
-          />
+          <LayoutSection layout={pageLayout.layout} onChange={pageLayout.changeLayout} />
           <ScaleSection
             heading={t("reader.textSize")}
             value={`${fontScale}%`}

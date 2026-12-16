@@ -210,7 +210,6 @@ export const en = {
   "reader.epubAria": "EPUB reader",
   "reader.sectionNumber": "Section {number}",
   "reader.progressSlider": "Reading progress",
-  "reader.epubSpreadNote": "A spread shows two pages when the window is wide enough.",
   "reader.goToHighlightIn": "Go to the highlight in {place}",
   "reader.removeHighlightIn": "Remove the highlight in {place}",
   "reader.goToSection": "Go to {title}",
