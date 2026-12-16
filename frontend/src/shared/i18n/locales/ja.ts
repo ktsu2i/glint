@@ -213,7 +213,6 @@ export const ja: Record<TranslationKey, string> = {
   "reader.epubAria": "EPUBリーダー",
   "reader.sectionNumber": "セクション {number}",
   "reader.progressSlider": "読書の進み具合",
-  "reader.epubSpreadNote": "見開きは、ウィンドウに十分な幅があるときに2ページを並べます。",
   "reader.goToHighlightIn": "{place}のハイライトへ移動",
   "reader.removeHighlightIn": "{place}のハイライトを削除",
   "reader.goToSection": "{title}へ移動",
