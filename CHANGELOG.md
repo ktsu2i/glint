@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.12.1](https://github.com/ktsu2i/glint/compare/v0.12.0...v0.12.1) - 2026-12-19
+
+### Other Changes
+- test: run the e2e suite as Gherkin scenarios with playwright-bdd by @ktsu2i in https://github.com/ktsu2i/glint/pull/224
+- chore: drop the spread note from the EPUB view menu by @ktsu2i in https://github.com/ktsu2i/glint/pull/226
+- chore(frontend): bump Node.js to 26.15.1 by @ktsu2i in https://github.com/ktsu2i/glint/pull/227
+
 ## [v0.12.0](https://github.com/ktsu2i/glint/compare/v0.11.2...v0.12.0) - 2026-12-14
 
 ### New Features
