@@ -44,7 +44,7 @@ export const iconStore = createLoadedStore<IconPreference>({
 });
 
 export const readAloudStore = createLoadedStore<ReadAloudSettings>({
-  initial: { voice: "", rate: 1 },
+  initial: { voice: "", japaneseVoice: "", rate: 1 },
   load: () => getReadAloudSettings(),
   follow: ({ set }) => onReadAloudChanged(set),
   onLoadError: (reason) => console.warn("Loading the read aloud settings failed", reason),

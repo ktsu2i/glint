@@ -3,10 +3,10 @@ import { isSpeechSupported, useSpeechVoices } from "../../../shared/lib/speech";
 import type { ReadAloudSettings } from "../../../shared/api/settings";
 import { readAloudStore } from "../../../shared/api/settingStores";
 import { useLoadedStore } from "../../../shared/lib/loadedStore";
-import { chibiVoiceOf } from "../../../shared/lib/chibiVoices";
+import { chibiVoiceOf, chibiVoices } from "../../../shared/lib/chibiVoices";
 import { speakWithChibi } from "./chibi/player";
 
-const defaultPreferences: ReadAloudSettings = { voice: "", rate: 1 };
+const defaultPreferences: ReadAloudSettings = { voice: "", japaneseVoice: "", rate: 1 };
 
 /** Whether the text has kana or kanji, which only Japanese text has. */
 function hasJapanese(text: string): boolean {
@@ -68,9 +68,22 @@ export function createUtterance(
 }
 
 /**
- * Reads text aloud and returns a function that stops it without calling `onEnd`. Japanese text
- * goes to a Glint voice, chosen or automatic; everything else, and Japanese for a chosen system
- * voice, goes to the system's speech synthesis.
+ * The Glint voice that reads Japanese: the chosen one, or the default one unless a system voice
+ * this Mac has was chosen instead.
+ */
+function japaneseChibiVoice(japaneseVoice: string, voices: SpeechSynthesisVoice[]): string | null {
+  const chosen = chibiVoiceOf(japaneseVoice);
+  if (chosen !== null) {
+    return chosen;
+  }
+  const systemVoice = japaneseVoice !== "" && voices.some((v) => v.voiceURI === japaneseVoice);
+  return systemVoice ? null : chibiVoices[0].voice;
+}
+
+/**
+ * Reads text aloud and returns a function that stops it without calling `onEnd`. Text with kana
+ * or kanji is read with the Japanese voice, and other text with the other voice. A Glint voice
+ * goes to chibi-tts; a system voice goes to the system's speech synthesis.
  */
 export function startSpeech(
   text: string,
@@ -81,14 +94,15 @@ export function startSpeech(
 ): () => void {
   const synth = window.speechSynthesis;
   synth.cancel();
-  const chibiVoice = chibiVoiceOf(preferences.voice);
-  // Glint's voices read only Japanese, so text without kana or kanji goes to the system's voices
-  // even when the app speaks Japanese.
-  if (chibiVoice !== null && hasJapanese(text)) {
+  // Only text with kana or kanji is Japanese, even when the app speaks Japanese.
+  const japanese = hasJapanese(text);
+  const chibiVoice = japanese ? japaneseChibiVoice(preferences.japaneseVoice, voices) : null;
+  if (chibiVoice !== null) {
     return speakWithChibi(text, { voice: chibiVoice, speed: preferences.rate }, handlers);
   }
   let stopped = false;
-  const utterance = createUtterance(text, uiLanguage, voices, preferences);
+  const voice = japanese ? preferences.japaneseVoice : preferences.voice;
+  const utterance = createUtterance(text, uiLanguage, voices, { ...preferences, voice });
   // Cancelling ends the utterance, which must not count as reaching its end.
   utterance.addEventListener("end", () => {
     if (!stopped) {

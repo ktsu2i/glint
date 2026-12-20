@@ -29,7 +29,7 @@ function renderReadAloud(text: string, view: { atEnd?: boolean; next?: () => Pro
         readAloud: {
           supported: true,
           voices: [],
-          preferences: { voice: "", rate: 1 },
+          preferences: { voice: "", japaneseVoice: "", rate: 1 },
           active: true,
           setActive,
           toggle: vi.fn(),

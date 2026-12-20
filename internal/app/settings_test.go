@@ -271,7 +271,11 @@ func TestSettingsServiceRoundTripsReadAloudAndAnnouncesIt(t *testing.T) {
 	readAloud, err := service.GetReadAloudSettings()
 	require.NoError(t, err)
 	assert.Equal(t, app.ReadAloudSettings{Voice: "", Rate: 1}, readAloud)
-	request := app.ReadAloudSettings{Voice: "com.apple.voice.compact.en-US.Samantha", Rate: 1.5}
+	request := app.ReadAloudSettings{
+		Voice:         "com.apple.voice.compact.en-US.Samantha",
+		JapaneseVoice: "glint:chibi:yamato",
+		Rate:          1.5,
+	}
 	readAloud, err = service.SaveReadAloudSettings(request)
 	require.NoError(t, err)
 	assert.Equal(t, request, readAloud)

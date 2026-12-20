@@ -80,9 +80,14 @@ export function onLanguageChanged(callback: (language: LanguagePreference) => vo
 export function onReadAloudChanged(callback: (settings: ReadAloudSettings) => void): () => void {
   return Events.On(readAloudChangedEvent, (event) => {
     const voice = field(event.data, "voice");
+    const japaneseVoice = field(event.data, "japaneseVoice");
     const rate = field(event.data, "rate");
-    if (typeof voice === "string" && typeof rate === "number") {
-      callback({ voice, rate });
+    if (
+      typeof voice === "string" &&
+      typeof japaneseVoice === "string" &&
+      typeof rate === "number"
+    ) {
+      callback({ voice, japaneseVoice, rate });
     }
   });
 }

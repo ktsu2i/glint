@@ -14,6 +14,7 @@ const (
 	ReaderEPUBMarginSettingKey     = readerEPUBMarginSettingKey
 	ReaderBarsShowOnOpenSettingKey = readerBarsShowOnOpenSettingKey
 	ReadAloudVoiceSettingKey       = readAloudVoiceSettingKey
+	ReadAloudJapaneseVoiceKey      = readAloudJapaneseVoiceSettingKey
 	ReadAloudRateSettingKey        = readAloudRateSettingKey
 )
 

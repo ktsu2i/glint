@@ -6,7 +6,7 @@ import {
   type ReadAloudSettings,
 } from "../../shared/api/settings";
 import { readAloudStore } from "../../shared/api/settingStores";
-import { chibiVoices } from "../../shared/lib/chibiVoices";
+import { chibiVoices, isJapaneseVoice } from "../../shared/lib/chibiVoices";
 import { isSpeechSupported, useSpeechVoices } from "../../shared/lib/speech";
 import {
   saveEpubTextSettings,
@@ -27,6 +27,20 @@ import { useSavedSetting } from "./useSavedSetting";
 const minFontScale = 80;
 const maxFontScale = 200;
 const fontScaleStep = 10;
+
+type VoiceOption = { value: string; label: string };
+
+function systemVoiceOption(voice: SpeechSynthesisVoice): VoiceOption {
+  return { value: voice.voiceURI, label: `${voice.name} (${voice.lang})` };
+}
+
+/** Keeps a saved voice that this Mac no longer has in the list, so the choice is not lost silently. */
+function keepSavedVoice(saved: string, options: VoiceOption[]): VoiceOption[] {
+  if (saved && !options.some((option) => option.value === saved)) {
+    return [...options, { value: saved, label: saved }];
+  }
+  return options;
+}
 
 export function ReadingPanel() {
   const { t } = useTranslation();
@@ -54,8 +68,7 @@ export function ReadingPanel() {
     loadError: "error.loadReading",
     saveError: "error.saveReading",
   });
-  const speechSupported = isSpeechSupported();
-  const voices = useSpeechVoices(speechSupported);
+  const voices = useSpeechVoices(isSpeechSupported());
 
   const changeText = (changes: Partial<EpubTextSettings>) =>
     void text.change({ ...text.value, ...changes });
@@ -71,19 +84,18 @@ export function ReadingPanel() {
     { value: "normal", label: t("reader.spacingNormal") },
     { value: "wide", label: t("reader.spacingWide") },
   ];
-  const voiceOptions = [
-    { value: "", label: t("settings.voiceAutomatic") },
-    // Reading aloud needs the system's speech synthesis, so Glint's voices come with it.
-    ...(speechSupported ? chibiVoices : []).map((voice) => ({
+  const japaneseVoice = readAloud.value.japaneseVoice || chibiVoices[0].id;
+  const japaneseVoiceOptions = keepSavedVoice(japaneseVoice, [
+    ...chibiVoices.map((voice) => ({
       value: voice.id,
       label: t("settings.voiceGlint", { name: voice.name }),
     })),
-    ...voices.map((voice) => ({ value: voice.voiceURI, label: `${voice.name} (${voice.lang})` })),
-  ];
-  // Keep a saved voice that this Mac no longer has, so the choice is not lost silently.
-  if (readAloud.value.voice && !voiceOptions.some((o) => o.value === readAloud.value.voice)) {
-    voiceOptions.push({ value: readAloud.value.voice, label: readAloud.value.voice });
-  }
+    ...voices.filter((voice) => isJapaneseVoice(voice)).map((voice) => systemVoiceOption(voice)),
+  ]);
+  const voiceOptions = keepSavedVoice(readAloud.value.voice, [
+    { value: "", label: t("settings.voiceAutomatic") },
+    ...voices.filter((voice) => !isJapaneseVoice(voice)).map((voice) => systemVoiceOption(voice)),
+  ]);
 
   return (
     <>
@@ -165,6 +177,15 @@ export function ReadingPanel() {
       <SettingsError message={text.error} />
 
       <SettingsSection title={t("settings.readAloud")} note={t("settings.voiceNote")}>
+        <SettingsRow label={t("settings.japaneseVoice")}>
+          <Select
+            label={t("settings.japaneseVoice")}
+            value={japaneseVoice}
+            disabled={readAloud.busy}
+            options={japaneseVoiceOptions}
+            onChange={(next) => void readAloud.change({ ...readAloud.value, japaneseVoice: next })}
+          />
+        </SettingsRow>
         <SettingsRow label={t("settings.voice")}>
           <Select
             label={t("settings.voice")}

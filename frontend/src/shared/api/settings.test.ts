@@ -124,15 +124,30 @@ describe("settings api", () => {
   });
 
   it("loads and saves the read aloud settings", async () => {
-    bindings.getReadAloudSettings.mockResolvedValue({ voice: "", rate: 1 });
-    bindings.saveReadAloudSettings.mockResolvedValue({ voice: "Kyoko", rate: 1.5 });
-
-    await expect(getReadAloudSettings()).resolves.toEqual({ voice: "", rate: 1 });
-    await expect(saveReadAloudSettings({ voice: "Kyoko", rate: 1.5 })).resolves.toEqual({
+    bindings.getReadAloudSettings.mockResolvedValue({ voice: "", japaneseVoice: "", rate: 1 });
+    bindings.saveReadAloudSettings.mockResolvedValue({
       voice: "Kyoko",
+      japaneseVoice: "",
       rate: 1.5,
     });
-    expect(bindings.saveReadAloudSettings).toHaveBeenCalledWith({ voice: "Kyoko", rate: 1.5 });
+
+    await expect(getReadAloudSettings()).resolves.toEqual({
+      voice: "",
+      japaneseVoice: "",
+      rate: 1,
+    });
+    await expect(
+      saveReadAloudSettings({ voice: "Kyoko", japaneseVoice: "", rate: 1.5 }),
+    ).resolves.toEqual({
+      voice: "Kyoko",
+      japaneseVoice: "",
+      rate: 1.5,
+    });
+    expect(bindings.saveReadAloudSettings).toHaveBeenCalledWith({
+      voice: "Kyoko",
+      japaneseVoice: "",
+      rate: 1.5,
+    });
   });
 });
 

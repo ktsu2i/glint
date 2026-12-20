@@ -94,7 +94,7 @@ beforeEach(() => {
   backend.saveReaderBarsSettings.mockImplementation(async (showOnOpen: boolean) => ({
     showOnOpen,
   }));
-  backend.getReadAloudSettings.mockResolvedValue({ voice: "", rate: 1 });
+  backend.getReadAloudSettings.mockResolvedValue({ voice: "", japaneseVoice: "", rate: 1 });
   backend.saveReadAloudSettings.mockImplementation(async (settings: unknown) => settings);
   backend.getShortcutBindings.mockResolvedValue({});
   backend.saveShortcutBindings.mockImplementation(async (bindings: unknown) => bindings);
@@ -133,6 +133,14 @@ async function renderSettings() {
   await act(async () => {
     render(<SettingsWindowApp />);
   });
+}
+
+function optionLabels(select: HTMLElement) {
+  return [...select.querySelectorAll("option")].map((option) => option.textContent);
+}
+
+function optionValues(name: string) {
+  return [...screen.getByRole("combobox", { name }).querySelectorAll("option")].map((o) => o.value);
 }
 
 describe("SettingsWindow", () => {
@@ -515,44 +523,68 @@ describe("SettingsWindow", () => {
     expect(screen.getByRole("button", { name: "文字を小さく" })).toHaveProperty("disabled", false);
   });
 
-  it("lists the system voices and saves the voice and speed", async () => {
+  it("lists the voices by language and saves the voices and speed", async () => {
     stubSpeech([
       { name: "Kyoko", lang: "ja-JP", voiceURI: "Kyoko" } as SpeechSynthesisVoice,
       { name: "Samantha", lang: "en-US", voiceURI: "Samantha" } as SpeechSynthesisVoice,
     ]);
-    backend.getReadAloudSettings.mockResolvedValue({ voice: "Gone", rate: 1 });
+    backend.getReadAloudSettings.mockResolvedValue({ voice: "Gone", japaneseVoice: "", rate: 1 });
     await renderSettings();
     await openTab("読書");
 
-    const voice = await whenEnabled(screen.findByRole("combobox", { name: "声" }));
+    const japanese = await whenEnabled(screen.findByRole("combobox", { name: "日本語の声" }));
+    const voice = screen.getByRole("combobox", { name: "ほかの言語の声" });
     await waitFor(() => expect(voice).toHaveProperty("value", "Gone"));
-    expect([...voice.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
-      "本の言語に合わせる",
-      "Mio（Glint 内蔵, ja-JP）",
-      "Yamato（Glint 内蔵, ja-JP）",
+    expect(japanese).toHaveProperty("value", "glint:chibi:mio");
+    expect(optionLabels(japanese)).toEqual([
+      "Mio（Glint 内蔵）",
+      "Yamato（Glint 内蔵）",
       "Kyoko (ja-JP)",
-      "Samantha (en-US)",
-      "Gone",
     ]);
-    fireEvent.change(voice, { target: { value: "Kyoko" } });
+    expect(optionLabels(voice)).toEqual(["本の言語に合わせる", "Samantha (en-US)", "Gone"]);
+
+    fireEvent.change(japanese, { target: { value: "glint:chibi:yamato" } });
     await waitFor(() =>
-      expect(backend.saveReadAloudSettings).toHaveBeenLastCalledWith({ voice: "Kyoko", rate: 1 }),
+      expect(backend.saveReadAloudSettings).toHaveBeenLastCalledWith({
+        voice: "Gone",
+        japaneseVoice: "glint:chibi:yamato",
+        rate: 1,
+      }),
+    );
+    fireEvent.change(voice, { target: { value: "Samantha" } });
+    await waitFor(() =>
+      expect(backend.saveReadAloudSettings).toHaveBeenLastCalledWith({
+        voice: "Samantha",
+        japaneseVoice: "glint:chibi:yamato",
+        rate: 1,
+      }),
     );
 
     fireEvent.click(await whenEnabled(screen.getByRole("button", { name: "1.25×" })));
     await waitFor(() =>
       expect(backend.saveReadAloudSettings).toHaveBeenLastCalledWith({
-        voice: "Kyoko",
+        voice: "Samantha",
+        japaneseVoice: "glint:chibi:yamato",
         rate: 1.25,
       }),
     );
   });
 
-  it("offers only the automatic voice where speech is unavailable", async () => {
+  it("keeps a saved Japanese voice this Mac no longer has", async () => {
+    backend.getReadAloudSettings.mockResolvedValue({ voice: "", japaneseVoice: "Gone", rate: 1 });
     await renderSettings();
     await openTab("読書");
 
-    const voice = await screen.findByRole("combobox", { name: "声" });
-    expect([...voice.querySelectorAll("option")].map((option) => option.value)).toEqual([""]);
+    const japanese = await screen.findByRole("combobox", { name: "日本語の声" });
+    await waitFor(() => expect(japanese).toHaveProperty("value", "Gone"));
+  });
+
+  it("offers only Glint's voices and the automatic voice where speech is unavailable", async () => {
+    await renderSettings();
+    await openTab("読書");
+
+    await screen.findByRole("combobox", { name: "ほかの言語の声" });
+    expect(optionValues("ほかの言語の声")).toEqual([""]);
+    expect(optionValues("日本語の声")).toEqual(["glint:chibi:mio", "glint:chibi:yamato"]);
   });
 });

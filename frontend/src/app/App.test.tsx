@@ -56,7 +56,7 @@ vi.mock("../shared/api/settings", () => ({
   getAppearanceSettings: mocks.getAppearanceSettings,
   getAccentSettings: async () => ({ accent: "evergreen" }),
   getLanguageSettings: mocks.getLanguageSettings,
-  getReadAloudSettings: async () => ({ voice: "", rate: 1 }),
+  getReadAloudSettings: async () => ({ voice: "", japaneseVoice: "", rate: 1 }),
   getShortcutHintsShown: async () => true,
   saveAppearanceSettings: mocks.saveAppearanceSettings,
   saveLanguageSettings: mocks.saveLanguageSettings,
