@@ -194,8 +194,10 @@ export const ja: Record<TranslationKey, string> = {
   "settings.readAloud": "読み上げ",
   "settings.voice": "声",
   "settings.voiceAutomatic": "本の言語に合わせる",
+  "settings.voiceGlint": "{name}（Glint 内蔵, ja-JP）",
   "settings.speed": "速度",
-  "settings.voiceNote": "選んだ声は、その声の言語で書かれた文章だけを読み上げます。",
+  "settings.voiceNote":
+    "「本の言語に合わせる」では、日本語を Glint 内蔵の Mio で読み上げます。選んだ声は、その声の言語で書かれた文章だけを読み上げます。",
   "settings.mcp": "MCP",
   "settings.mcpNote":
     "使っているAIエージェントの設定をコピーしてください。AIエージェントは本棚を読み取るだけで、Glintが本を書き換えることはありません。Glintを移動したらコピーし直してください。",

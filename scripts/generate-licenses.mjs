@@ -37,6 +37,7 @@ function frontendLicenses() {
 
   // Code that bundled packages vendor or copy, which their own license does not cover.
   const pdfjsFonts = join(root, "frontend/node_modules/pdfjs-dist/standard_fonts");
+  const chibiRuntime = join(root, "frontend/node_modules/chibi-runtime");
   packages.push(
     {
       name: "zip.js (vendored by foliate-js)",
@@ -47,6 +48,14 @@ function frontendLicenses() {
       name: "fflate (vendored by foliate-js)",
       license: "MIT",
       text: read(join(root, "build/licenses/fflate.txt")),
+    },
+    {
+      // Bundled into the read aloud worker, which the bundle's license list does not cover, with
+      // the model weights in frontend/public/chibi (scripts/fetch-chibi-models.mjs).
+      name: "chibi-runtime, with the chibi-tts and chibi-yomi model weights",
+      version: JSON.parse(read(join(chibiRuntime, "package.json"))).version,
+      license: "Apache-2.0",
+      text: read(join(chibiRuntime, "LICENSE")),
     },
     {
       name: "PDF.js standard fonts: Foxit",

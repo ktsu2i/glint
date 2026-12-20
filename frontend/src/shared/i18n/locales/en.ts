@@ -191,8 +191,10 @@ export const en = {
   "settings.readAloud": "Read aloud",
   "settings.voice": "Voice",
   "settings.voiceAutomatic": "Match the book's language",
+  "settings.voiceGlint": "{name} (Glint, ja-JP)",
   "settings.speed": "Speed",
-  "settings.voiceNote": "A chosen voice reads only text in its own language.",
+  "settings.voiceNote":
+    "Matching the book's language reads Japanese with Glint's Mio voice. A chosen voice reads only text in its own language.",
   "settings.mcp": "MCP",
   "settings.mcpNote":
     "Copy the setting for your AI agent. It can only read your library; Glint never changes your books. If you move Glint, copy it again.",

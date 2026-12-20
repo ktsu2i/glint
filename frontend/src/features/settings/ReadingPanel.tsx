@@ -6,6 +6,7 @@ import {
   type ReadAloudSettings,
 } from "../../shared/api/settings";
 import { readAloudStore } from "../../shared/api/settingStores";
+import { chibiVoices } from "../../shared/lib/chibiVoices";
 import { isSpeechSupported, useSpeechVoices } from "../../shared/lib/speech";
 import {
   saveEpubTextSettings,
@@ -53,7 +54,8 @@ export function ReadingPanel() {
     loadError: "error.loadReading",
     saveError: "error.saveReading",
   });
-  const voices = useSpeechVoices(isSpeechSupported());
+  const speechSupported = isSpeechSupported();
+  const voices = useSpeechVoices(speechSupported);
 
   const changeText = (changes: Partial<EpubTextSettings>) =>
     void text.change({ ...text.value, ...changes });
@@ -71,6 +73,11 @@ export function ReadingPanel() {
   ];
   const voiceOptions = [
     { value: "", label: t("settings.voiceAutomatic") },
+    // Reading aloud needs the system's speech synthesis, so Glint's voices come with it.
+    ...(speechSupported ? chibiVoices : []).map((voice) => ({
+      value: voice.id,
+      label: t("settings.voiceGlint", { name: voice.name }),
+    })),
     ...voices.map((voice) => ({ value: voice.voiceURI, label: `${voice.name} (${voice.lang})` })),
   ];
   // Keep a saved voice that this Mac no longer has, so the choice is not lost silently.

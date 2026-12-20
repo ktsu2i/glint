@@ -210,6 +210,9 @@ importers:
       '@wailsio/runtime':
         specifier: 3.1.0
         version: 3.1.0
+      chibi-runtime:
+        specifier: 0.2.0
+        version: 0.2.0
       foliate-js:
         specifier: github:johnfactotum/foliate-js#78914aef4466eb960965702401634c2cb348e9b1
         version: git+https://github.com/johnfactotum/foliate-js.git#78914aef4466eb960965702401634c2cb348e9b1
@@ -1491,6 +1494,10 @@ packages:
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
+
+  chibi-runtime@0.2.0:
+    resolution: {integrity: sha512-SZGNz2PpJ8UfgDiFHBqMEDh9gOmuaOQ/32jTEAY0oEy8Z4/eHAdzvpqKtmunE3gxTPgZ2hSv5ibbeW4C7tqlBA==}
+    engines: {node: '>=22'}
 
   class-transformer@0.5.1:
     resolution: {integrity: sha512-SQa1Ws6hUbfC98vKGxZH3KFY0Y1lm5Zm0SY8XX9zbK7FJCyVEac3ATW0RIpwzW+oOfmHE5PMPufDG9hCfoEOMw==}
@@ -3045,6 +3052,8 @@ snapshots:
   buffer-from@1.1.2: {}
 
   chai@6.3.0: {}
+
+  chibi-runtime@0.2.0: {}
 
   class-transformer@0.5.1: {}
 
