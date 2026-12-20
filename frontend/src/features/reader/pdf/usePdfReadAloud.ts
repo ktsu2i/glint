@@ -1,7 +1,7 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { createUtterance, type useReadAloud } from "../common/speech";
+import { startSpeech, type useReadAloud } from "../common/speech";
 import type { ReadableText } from "./usePdfPageRender";
 
 export function usePdfReadAloud({
@@ -25,28 +25,17 @@ export function usePdfReadAloud({
     if (readableText.pageNumber !== pageNumber || readableText.text.trim() === "") {
       return;
     }
-    const utterance = createUtterance(readableText.text, i18n.language, voices, preferences);
     const numPages = document.numPages;
-    let cancelled = false;
-    utterance.addEventListener("end", () => {
-      if (cancelled) {
-        return;
-      }
-      if (pageNumber >= numPages) {
-        setActive(false);
-        return;
-      }
-      setPageNumber((current) => Math.min(numPages, current + 1));
+    return startSpeech(readableText.text, i18n.language, voices, preferences, {
+      onEnd: () => {
+        if (pageNumber >= numPages) {
+          setActive(false);
+          return;
+        }
+        setPageNumber((current) => Math.min(numPages, current + 1));
+      },
+      onError: () => setActive(false),
     });
-    utterance.addEventListener("error", () => {
-      setActive(false);
-    });
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-    return () => {
-      cancelled = true;
-      window.speechSynthesis.cancel();
-    };
   }, [
     active,
     document,

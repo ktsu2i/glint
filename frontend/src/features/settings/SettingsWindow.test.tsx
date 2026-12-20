@@ -528,6 +528,8 @@ describe("SettingsWindow", () => {
     await waitFor(() => expect(voice).toHaveProperty("value", "Gone"));
     expect([...voice.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
       "本の言語に合わせる",
+      "Mio（Glint 内蔵, ja-JP）",
+      "Yamato（Glint 内蔵, ja-JP）",
       "Kyoko (ja-JP)",
       "Samantha (en-US)",
       "Gone",

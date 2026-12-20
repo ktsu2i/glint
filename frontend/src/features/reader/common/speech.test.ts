@@ -13,7 +13,15 @@ vi.mock("../../../shared/api/events", () => ({
     return readAloud.off;
   },
 }));
-import { createUtterance, detectUtteranceLang, pickVoiceForLang, useReadAloud } from "./speech";
+const chibi = vi.hoisted(() => ({ speak: vi.fn(), stop: vi.fn() }));
+vi.mock("./chibi/player", () => ({ speakWithChibi: chibi.speak }));
+import {
+  createUtterance,
+  detectUtteranceLang,
+  pickVoiceForLang,
+  startSpeech,
+  useReadAloud,
+} from "./speech";
 import { stubSpeech } from "../../../test/speech";
 
 function voice(lang: string, voiceURI = lang) {
@@ -80,6 +88,90 @@ describe("createUtterance", () => {
     expect(createUtterance("日本語", "en", [kyoko], { voice: "Missing", rate: 0.8 })).toMatchObject(
       { voice: kyoko, rate: 0.8 },
     );
+  });
+});
+
+function handlers() {
+  return { onEnd: vi.fn(), onError: vi.fn() };
+}
+
+describe("startSpeech", () => {
+  it("reads Japanese text with a chosen Glint voice", () => {
+    const synth = stubSpeech();
+    chibi.speak.mockReturnValue(chibi.stop);
+    const callbacks = handlers();
+
+    const stop = startSpeech(
+      "日本語",
+      "en",
+      [],
+      { voice: "glint:chibi:yamato", rate: 1.25 },
+      callbacks,
+    );
+
+    expect(synth.cancel).toHaveBeenCalledOnce();
+    expect(synth.speak).not.toHaveBeenCalled();
+    expect(chibi.speak).toHaveBeenCalledWith("日本語", { voice: "yamato", speed: 1.25 }, callbacks);
+    expect(stop).toBe(chibi.stop);
+  });
+
+  it("reads Japanese with Glint's first voice when the voice is automatic", () => {
+    const synth = stubSpeech();
+    const callbacks = handlers();
+
+    startSpeech("日本語", "en", [], { voice: "", rate: 1 }, callbacks);
+
+    expect(synth.speak).not.toHaveBeenCalled();
+    expect(chibi.speak).toHaveBeenCalledWith("日本語", { voice: "mio", speed: 1 }, callbacks);
+  });
+
+  it("reads Japanese with a chosen system voice", () => {
+    const synth = stubSpeech();
+    const kyoko = voice("ja-JP", "Kyoko");
+
+    startSpeech("日本語", "en", [kyoko], { voice: "Kyoko", rate: 1 }, handlers());
+
+    expect(chibi.speak).not.toHaveBeenCalled();
+    expect(synth.speak.mock.calls[0]![0].voice).toBe(kyoko);
+  });
+
+  it("reads text without kana or kanji with the system's voices in a Japanese app", () => {
+    const synth = stubSpeech();
+
+    startSpeech("text", "ja", [], { voice: "", rate: 1 }, handlers());
+
+    expect(chibi.speak).not.toHaveBeenCalled();
+    expect(synth.speak.mock.calls[0]![0].lang).toBe("ja-JP");
+  });
+
+  it("reads other text with the system's voices, even when a Glint voice is chosen", () => {
+    const synth = stubSpeech();
+    const callbacks = handlers();
+
+    startSpeech("text", "en", [], { voice: "glint:chibi:mio", rate: 1 }, callbacks);
+    const utterance = synth.speak.mock.calls[0]![0];
+    utterance.dispatchEvent(new Event("end"));
+    utterance.dispatchEvent(new Event("error"));
+
+    expect(chibi.speak).not.toHaveBeenCalled();
+    expect(utterance.lang).toBe("en-US");
+    expect(callbacks.onEnd).toHaveBeenCalledOnce();
+    expect(callbacks.onError).toHaveBeenCalledOnce();
+  });
+
+  it("stops without reporting the end or an error", () => {
+    const synth = stubSpeech();
+    const callbacks = handlers();
+
+    const stop = startSpeech("text", "en", [], { voice: "", rate: 1 }, callbacks);
+    stop();
+    const utterance = synth.speak.mock.calls[0]![0];
+    utterance.dispatchEvent(new Event("end"));
+    utterance.dispatchEvent(new Event("error"));
+
+    expect(synth.cancel).toHaveBeenCalledTimes(2);
+    expect(callbacks.onEnd).not.toHaveBeenCalled();
+    expect(callbacks.onError).not.toHaveBeenCalled();
   });
 });
 

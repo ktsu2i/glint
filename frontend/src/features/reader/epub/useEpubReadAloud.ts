@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { View } from "foliate-js/view.js";
-import { createUtterance, type useReadAloud } from "../common/speech";
+import { startSpeech, type useReadAloud } from "../common/speech";
 import { rangeSpeechText } from "./epubContent";
 
 export function useEpubReadAloud({
@@ -21,12 +21,7 @@ export function useEpubReadAloud({
     if (!supported || !active || !view || !pageCFI) {
       return;
     }
-    let cancelled = false;
-    const synth = window.speechSynthesis;
     const readOn = () => {
-      if (cancelled) {
-        return;
-      }
       if (view.renderer?.atEnd === true) {
         setActive(false);
         return;
@@ -37,24 +32,13 @@ export function useEpubReadAloud({
     const text = range ? rangeSpeechText(range) : "";
     if (!text) {
       readOn();
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
-    const utterance = createUtterance(text, i18n.language, voices, preferences);
-    utterance.addEventListener("end", readOn);
-    utterance.addEventListener("error", () => {
-      if (!cancelled) {
-        setActive(false);
-      }
+    // Stopping does not count as the end, so it never turns the page.
+    return startSpeech(text, i18n.language, voices, preferences, {
+      onEnd: readOn,
+      onError: () => setActive(false),
     });
-    synth.cancel();
-    synth.speak(utterance);
-    return () => {
-      // Cancelling ends the utterance, which must not turn the page.
-      cancelled = true;
-      synth.cancel();
-    };
   }, [
     active,
     i18n.language,
