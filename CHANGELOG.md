@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.0](https://github.com/ktsu2i/glint/compare/v0.12.0...v0.13.0) - 2026-12-20
+
+### New Features
+- feat: read Japanese aloud with built-in chibi-tts voices by @ktsu2i in https://github.com/ktsu2i/glint/pull/228
+- feat: choose the voice that reads Japanese aloud by @ktsu2i in https://github.com/ktsu2i/glint/pull/229
+### Other Changes
+- test: run the e2e suite as Gherkin scenarios with playwright-bdd by @ktsu2i in https://github.com/ktsu2i/glint/pull/224
+- chore: drop the spread note from the EPUB view menu by @ktsu2i in https://github.com/ktsu2i/glint/pull/226
+- chore(frontend): bump Node.js to 26.15.1 by @ktsu2i in https://github.com/ktsu2i/glint/pull/227
+
 ## [v0.12.0](https://github.com/ktsu2i/glint/compare/v0.11.2...v0.12.0) - 2026-12-14
 
 ### New Features
