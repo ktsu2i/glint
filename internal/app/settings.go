@@ -60,8 +60,9 @@ type PageLayoutSettings struct {
 }
 
 type ReadAloudSettings struct {
-	Voice string  `json:"voice"`
-	Rate  float64 `json:"rate"`
+	Voice         string  `json:"voice"`
+	JapaneseVoice string  `json:"japaneseVoice"`
+	Rate          float64 `json:"rate"`
 }
 
 // ShortcutSettings maps an action to the key the user chose for it, empty for none. Actions
@@ -403,14 +404,18 @@ func (s *SettingsService) GetReadAloudSettings() (ReadAloudSettings, error) {
 	if err != nil {
 		return ReadAloudSettings{}, err
 	}
-	return ReadAloudSettings{Voice: saved.Voice, Rate: saved.Rate}, nil
+	return readAloudDTO(saved), nil
 }
 
 func (s *SettingsService) SaveReadAloudSettings(request ReadAloudSettings) (ReadAloudSettings, error) {
 	if !s.ready() {
 		return ReadAloudSettings{}, errNotReady
 	}
-	saved, err := s.settings.SaveReadAloud(s.ctx, settings.ReadAloudSettings{Voice: request.Voice, Rate: request.Rate})
+	saved, err := s.settings.SaveReadAloud(s.ctx, settings.ReadAloudSettings{
+		Voice:         request.Voice,
+		JapaneseVoice: request.JapaneseVoice,
+		Rate:          request.Rate,
+	})
 	if errors.Is(err, settings.ErrInvalidReadAloudSettings) {
 		return ReadAloudSettings{}, s.text.error(s.ctx,
 			"The read aloud settings are invalid.",
@@ -420,9 +425,13 @@ func (s *SettingsService) SaveReadAloudSettings(request ReadAloudSettings) (Read
 	if err != nil {
 		return ReadAloudSettings{}, err
 	}
-	result := ReadAloudSettings{Voice: saved.Voice, Rate: saved.Rate}
+	result := readAloudDTO(saved)
 	s.emit(readAloudChangedEvent, result)
 	return result, nil
+}
+
+func readAloudDTO(saved settings.ReadAloudSettings) ReadAloudSettings {
+	return ReadAloudSettings{Voice: saved.Voice, JapaneseVoice: saved.JapaneseVoice, Rate: saved.Rate}
 }
 
 func (s *SettingsService) GetShortcutSettings() (ShortcutSettings, error) {

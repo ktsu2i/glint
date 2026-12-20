@@ -158,8 +158,10 @@ export async function saveReaderBarsSettings(showOnOpen: boolean): Promise<Reade
 export const readAloudRates = [0.8, 1, 1.25, 1.5] as const;
 
 export type ReadAloudSettings = {
-  /** The voiceURI to read with; empty picks a voice for each passage's language. */
+  /** The voiceURI to read text other than Japanese with; empty picks one by the text's language. */
   voice: string;
+  /** A Glint voice id or a system voiceURI to read Japanese with; empty is Glint's default voice. */
+  japaneseVoice: string;
   rate: number;
 };
 

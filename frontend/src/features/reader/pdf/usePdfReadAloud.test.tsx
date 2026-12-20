@@ -22,7 +22,7 @@ function renderReadAloud(pageNumber: number, textPage = pageNumber) {
         readAloud: {
           supported: true,
           voices: [],
-          preferences: { voice: "", rate: 1 },
+          preferences: { voice: "", japaneseVoice: "", rate: 1 },
           active,
           setActive,
           toggle: vi.fn(),

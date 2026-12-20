@@ -88,11 +88,12 @@ describe("settings events", () => {
     onReadAloudChanged(callback);
     const handler = runtime.handlers.get("settings:read-aloud-changed")!;
 
-    handler({ data: { voice: "Kyoko", rate: 1.25 } });
-    handler({ data: { voice: 3, rate: 1 } });
-    handler({ data: { voice: "", rate: "fast" } });
+    handler({ data: { voice: "Kyoko", japaneseVoice: "", rate: 1.25 } });
+    handler({ data: { voice: 3, japaneseVoice: "", rate: 1 } });
+    handler({ data: { voice: "", japaneseVoice: "", rate: "fast" } });
+    handler({ data: { voice: "", rate: 1 } });
     expect(callback).toHaveBeenCalledTimes(1);
-    expect(callback).toHaveBeenCalledWith({ voice: "Kyoko", rate: 1.25 });
+    expect(callback).toHaveBeenCalledWith({ voice: "Kyoko", japaneseVoice: "", rate: 1.25 });
   });
 
   it("passes saved shortcuts and ignores malformed ones", () => {
