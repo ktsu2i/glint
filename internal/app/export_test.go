@@ -19,7 +19,6 @@ func NewAccentAppIconOn(surface iconSurface, executable string) *AccentAppIcon {
 	return newAccentAppIcon(surface, executable)
 }
 
-// SetExecutable replaces how the service finds the running binary.
 func (s *SettingsService) SetExecutable(executable func() (string, error)) {
 	s.executable = executable
 }
@@ -127,7 +126,6 @@ func NewDesktopBrowser(desktop *application.App) Browser {
 	return exportedBrowser{newWailsBrowser(desktop)}
 }
 
-// Updater is a fake-able view of the app's updater.
 type Updater interface {
 	Enabled() bool
 	AutomaticallyChecks() bool
@@ -142,7 +140,6 @@ func (u importedUpdater) automaticallyChecks() bool      { return u.Automaticall
 func (u importedUpdater) setAutomaticallyChecks(on bool) { u.SetAutomaticallyChecks(on) }
 func (u importedUpdater) checkNow()                      { u.CheckNow() }
 
-// SetSystemPlatform replaces the updater, how folders open, and the home folder.
 func (s *SystemService) SetSystemPlatform(updater Updater, openFile func(string) error, home func() (string, error)) {
 	s.updater = importedUpdater{updater}
 	s.openFile = openFile

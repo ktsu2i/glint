@@ -39,7 +39,6 @@ func StatusOf(book library.Book) ReadingStatus {
 
 // ShelfFilter narrows the books List returns. Zero values match every book.
 type ShelfFilter struct {
-	// CollectionID keeps only the books in this collection.
 	CollectionID int64
 	Status       ReadingStatus
 	// Format is library.BookFormatPDF or library.BookFormatEPUB.
@@ -104,7 +103,6 @@ type Heading struct {
 	LastSegment  int
 }
 
-// BookHits is a book and its best matching segments for a library search.
 type BookHits struct {
 	Book         library.Book
 	TotalMatches int

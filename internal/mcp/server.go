@@ -28,7 +28,6 @@ const instructions = `Glint is the user's local PDF and EPUB library. These tool
 // so each call sees the library as the app last saved it.
 type Opener func(ctx context.Context) (*library.Store, error)
 
-// New returns an MCP server whose tools read the library opened by open.
 func New(open Opener, version string) *mcpsdk.Server {
 	server := mcpsdk.NewServer(
 		&mcpsdk.Implementation{Name: "glint", Title: "Glint", Version: version},

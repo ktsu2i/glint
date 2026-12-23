@@ -240,7 +240,6 @@ async function clickNoteReference({ readable = true } = {}) {
   return { view, doc };
 }
 
-/** The title of the open reader sheet, if any. */
 function openSheetTitle() {
   return globalThis.document.querySelector(".reader-sheet")?.getAttribute("aria-label");
 }

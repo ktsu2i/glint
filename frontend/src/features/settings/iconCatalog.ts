@@ -153,7 +153,6 @@ function accentOf(value: string): AccentPreference {
   return accentOptions.find((accent) => accent === value) ?? "evergreen";
 }
 
-/** The name of an icon in the current language. */
 export function iconName(icon: string, t: TFunction): string {
   const named = nameKeys[icon];
   if (named !== undefined) return t(named);
@@ -202,7 +201,6 @@ export function iconTitle(icon: string, t: TFunction): string {
   return t(accentNameKeys[accentOf(dash < 0 ? icon : icon.slice(dash + 1))]);
 }
 
-/** A sentence about an icon in the current language. */
 export function iconAbout(icon: string, t: TFunction): string {
   const own = aboutKeys[icon];
   if (own !== undefined) return t(own);

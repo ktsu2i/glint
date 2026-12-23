@@ -16,7 +16,6 @@ import { useShortcutHintsShown } from "../../../shared/shortcuts/useShortcutHint
 
 export type ReaderPanel = "toc" | "search" | "bookmarks" | "highlights";
 
-/** The shortcut actions that open or close a panel. */
 export const panelActions = [
   "reader.toc",
   "reader.search",
@@ -26,7 +25,6 @@ export const panelActions = [
 
 type PanelAction = (typeof panelActions)[number];
 
-/** The panel each panel action opens or closes. */
 export const panelShortcuts: Record<PanelAction, ReaderPanel> = {
   "reader.toc": "toc",
   "reader.search": "search",

@@ -118,7 +118,6 @@ export function shortcutConflict(
   );
 }
 
-/** Whether the key press answers to the action's key. */
 export function matchesAction(
   event: KeyboardEvent,
   keymap: Keymap,

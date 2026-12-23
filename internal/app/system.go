@@ -11,7 +11,6 @@ import (
 	"github.com/ktsu2i/glint/internal/update"
 )
 
-// AppInfo describes the running app for the General settings.
 type AppInfo struct {
 	Version string `json:"version"`
 	// DataDirectory is where the library lives, shortened with ~ for display.
@@ -25,7 +24,6 @@ type UpdateSettings struct {
 	AutomaticChecks bool `json:"automaticChecks"`
 }
 
-// updater checks for new versions of Glint.
 type updater interface {
 	enabled() bool
 	automaticallyChecks() bool

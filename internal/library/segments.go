@@ -608,7 +608,6 @@ func searchExcerpt(text string, matchByteIndex int) string {
 	return excerpt
 }
 
-// SegmentHeading is the heading path a segment was indexed under.
 type SegmentHeading struct {
 	Ordinal     int
 	HeadingPath string

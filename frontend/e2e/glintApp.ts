@@ -63,7 +63,6 @@ export class GlintApp {
     await writeFile(join(this.#root, "dialogs", "open-file"), paths.join("\n"));
   }
 
-  /** Answers the next native confirmation. */
   async answerConfirm(answer: "accept" | "cancel"): Promise<void> {
     await writeFile(join(this.#root, "dialogs", "confirm"), answer);
   }

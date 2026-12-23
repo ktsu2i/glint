@@ -15,7 +15,6 @@ import (
 const (
 	shortcutsSettingKey = "shortcuts"
 
-	// MaxShortcutActions bounds how many actions can have their own key.
 	MaxShortcutActions   = 64
 	maxShortcutKeyLength = 24
 )

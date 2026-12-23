@@ -197,7 +197,6 @@ export async function saveShortcutBindings(bindings: ShortcutBindings): Promise<
   return toShortcutBindings((await SaveShortcutSettings({ bindings })).bindings);
 }
 
-/** Whether buttons show the keys of their shortcuts. */
 export async function getShortcutHintsShown(): Promise<boolean> {
   return (await GetShortcutHintsSettings()).show;
 }
