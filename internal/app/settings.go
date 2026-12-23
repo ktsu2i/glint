@@ -71,7 +71,6 @@ type ShortcutSettings struct {
 	Bindings map[string]string `json:"bindings"`
 }
 
-// ShortcutHintsSettings says whether buttons show the keys of their shortcuts.
 type ShortcutHintsSettings struct {
 	Show bool `json:"show"`
 }

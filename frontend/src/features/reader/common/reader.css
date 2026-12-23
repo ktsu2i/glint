@@ -1154,7 +1154,6 @@ button.page-count:disabled {
   box-shadow: 0 4px 12px rgb(32 37 42 / 8%);
 }
 
-/* A card that shows where a link leads, next to the link. */
 .reader-link-preview {
   position: absolute;
   z-index: 9;

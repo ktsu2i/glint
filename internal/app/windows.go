@@ -38,7 +38,6 @@ func NewSettingsWindow(desktop *application.App) *SingleWindow {
 	}}
 }
 
-// NewIconGalleryWindow opens the gallery of app icons.
 func NewIconGalleryWindow(desktop *application.App) *SingleWindow {
 	return &SingleWindow{app: desktop, options: application.WebviewWindowOptions{
 		Name:                "icons",

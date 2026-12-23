@@ -94,7 +94,6 @@ func Start() {
 	C.glintStartUpdater()
 }
 
-// AutomaticallyChecks reports whether Sparkle checks for updates on its own.
 func AutomaticallyChecks() bool {
 	return C.glintAutomaticallyChecksForUpdates() != 0
 }
@@ -108,7 +107,6 @@ func SetAutomaticallyChecks(enabled bool) {
 	C.glintSetAutomaticallyChecksForUpdates(value)
 }
 
-// CheckNow asks Sparkle to check for updates and show the result.
 func CheckNow() {
 	C.glintCheckForUpdates()
 }

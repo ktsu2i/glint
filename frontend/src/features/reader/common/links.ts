@@ -7,7 +7,6 @@ export function isOpenableLink(url: string): boolean {
   return openableLink.test(url);
 }
 
-/** Opens a web or email link from a book outside Glint. */
 export function openBookLink(url: string): void {
   openLink(url).catch((reason: unknown) => {
     console.warn("Opening the link failed", reason);

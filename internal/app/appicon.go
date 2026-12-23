@@ -67,7 +67,6 @@ func accentIcon(accent string) []byte {
 	return data
 }
 
-// Apply switches the icon to the accent the reader has just picked.
 func (i *AccentAppIcon) Apply(accent string) {
 	image := accentIcon(accent)
 	i.surface.SetDockIcon(image)
@@ -106,7 +105,6 @@ type accentIconRestorer interface {
 	Restore(accent string)
 }
 
-// RestoreAccentAppIcon applies the saved app icon at launch.
 func RestoreAccentAppIcon(ctx context.Context, manager *settings.Manager, icon accentIconRestorer) {
 	saved, err := manager.GetIcon(ctx)
 	if err != nil {

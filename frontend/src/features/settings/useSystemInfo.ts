@@ -15,7 +15,6 @@ export function loadAppInfo(): Promise<Settled<AppInfo>> {
   return settle(getAppInfo());
 }
 
-/** The app's version, updates, and data folder for the General settings. */
 export function useSystemInfo(appInfo: Promise<Settled<AppInfo>>) {
   const { t } = useTranslation();
   const loaded = use(appInfo);

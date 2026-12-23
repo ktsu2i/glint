@@ -14,14 +14,12 @@ const (
 	readAloudJapaneseVoiceSettingKey = "readAloud.japaneseVoice"
 	readAloudRateSettingKey          = "readAloud.rate"
 
-	// MaxReadAloudVoiceLength bounds each saved voice identifier.
 	MaxReadAloudVoiceLength = 512
 	DefaultReadAloudRate    = 1.0
 )
 
 var ErrInvalidReadAloudSettings = errors.New("read aloud voices must be at most 512 characters and rate one of 0.8, 1, 1.25 or 1.5")
 
-// ReadAloudRates are the speeds the settings offer.
 var ReadAloudRates = []float64{0.8, 1, 1.25, 1.5}
 
 // ReadAloudSettings picks the voices and speed for reading aloud.

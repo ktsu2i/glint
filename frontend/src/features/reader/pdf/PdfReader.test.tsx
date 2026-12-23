@@ -288,7 +288,6 @@ async function hover(link: HTMLElement) {
   return screen.getByRole("dialog");
 }
 
-/** The title of the open reader sheet, if any. */
 function openSheetTitle() {
   return globalThis.document.querySelector(".reader-sheet")?.getAttribute("aria-label");
 }

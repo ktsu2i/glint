@@ -124,12 +124,10 @@ export async function openScreen(glint: GlintApp, page: Page, hash: string): Pro
   await page.reload();
 }
 
-/** Matches an accessible name that starts with the text. */
 export function startsWith(text: string): RegExp {
   return new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}`);
 }
 
-/** The sidebar with the library and the collections. */
 export function sidebar(page: Page) {
   return page.getByRole("navigation", { name: "Library and collections" });
 }

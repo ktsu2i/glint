@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from "react";
 
-/** A titled group of settings rows, with an optional note under it. */
 export function SettingsSection({
   title,
   note,
@@ -20,7 +19,6 @@ export function SettingsSection({
   );
 }
 
-/** One setting: its label on the left and its control on the right. */
 export function SettingsRow({
   label,
   description,
@@ -132,7 +130,6 @@ export function Select<T extends string>({
   );
 }
 
-/** Shows a setting's error under its section. */
 export function SettingsError({ message }: { message: string }) {
   if (!message) return null;
   return (
