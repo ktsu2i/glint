@@ -42,11 +42,10 @@ local linters = new Mapping<String, Step> {
     }
 
     // GitHub Actions
-    ["jactionlint"] {
+    ["arbitre"] {
         glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml")
-        check = "jactionlint {{files}}"
+        check = "arbitre {{files}}"
     }
-    ["ghalint"] = Builtins.ghalint_workflow
     ["zizmor"] = (Builtins.zizmor) {
         // Fix findings by hand rather than letting the hook rewrite workflows.
         fix = null
