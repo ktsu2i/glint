@@ -35,7 +35,7 @@ Use the changed paths from `git diff --name-only origin/main...HEAD` and run the
 | Exported methods of a bound Go service | `go tool wails3 generate bindings -ts -i`, then the frontend checks |
 | `frontend/` | in `frontend/`: `pnpm check`, `pnpm test:coverage`, `pnpm run build` |
 | User flows across UI, Wails, and SQLite | `pnpm test:e2e` |
-| `.github/workflows` | `jactionlint`, `ghalint run`, `zizmor .`, `gh actions-lock --verify` |
+| `.github/workflows` | `arbitre`, `zizmor .`, `gh actions-lock --verify` |
 | Dialogs in `internal/app` | `go test -tags verify ./internal/app/...` |
 | UI or persisted behavior | the `verify` skill, keeping its evidence for the description |
 

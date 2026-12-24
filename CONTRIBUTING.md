@@ -38,7 +38,7 @@ CI runs these, so run the ones for what you changed before opening a pull reques
 | Exported methods of a Go service | `go tool wails3 generate bindings -ts -i`, then the frontend checks |
 | Frontend | `pnpm check`, `pnpm test:coverage` (100% coverage is required), `pnpm run build` |
 | User flows across the UI and the database | `pnpm test:e2e` (run `pnpm exec playwright install webkit` once) |
-| Workflows in `.github/workflows` | `jactionlint`, `ghalint run`, `zizmor .` |
+| Workflows in `.github/workflows` | `arbitre`, `zizmor .` |
 | Everything lint and format | `hk check --all`, or `hk fix --all` to apply fixes |
 
 Run `pnpm` commands in `frontend/`. To build the app bundle, run `go tool wails3 build`; it writes `build/bin/Glint.app`.
