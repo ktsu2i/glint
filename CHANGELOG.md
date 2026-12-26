@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.1](https://github.com/ktsu2i/glint/compare/v0.13.0...v0.13.1) - 2026-12-26
+
+### Other Changes
+- refactor: remove comments that restate the code by @ktsu2i in https://github.com/ktsu2i/glint/pull/230
+- chore: replace jactionlint with arbitre and drop ghalint by @ktsu2i in https://github.com/ktsu2i/glint/pull/232
+- chore: move the Taskfile tasks to mise by @ktsu2i in https://github.com/ktsu2i/glint/pull/233
+
 ## [v0.13.0](https://github.com/ktsu2i/glint/compare/v0.12.0...v0.13.0) - 2026-12-20
 
 ### New Features
