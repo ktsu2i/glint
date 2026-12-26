@@ -13,7 +13,7 @@ You need macOS 13 or later and:
 - Xcode Command Line Tools (`xcode-select --install`)
 - [Go](https://go.dev/dl/), the version in `go.mod` or later
 - [pnpm](https://pnpm.io/installation) 12, which downloads the Node.js version the frontend needs
-- [mise](https://mise.jdx.dev/), for the other CLI tools pinned in `mise.toml`
+- [mise](https://mise.jdx.dev/), for the other CLI tools and the tasks in `mise.toml`
 
 ```sh
 git clone https://github.com/ktsu2i/glint.git
@@ -22,7 +22,7 @@ mise install                              # golangci-lint, goose, hk, and workfl
 hk install                                # pre-commit hook that formats and lints staged files
 (cd frontend && pnpm install --frozen-lockfile)
 go tool wails3 generate bindings -ts -i   # frontend/bindings is generated, not committed
-go tool wails3 dev                        # run the app with live reload
+mise run dev                              # run the app with live reload
 ```
 
 The development app is `Glint.dev` and keeps its data in `~/Library/Application Support/Glint.dev`, apart from an installed Glint.
@@ -41,7 +41,7 @@ CI runs these, so run the ones for what you changed before opening a pull reques
 | Workflows in `.github/workflows` | `arbitre`, `zizmor .` |
 | Everything lint and format | `hk check --all`, or `hk fix --all` to apply fixes |
 
-Run `pnpm` commands in `frontend/`. To build the app bundle, run `go tool wails3 build`; it writes `build/bin/Glint.app`.
+Run `pnpm` commands in `frontend/`. To build the app bundle, run `mise run build`; it writes `build/bin/Glint.app`.
 
 Tests must not depend on copyrighted books. Use the generated fixtures in `frontend/testdata` (`pnpm fixture:pdf`, `pnpm fixture:epub`).
 

@@ -17,12 +17,14 @@ dev_mode:
     watched_extension:
       - '*.go'
     git_ignore: true
+  # Start long-running processes directly: `mise run` puts them in their own
+  # process group, so the watcher could not stop them.
   executes:
-    - cmd: go tool wails3 task frontend:install
+    - cmd: mise run frontend:install
       type: once
-    - cmd: go tool wails3 task frontend:dev
+    - cmd: pnpm --dir frontend dev --port "${WAILS_VITE_PORT:-9245}"
       type: background
-    - cmd: go tool wails3 task build DEV=true
+    - cmd: GLINT_DEV=true mise run build
       type: blocking
-    - cmd: go tool wails3 task run
+    - cmd: build/bin/Glint.dev.app/Contents/MacOS/Glint
       type: primary

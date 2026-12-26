@@ -122,7 +122,7 @@ One command alone is weak evidence. Combine them:
 - Performance numbers (there is no stable way to measure them yet)
 - Selecting text across lines (`select-text` stays within one element)
 
-When a change touches these, report them as gaps and check the real app with `go tool wails3 dev`.
+When a change touches these, report them as gaps and check the real app with `mise run dev`.
 
 ## Notes
 

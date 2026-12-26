@@ -71,7 +71,7 @@ The driver cannot verify the following. Report them as gaps when relevant.
 - Drag and drop from Finder
 - Sparkle updates
 - Read-aloud audio itself (the button state can be checked)
-- WKWebView-specific differences. Playwright WebKit is close but not identical. When rendering or focus details are in doubt, also look at the real app (`go tool wails3 dev`).
+- WKWebView-specific differences. Playwright WebKit is close but not identical. When rendering or focus details are in doubt, also look at the real app (`mise run dev`).
 
 ## Feature map
 

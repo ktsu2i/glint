@@ -87,7 +87,7 @@ go tool verify click button "/Remove the highlight in/"
 
 ## Gotchas
 
-- Check active content in this server-mode build, not in `go tool wails3 dev`. The Vite dev server does not apply the production CSP.
+- Check active content in this server-mode build, not in `mise run dev`. The Vite dev server does not apply the production CSP.
 - Wait for `--in-book` content (`wait --in-book "h1"`) before acting on it. The frame is created after the book opens and is replaced when the section changes.
 - Only elements on the visible page can be selected or clicked. After a page turn, an element on the previous page is off-screen and `select-text` returns `""`. Go back to its page first.
 - Highlights are drawn by foliate-js outside the section frame, so `eval --in-book` cannot find them. Use `screenshot` for the color and `sql` for the stored row.
