@@ -34,8 +34,8 @@ pnpm format
 pnpm run build
 
 # App
-go tool wails3 dev     # run with live reload
-go tool wails3 build   # build build/bin/Glint.app
+mise run dev           # run with live reload
+mise run build         # build build/bin/Glint.app (tasks are defined in mise.toml)
 go tool verify help   # drive a server-mode build for verification (see the verify skill in .claude/skills/verify)
 
 # Tools and git hooks (versions in mise.toml and mise.lock; hook config in hk.pkl)

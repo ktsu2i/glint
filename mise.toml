@@ -11,6 +11,34 @@ min_version = "2026.12.3"
 "aqua:zizmorcore/zizmor" = "1.33.1"
 "github:jdx/arbitre" = "3.0.0"
 
+[tasks.bindings]
+description = "Generate the TypeScript bindings"
+run = "go tool wails3 generate bindings -ts -i"
+
+[tasks."frontend:install"]
+description = "Install the frontend dependencies"
+dir = "frontend"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.dev]
+description = "Run the app with live reload"
+run = "go tool wails3 dev"
+
+# Reads GLINT_DEV, GLINT_ARCH, and EXTRA_TAGS from the environment.
+[tasks.build]
+description = "Build build/bin/Glint.app"
+run = [
+  { task = "frontend:install" },
+  { task = "bindings" },
+  "pnpm --dir frontend build",
+  "bash scripts/build-macos.sh",
+]
+
 [settings]
 lockfile = true
 locked = true
+# Tasks need none of the tools above, so running one must not install them.
+task.run_auto_install = false
+# `wails3 dev` runs these tasks from inside `go tool`, which may have switched to
+# the toolchain in go.mod. Keep its GOROOT instead of the one of a mise-managed Go.
+go.set_goroot = false

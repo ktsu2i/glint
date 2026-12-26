@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/build.yaml':
         - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
         - 'actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c'
+        - 'jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92'
         - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
     '.github/workflows/e2e.yaml':
         - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
@@ -24,6 +25,7 @@ workflows:
     '.github/workflows/release.yaml':
         - 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
         - 'actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c'
+        - 'jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92'
         - 'pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
         - 'songmu/tagpr@047aec4b6c0ce166f52958b5a97f5a3d927fd65b'
     '.github/workflows/test.yaml':
