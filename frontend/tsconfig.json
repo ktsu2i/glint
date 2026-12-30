@@ -27,6 +27,6 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false
   },
-  "include": ["src"],
+  "include": ["src", "ios"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

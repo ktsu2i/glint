@@ -1,0 +1,451 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		06C1A7000000000000000001 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			name = web;
+			path = web;
+			sourceTree = "<group>";
+		};
+		06C1A7000000000000000002 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			name = migrations;
+			path = ../migrations;
+			sourceTree = "<group>";
+		};
+		06C1A7000000000000000003 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			name = testdata;
+			path = ../frontend/testdata;
+			sourceTree = "<group>";
+		};
+		06C1A7000000000000000004 = {
+			isa = PBXBuildFile;
+			fileRef = 06C1A7000000000000000001;
+		};
+		06C1A7000000000000000005 = {
+			isa = PBXBuildFile;
+			fileRef = 06C1A7000000000000000002;
+		};
+		06C1A7000000000000000006 = {
+			isa = PBXBuildFile;
+			fileRef = 06C1A7000000000000000003;
+		};
+		06C1A7000000000000000007 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.application";
+			includeInIndex = 0;
+			path = Glint.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		06C1A7000000000000000008 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.cfbundle";
+			includeInIndex = 0;
+			path = GlintTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		06C1A7000000000000000009 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.cfbundle";
+			includeInIndex = 0;
+			path = GlintUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		06C1A700000000000000000A = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Glint;
+			sourceTree = "<group>";
+		};
+		06C1A700000000000000000B = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GlintTests;
+			sourceTree = "<group>";
+		};
+		06C1A700000000000000000C = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GlintUITests;
+			sourceTree = "<group>";
+		};
+		06C1A700000000000000000E = {
+			isa = PBXGroup;
+			children = (
+				06C1A700000000000000000A,
+				06C1A700000000000000000B,
+				06C1A700000000000000000C,
+				06C1A7000000000000000001,
+				06C1A7000000000000000002,
+				06C1A7000000000000000003,
+				06C1A700000000000000000D,
+			);
+			sourceTree = "<group>";
+		};
+		06C1A700000000000000000D = {
+			isa = PBXGroup;
+			children = (
+				06C1A7000000000000000007,
+				06C1A7000000000000000008,
+				06C1A7000000000000000009,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		06C1A700000000000000000F = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000010 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000011 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				06C1A7000000000000000004,
+				06C1A7000000000000000005,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000012 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000013 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000014 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				06C1A7000000000000000006,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000015 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000016 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000018 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				06C1A7000000000000000017,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06C1A7000000000000000017 = {
+			isa = PBXBuildFile;
+			fileRef = 06C1A7000000000000000003;
+		};
+		06C1A700000000000000001B = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 06C1A7000000000000000019;
+			proxyType = 1;
+			remoteGlobalIDString = 06C1A700000000000000001A;
+			remoteInfo = Glint;
+		};
+		06C1A700000000000000001C = {
+			isa = PBXTargetDependency;
+			target = 06C1A700000000000000001A;
+			targetProxy = 06C1A700000000000000001B;
+		};
+		06C1A700000000000000001D = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 06C1A7000000000000000019;
+			proxyType = 1;
+			remoteGlobalIDString = 06C1A700000000000000001A;
+			remoteInfo = Glint;
+		};
+		06C1A700000000000000001E = {
+			isa = PBXTargetDependency;
+			target = 06C1A700000000000000001A;
+			targetProxy = 06C1A700000000000000001D;
+		};
+		06C1A700000000000000001A = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 06C1A700000000000000001F;
+			buildPhases = (
+				06C1A700000000000000000F,
+				06C1A7000000000000000010,
+				06C1A7000000000000000011,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				06C1A700000000000000000A,
+			);
+			name = Glint;
+			productName = Glint;
+			productReference = 06C1A7000000000000000007;
+			productType = "com.apple.product-type.application";
+		};
+		06C1A7000000000000000021 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 06C1A7000000000000000020;
+			buildPhases = (
+				06C1A7000000000000000012,
+				06C1A7000000000000000013,
+				06C1A7000000000000000014,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				06C1A700000000000000001C,
+			);
+			fileSystemSynchronizedGroups = (
+				06C1A700000000000000000B,
+			);
+			name = GlintTests;
+			productName = GlintTests;
+			productReference = 06C1A7000000000000000008;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		06C1A7000000000000000023 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 06C1A7000000000000000022;
+			buildPhases = (
+				06C1A7000000000000000015,
+				06C1A7000000000000000016,
+				06C1A7000000000000000018,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				06C1A700000000000000001E,
+			);
+			fileSystemSynchronizedGroups = (
+				06C1A700000000000000000C,
+			);
+			name = GlintUITests;
+			productName = GlintUITests;
+			productReference = 06C1A7000000000000000009;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		06C1A7000000000000000019 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = 06C1A7000000000000000024;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				ja,
+				Base,
+			);
+			mainGroup = 06C1A700000000000000000E;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 06C1A700000000000000000D;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				06C1A700000000000000001A,
+				06C1A7000000000000000021,
+				06C1A7000000000000000023,
+			);
+		};
+		06C1A7000000000000000025 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = iphoneos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		06C1A7000000000000000026 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = iphoneos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		06C1A7000000000000000024 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				06C1A7000000000000000025,
+				06C1A7000000000000000026,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		06C1A7000000000000000027 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ktsu2i.glint.ios;
+			};
+			name = Debug;
+		};
+		06C1A7000000000000000028 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ktsu2i.glint.ios;
+			};
+			name = Release;
+		};
+		06C1A700000000000000001F = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				06C1A7000000000000000027,
+				06C1A7000000000000000028,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		06C1A7000000000000000029 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ktsu2i.glint.ios.tests;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Glint.app/Glint";
+			};
+			name = Debug;
+		};
+		06C1A700000000000000002A = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ktsu2i.glint.ios.tests;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Glint.app/Glint";
+			};
+			name = Release;
+		};
+		06C1A7000000000000000020 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				06C1A7000000000000000029,
+				06C1A700000000000000002A,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		06C1A700000000000000002B = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ktsu2i.glint.ios.uitests;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Glint;
+			};
+			name = Debug;
+		};
+		06C1A700000000000000002C = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.ktsu2i.glint.ios.uitests;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Glint;
+			};
+			name = Release;
+		};
+		06C1A7000000000000000022 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				06C1A700000000000000002B,
+				06C1A700000000000000002C,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 06C1A7000000000000000019;
+}

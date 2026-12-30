@@ -34,6 +34,16 @@ run = [
   "bash scripts/build-macos.sh",
 ]
 
+# The files the iOS app bundles from the frontend. Icons need `playwright install webkit`.
+[tasks."ios:prepare"]
+description = "Build the reader page, translations, and icons for the iOS app"
+depends = ["frontend:install"]
+run = ["pnpm --dir frontend build:ios", "node scripts/generate-ios-icons.mjs"]
+
+[tasks."ios:test"]
+description = "Run the iOS tests on a simulator"
+run = "bash scripts/test-ios.sh"
+
 [settings]
 lockfile = true
 locked = true

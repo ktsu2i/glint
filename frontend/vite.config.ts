@@ -82,7 +82,7 @@ function pdfjsAssetsPlugin(): Plugin {
 }
 
 // Stub out foliate-js's PDF support, which bundles its own PDF.js.
-function foliateWithoutPdfPlugin(): Plugin {
+export function foliateWithoutPdfPlugin(): Plugin {
   const stubId = "\0foliate-pdf-stub";
   return {
     name: "foliate-without-pdf",
@@ -122,7 +122,7 @@ const contentSecurityPolicy = [
   "form-action 'none'",
 ].join("; ");
 
-function contentSecurityPolicyPlugin(): Plugin {
+export function contentSecurityPolicyPlugin(): Plugin {
   return {
     name: "content-security-policy",
     apply: "build",
