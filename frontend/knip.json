@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
-  "entry": ["e2e/steps/*.ts"]
+  "entry": ["e2e/steps/*.ts", "ios/epub.ts", "vite.ios.config.ts"]
 }
