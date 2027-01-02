@@ -17,7 +17,7 @@ open ios/Glint.xcodeproj
 
 1. Xcode の Settings > Accounts に Apple ID を追加する。
 2. iPhone を Mac につなぎ、iPhone のデベロッパモードを有効にする。
-3. Glint ターゲットの Signing & Capabilities で、自分の Team を選ぶ。
+3. `ios/Local.xcconfig` を作り、`DEVELOPMENT_TEAM = <自分の Team ID>` と書く。このファイルは commit しない。Xcode の Signing & Capabilities で Team を選ぶと `project.pbxproj` に書き込まれるので、そちらは使わない。
 4. 実行先に iPhone を選んで Run する。
 5. 初回だけ、iPhone の 設定 > 一般 > VPN とデバイス管理 で開発元を信頼する。
 

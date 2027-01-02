@@ -40,4 +40,5 @@ testdata/rapid/
 ios/web/
 ios/Glint/Icons.xcassets/
 ios/build/
+ios/Local.xcconfig
 xcuserdata/
